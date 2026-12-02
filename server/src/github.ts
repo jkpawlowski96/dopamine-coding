@@ -4,10 +4,13 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { FileDiff, PrInfo } from '@dr/shared';
+import { withRetry } from './retry.js';
 
 const run = promisify(execFile);
 
 export const DATA_DIR = process.env.DR_DATA_DIR ?? path.join(homedir(), '.dopamine-review');
+const PR_CACHE_TTL_MS = 60_000;
+const prCache = new Map<string, { value: PrInfo; expiresAt: number }>();
 
 export function parsePrUrl(url: string): { owner: string; repo: string; number: number } {
   const m = url.trim().match(/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/);
@@ -16,18 +19,26 @@ export function parsePrUrl(url: string): { owner: string; repo: string; number: 
 }
 
 async function sh(cmd: string, args: string[], cwd?: string): Promise<string> {
-  const { stdout } = await run(cmd, args, { cwd, maxBuffer: 256 * 1024 * 1024 });
+  const { stdout } = await withRetry(() => run(cmd, args, { cwd, maxBuffer: 256 * 1024 * 1024 }), {
+    attempts: 3,
+    baseMs: 400,
+  });
   return stdout;
 }
 
 export async function fetchPrInfo(url: string): Promise<PrInfo> {
   const { owner, repo, number } = parsePrUrl(url);
+  const key = `${owner}/${repo}#${number}`;
+  const hit = prCache.get(key);
+  if (hit && hit.expiresAt > Date.now()) return hit.value;
   const out = await sh('gh', [
     'pr', 'view', String(number), '--repo', `${owner}/${repo}`,
     '--json', 'title,body,baseRefName,headRefOid,url',
   ]);
   const j = JSON.parse(out);
-  return { owner, repo, number, title: j.title, body: j.body ?? '', baseRef: j.baseRefName, headSha: j.headRefOid, url: j.url };
+  const info: PrInfo = { owner, repo, number, title: j.title, body: j.body ?? '', baseRef: j.baseRefName, headSha: j.headRefOid, url: j.url };
+  prCache.set(key, { value: info, expiresAt: Date.now() + PR_CACHE_TTL_MS });
+  return info;
 }
 
 export async function fetchDiff(pr: PrInfo): Promise<string> {
