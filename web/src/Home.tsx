@@ -1,26 +1,69 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { SessionSummary } from '@dr/shared';
-import { api } from './api';
-import { ArrowRight, CheckIcon, Logo, PrIcon } from './icons';
+import type { AiModelOption, AiProvider, AiProviderInfo, SessionSummary } from '@dr/shared';
+import { api, DEMO_PR_URL, IS_DEMO } from './api';
+import { ArrowRight, CheckIcon, Logo, PrIcon, ProviderIcon } from './icons';
 import { burst, centerOf, toast } from './fx';
+import { LangToggle, useLang } from './i18n';
 import { ThemeToggle } from './theme';
 import './home.css';
 
-const WORDS = ['TikTok 📱', 'Reels 🎬', 'Stories ✨', 'your feed 🔥', 'Shorts ⚡'];
-const MODELS = [
-  { id: '', label: 'Default', emoji: '✨' },
-  { id: 'claude-haiku-5-5', label: 'Haiku', emoji: '⚡' },
-  { id: 'claude-sonnet-5-5', label: 'Sonnet', emoji: '🎯' },
-  { id: 'claude-opus-5-5', label: 'Opus', emoji: '🧠' },
-];
-const FEATURES = [
-  ['🎯', '100% of changed lines, guaranteed'],
-  ['↷', 'Skip = a fresh AI take'],
-  ['🔗', 'Arrows between the exact lines'],
-  ['🤖', 'Your local Claude'],
-  ['🔒', 'Nothing hosted, runs on your machine'],
+const FALLBACK_PROVIDERS: AiProviderInfo[] = [
+  {
+    id: 'claude',
+    label: 'Claude',
+    emoji: '🟠',
+    available: true,
+    models: [
+      { id: '', label: 'Default', emoji: '✨' },
+      { id: 'claude-haiku-5-5', label: 'Haiku 5.5', emoji: '⚡' },
+      { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5', emoji: '🎯' },
+      { id: 'claude-opus-5-5', label: 'Opus 5.5', emoji: '🧠' },
+    ],
+  },
+  {
+    id: 'agy',
+    label: 'Antigravity',
+    emoji: '🚀',
+    available: true,
+    models: [
+      { id: '', label: 'Default', emoji: '✨' },
+      { id: 'gemini-4-carbon-low', label: 'Gemini 4 Carbon (Low)', emoji: '⚡', group: 'Gemini 4 Carbon' },
+      { id: 'gemini-4-carbon-medium', label: 'Gemini 4 Carbon (Medium)', emoji: '🎯', group: 'Gemini 4 Carbon' },
+      { id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)', emoji: '🧠', group: 'Gemini 4 Neon' },
+      { id: 'claude-sonnet-5-5-high', label: 'Claude Sonnet 5.5 (High)', emoji: '🧠', group: 'Claude (via Antigravity)' },
+    ],
+  },
 ];
 const FLOATERS = ['🚀', '🔥', '✅', '💡', '🐛', '👀', '⚡', '🧠', '✨', '🎯', '💜', '🍿'];
+
+function readSaved(key: string): string {
+  try {
+    return localStorage.getItem(key) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeSaved(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+function groupModels(models: AiModelOption[]): { defaultOpt?: AiModelOption; groups: [string, AiModelOption[]][] } {
+  const defaultOpt = models.find((m) => m.id === '');
+  const map = new Map<string, AiModelOption[]>();
+  for (const m of models) {
+    if (m.id === '') continue;
+    const g = m.group ?? 'Models';
+    const arr = map.get(g) ?? [];
+    arr.push(m);
+    map.set(g, arr);
+  }
+  return { defaultOpt, groups: [...map.entries()] };
+}
 
 function parsePr(url: string) {
   const m = url.trim().match(/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/);
@@ -28,10 +71,18 @@ function parsePr(url: string) {
 }
 
 export function Home({ onOpen }: { onOpen: (id: string) => void }) {
-  const [url, setUrl] = useState('');
+  const { lang, t } = useLang();
+  const savedProvider = readSaved('dr.provider');
+  const initialProvider: AiProvider = savedProvider === 'agy' || savedProvider === 'claude' ? savedProvider : 'claude';
+  const [url, setUrl] = useState(IS_DEMO ? DEMO_PR_URL : '');
   const [skipTests, setSkipTests] = useState(true);
   const [intro, setIntro] = useState(true);
-  const [model, setModel] = useState('');
+  const [providers, setProviders] = useState<AiProviderInfo[]>(FALLBACK_PROVIDERS);
+  const [provider, setProvider] = useState<AiProvider>(initialProvider);
+  const [modelsByProvider, setModelsByProvider] = useState<Record<AiProvider, string>>({
+    claude: readSaved('dr.model.claude'),
+    agy: readSaved('dr.model.agy'),
+  });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
@@ -41,9 +92,43 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const [resetting, setResetting] = useState(false);
   const parsed = parsePr(url);
 
+  const activeProvider = providers.find((p) => p.id === provider) ?? providers[0];
+  const model = modelsByProvider[provider] ?? '';
+
+  const selectProvider = (next: AiProvider) => {
+    setProvider(next);
+    writeSaved('dr.provider', next);
+  };
+
+  const selectModel = (next: string) => {
+    setModelsByProvider((prev) => ({ ...prev, [provider]: next }));
+    writeSaved(`dr.model.${provider}`, next);
+  };
+
   useEffect(() => {
     api.list().then(setSessions).catch(() => undefined);
     api.health().then((h) => setEngine(h.engine)).catch(() => undefined);
+    api
+      .providers()
+      .then((info) => {
+        if (info.providers.length) setProviders(info.providers);
+        setProvider((cur) => {
+          const saved = readSaved('dr.provider');
+          const preferred: AiProvider = saved === 'agy' || saved === 'claude' ? saved : info.defaultProvider;
+          const found = info.providers.find((p) => p.id === preferred);
+          if (found && (found.available || info.fakeMode)) return found.id;
+          const fallback = info.providers.find((p) => p.available)?.id ?? info.defaultProvider ?? cur;
+          return fallback;
+        });
+        setModelsByProvider((prev) => {
+          const next = { ...prev };
+          for (const p of info.providers) {
+            if (next[p.id] && !p.models.some((m) => m.id === next[p.id])) next[p.id] = '';
+          }
+          return next;
+        });
+      })
+      .catch(() => undefined);
   }, []);
 
   const resetAll = async (e: React.MouseEvent) => {
@@ -52,7 +137,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     try {
       const r = await api.resetAll(wipeCache);
       if (p) burst(p.x, p.y, ['🧹', '✨', '🫧', '💨'], 16);
-      toast(`🧹 Clean slate — ${r.sessions} session${r.sessions === 1 ? '' : 's'} removed${wipeCache ? ', repo cache cleared' : ''}`, 'ok');
+      toast(t.resetAppDone(r.sessions, wipeCache), 'ok');
       setSessions([]);
       setResetOpen(false);
       setWipeCache(false);
@@ -69,7 +154,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     setBusy(true);
     setErr('');
     try {
-      onOpen((await api.create(url, skipTests, model, intro)).id);
+      onOpen((await api.create(url, skipTests, provider, model, intro, lang)).id);
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : String(ex));
       setBusy(false);
@@ -94,46 +179,50 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           </span>
         </a>
         <span className="nav-spacer" />
-        {engine === 'fake' && (
-          <span className="fake-pill" title="Server started with DR_ENGINE=fake — no AI. Restart with npm run dev.">
-            ⚠ fake engine
+        {IS_DEMO && (
+          <span className="demo-pill" title={t.demoPillTitle}>
+            {t.demoPill}
+          </span>
+        )}
+        {!IS_DEMO && engine === 'fake' && (
+          <span className="fake-pill" title={t.fakePillTitle}>
+            {t.fakePill}
           </span>
         )}
         {sessions.length > 0 && (
           <a className="nav-link" href="#recent">
-            🍿 Continue watching
+            🍿 {t.continueWatching}
           </a>
         )}
         <div className="reset-wrap">
           <button className="ghost" onClick={() => setResetOpen((v) => !v)} aria-expanded={resetOpen}>
-            🧹 Reset app data
+            🧹 {t.resetAppData}
           </button>
           {resetOpen && (
-            <div className="danger-panel" role="dialog" aria-label="Reset app data">
-              <h3>Reset app data</h3>
-              <p>
-                Deletes <b>all {sessions.length} session{sessions.length === 1 ? '' : 's'}</b>: reels, answers, comments and skips. This can't be undone.
-              </p>
+            <div className="danger-panel" role="dialog" aria-label={t.resetAppTitle}>
+              <h3>{t.resetAppTitle}</h3>
+              <p>{t.resetAppBody(sessions.length)}</p>
               <label className="check">
                 <input type="checkbox" checked={wipeCache} onChange={(e) => setWipeCache(e.target.checked)} />
-                Also delete cached repo clones (the next PR clones again)
+                {t.resetAppWipeCache}
               </label>
               <div className="danger-actions">
-                <button onClick={() => setResetOpen(false)}>Cancel</button>
+                <button onClick={() => setResetOpen(false)}>{t.cancel}</button>
                 <button className="bad danger" onClick={resetAll} disabled={resetting}>
-                  {resetting ? 'Cleaning…' : '🧹 Delete everything'}
+                  {resetting ? t.resetAppCleaning : `🧹 ${t.resetAppConfirm}`}
                 </button>
               </div>
             </div>
           )}
         </div>
+        <LangToggle />
         <ThemeToggle />
       </nav>
 
       <main className="hero">
         <section className="hero-left">
           <div className="eyebrow">
-            <span className="live-dot" /> AI code review · runs locally · built for flow
+            <span className="live-dot" /> {IS_DEMO ? t.demoBanner : t.eyebrow}
           </div>
 
           <h1 className="brand">
@@ -144,11 +233,10 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           </h1>
 
           <p className="tagline">
-            Review pull requests like you scroll <RotatingWord />
+            {t.taglinePrefix} <RotatingWord />
           </p>
           <p className="sub">
-            Paste a PR and get a feed of bite-sized reels: context, the exact lines, arrows between them and the AI's suspicions.
-            Tap <b className="t-ok">✓</b> or <b className="t-bad">✗</b>. Skip for a fresh take. Every changed line gets seen.
+            {t.subIntro} <b className="t-ok">{t.subTap}</b> {t.subOr} <b className="t-bad">✗</b>. {t.subTail}
           </p>
 
           <form className="launch" onSubmit={start}>
@@ -156,7 +244,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
               <PrIcon size={18} className="launch-icon" />
               <input
                 autoFocus
-                aria-label="Pull request URL"
+                aria-label={t.prUrlLabel}
                 placeholder="https://github.com/owner/repo/pull/123"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
@@ -169,40 +257,74 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             </div>
 
             <div className="launch-row">
+              <div className="chip-group" role="radiogroup" aria-label={t.aiProviderLabel}>
+                {providers.map((p) => {
+                  const unavailable = !p.available && engine !== 'fake' && !IS_DEMO;
+                  return (
+                    <button
+                      type="button"
+                      key={p.id}
+                      role="radio"
+                      aria-checked={provider === p.id}
+                      disabled={unavailable}
+                      title={unavailable ? t.providerUnavailable(p.label) : t.providerTooltip(p.label)}
+                      className={`chip ${provider === p.id ? 'on' : ''}`}
+                      onClick={() => selectProvider(p.id)}
+                    >
+                      <ProviderIcon provider={p.id} size={14} /> {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeProvider.id !== 'agy' && activeProvider.models.length <= 5 ? (
+                <div className="chip-group" role="radiogroup" aria-label={t.modelLabel(activeProvider.label)}>
+                  {activeProvider.models.map((m) => (
+                    <button
+                      type="button"
+                      key={m.id || 'default'}
+                      role="radio"
+                      aria-checked={model === m.id}
+                      className={`chip ${model === m.id ? 'on' : ''}`}
+                      onClick={() => selectModel(m.id)}
+                    >
+                      {m.emoji ? `${m.emoji} ` : ''}
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <ModelSelect
+                  providerLabel={activeProvider.label}
+                  models={activeProvider.models}
+                  value={model}
+                  onChange={selectModel}
+                />
+              )}
+            </div>
+
+            <div className="launch-row">
               <button
                 type="button"
                 className={`chip ${intro ? 'on' : ''}`}
                 onClick={() => setIntro((v) => !v)}
                 aria-pressed={intro}
-                title="3–9 quick intro reels from the PR description while the code reels load"
+                title={t.introReelsTitle}
               >
-                🎬 {intro ? 'Intro reels' : 'No intro'}
+                🎬 {intro ? t.introReelsOn : t.introReelsOff}
               </button>
               <button type="button" className={`chip ${skipTests ? 'on' : ''}`} onClick={() => setSkipTests((v) => !v)} aria-pressed={skipTests}>
-                🧪 {skipTests ? 'Skipping unit tests' : 'Including unit tests'}
+                🧪 {skipTests ? t.skipTestsOn : t.skipTestsOff}
               </button>
-              <div className="chip-group" role="radiogroup" aria-label="Claude model">
-                {MODELS.map((m) => (
-                  <button
-                    type="button"
-                    key={m.id || 'default'}
-                    role="radio"
-                    aria-checked={model === m.id}
-                    className={`chip ${model === m.id ? 'on' : ''}`}
-                    onClick={() => setModel(m.id)}
-                  >
-                    {m.emoji} {m.label}
-                  </button>
-                ))}
-              </div>
               <button className="cta" disabled={busy || !parsed}>
                 {busy ? (
                   <>
-                    Summoning reels<span className="dots" />
+                    {t.summoningReels}
+                    <span className="dots" />
                   </>
                 ) : (
                   <>
-                    Start the feed <ArrowRight />
+                    {IS_DEMO ? t.tryDemoCta : t.startFeed} <ArrowRight />
                   </>
                 )}
               </button>
@@ -211,9 +333,9 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           {err && <div className="launch-error">😬 {err}</div>}
 
           <ul className="features">
-            {FEATURES.map(([e, t], i) => (
-              <li key={t} style={{ animationDelay: `${0.15 * i}s` }}>
-                <span>{e}</span> {t}
+            {t.features.map(([e, text], i) => (
+              <li key={text} style={{ animationDelay: `${0.15 * i}s` }}>
+                <span>{e}</span> {text}
               </li>
             ))}
           </ul>
@@ -229,16 +351,57 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
+function ModelSelect({
+  providerLabel,
+  models,
+  value,
+  onChange,
+}: {
+  providerLabel: string;
+  models: AiModelOption[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const { t } = useLang();
+  const { defaultOpt, groups } = useMemo(() => groupModels(models), [models]);
+  const selected = models.find((m) => m.id === value) ?? defaultOpt ?? models[0];
+  return (
+    <label className="chip-select-wrap" title={t.chooseModelTitle(providerLabel)}>
+      <span className="chip-select-icon" aria-hidden>
+        {selected?.emoji ?? '✨'}
+      </span>
+      <select
+        className="chip-select"
+        aria-label={t.modelLabel(providerLabel)}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {defaultOpt && <option value="">{t.defaultModel(providerLabel)}</option>}
+        {groups.map(([group, items]) => (
+          <optgroup key={group} label={group}>
+            {items.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function RotatingWord() {
+  const { t } = useLang();
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((x) => (x + 1) % WORDS.length), 2200);
-    return () => clearInterval(t);
-  }, []);
+    const timer = setInterval(() => setI((x) => (x + 1) % t.words.length), 2200);
+    return () => clearInterval(timer);
+  }, [t.words.length]);
   return (
     <span className="rotator">
-      <span key={i} className="rotator-word">
-        {WORDS[i]}
+      <span key={`${t.words[0]}-${i}`} className="rotator-word">
+        {t.words[i % t.words.length]}
       </span>
     </span>
   );
@@ -366,9 +529,10 @@ function PhoneMock() {
 
 /** Ostatnie sesje jako „stories": pierścień = ile kodu już sprawdzone. */
 function Stories({ sessions }: { sessions: SessionSummary[] }) {
+  const { t } = useLang();
   return (
     <section id="recent" className="stories">
-      <h2>🍿 Continue watching</h2>
+      <h2>🍿 {t.continueWatching}</h2>
       <div className="story-row">
         {sessions.map((s) => {
           const pct = Math.round(s.reviewed * 100);
@@ -386,7 +550,7 @@ function Stories({ sessions }: { sessions: SessionSummary[] }) {
               </span>
               <span className="story-repo">{repo}</span>
               <span className="story-title">{title}</span>
-              <span className="story-meta">round {s.currentRound}</span>
+              <span className="story-meta">{t.round(s.currentRound)}</span>
             </a>
           );
         })}

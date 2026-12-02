@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ConfirmHost } from './confirm';
 import { Home } from './Home';
+import { LangProvider } from './i18n';
 import { SessionView } from './SessionView';
 
 function useHashId(): [string | null, (id: string | null) => void] {
@@ -17,9 +18,9 @@ function useHashId(): [string | null, (id: string | null) => void] {
 export function App() {
   const [id, setId] = useHashId();
   return (
-    <>
+    <LangProvider>
       {id ? <SessionView id={id} onHome={() => setId(null)} /> : <Home onOpen={setId} />}
       <ConfirmHost />
-    </>
+    </LangProvider>
   );
 }

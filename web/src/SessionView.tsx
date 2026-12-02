@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@dr/shared';
-import { api, subscribe } from './api';
+import { api, IS_DEMO, setDemoLang, subscribe } from './api';
 import { ProgressBar } from './ProgressBar';
 import { ReelFeed } from './ReelFeed';
 import { Summary } from './Summary';
 import { confirmDialog } from './confirm';
-import { Logo } from './icons';
+import { LangToggle, useLang } from './i18n';
+import { Logo, ProviderIcon } from './icons';
 import { ThemeToggle } from './theme';
 
 export function SessionView({ id, onHome }: { id: string; onHome: () => void }) {
+  const { lang, t } = useLang();
   const [session, setSession] = useState<Session | null>(null);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState<'feed' | 'summary'>('feed');
@@ -27,18 +29,25 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
     return subscribe(id, refresh);
   }, [id, refresh]);
 
+  // W trybie demo zmiana języka natychmiast tłumaczy też treść rolek AI
+  useEffect(() => {
+    if (!IS_DEMO) return;
+    setDemoLang(id, lang);
+    refresh();
+  }, [id, lang, refresh]);
+
   const reset = async () => {
     if (!session) return;
     const decided = Object.keys(session.decisions).length;
     const ok = await confirmDialog({
-      title: '⟳ Reset this PR review?',
-      body: `${session.reels.length} reels and ${decided} answers will be discarded. The PR is fetched again (including new commits) and the AI prepares everything from scratch.`,
-      confirmLabel: 'Reset and start over',
+      title: t.resetDialogTitle,
+      body: t.resetDialogBody(session.reels.length, decided),
+      confirmLabel: t.resetDialogConfirm,
       danger: true,
     });
     if (!ok) return;
     try {
-      setSession(await api.reset(session.id));
+      setSession(await api.reset(session.id, { lang }));
       setTab('feed');
       setErr('');
     } catch (e) {
@@ -50,16 +59,18 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
     return (
       <div className="home">
         <div className="error">{err}</div>
-        <button onClick={onHome}>← Home</button>
+        <button onClick={onHome}>← {t.home}</button>
       </div>
     );
   }
-  if (!session) return <div className="home muted">Loading…</div>;
+  if (!session) return <div className="home muted">{t.loading}</div>;
+
+  const activeProvider = session.options.provider ?? (engine === 'agy-cli' ? 'agy' : 'claude');
 
   return (
     <div className="shell">
       <header>
-        <button className="ghost sess-brand" onClick={onHome} title="Home">
+        <button className="ghost sess-brand" onClick={onHome} title={t.home}>
           <Logo size={24} />
         </button>
         <div className="title">
@@ -68,28 +79,38 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
           </a>{' '}
           {session.pr.title}
         </div>
+        {engine !== 'fake' && (
+          <span
+            className="badge ai-badge"
+            title={`${t.aiProviderLabel}: ${activeProvider === 'agy' ? 'Antigravity' : 'Claude'}${session.options.model ? ` · ${session.options.model}` : ''}`}
+          >
+            <ProviderIcon provider={activeProvider} size={13} />
+            <span>
+              {activeProvider === 'agy' ? 'Antigravity' : 'Claude'}
+              {session.options.model ? ` · ${session.options.model}` : ''}
+            </span>
+          </span>
+        )}
         <ProgressBar session={session} />
         <nav>
           <button className={tab === 'feed' ? 'active' : ''} onClick={() => setTab('feed')}>
-            🎬 Reels
+            🎬 {t.reelsTab}
           </button>
           <button className={tab === 'summary' ? 'active' : ''} onClick={() => setTab('summary')}>
-            📋 Summary
+            📋 {t.summaryTab}
           </button>
-          <button className="ghost" onClick={reset} title="Reset: fetch the PR again and let the AI prepare all reels from scratch">
-            ⟳ Reset
+          <button className="ghost" onClick={reset} title={t.resetBtnTitle}>
+            ⟳ {t.resetBtn}
           </button>
+          <LangToggle />
           <ThemeToggle />
         </nav>
       </header>
 
-      {engine === 'fake' && (
-        <div className="engine-banner">
-          ⚠ FAKE ENGINE — the server was started with DR_ENGINE=fake, so no AI is used and texts are placeholders. Restart it with npm run dev.
-        </div>
-      )}
+      {IS_DEMO && <div className="banner">🎬 {t.demoBanner}</div>}
+      {engine === 'fake' && <div className="engine-banner">{t.fakeBanner}</div>}
       {session.status === 'error' && <div className="banner error">{session.statusDetail}</div>}
-      {session.status === 'preparing' && <div className="banner">{session.statusDetail ?? 'Preparing…'}</div>}
+      {session.status === 'preparing' && <div className="banner">{session.statusDetail ?? t.preparing}</div>}
       {session.status === 'ready' && session.statusDetail && <div className="banner">{session.statusDetail}</div>}
 
       {tab === 'feed' ? (

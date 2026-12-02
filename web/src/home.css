@@ -57,6 +57,7 @@
 .danger-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .danger-actions .danger { color: var(--bad); }
 .fake-pill { padding: 3px 10px; font-size: 12px; font-weight: 600; color: #fff; border-radius: 999px; background: repeating-linear-gradient(45deg, #bb8009, #bb8009 8px, #9a6700 8px, #9a6700 16px); }
+.demo-pill { padding: 3px 10px; font-size: 12px; font-weight: 600; color: #fff; border-radius: 999px; background: linear-gradient(135deg, #d62976, #4f5bd5); }
 
 /* --- hero --- */
 .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: center; max-width: 1280px; margin: 0 auto; padding: 56px 32px 32px; }
@@ -113,6 +114,17 @@
 .chip:active { transform: scale(0.94); }
 .chip.on { background: var(--accent-subtle); border-color: var(--accent-border); color: var(--accent); }
 .chip-group .chip.on { background: var(--bg); border-color: var(--border); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+.chip-select-wrap {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 12px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--text);
+}
+.chip-select-wrap:focus-within { border-color: var(--accent-emph); box-shadow: 0 0 0 2px var(--accent-subtle); }
+.chip-select-icon { font-size: 13px; line-height: 1; }
+.chip-select {
+  height: 28px; padding: 0 4px 0 0; font-size: 13px; font-weight: 500;
+  color: var(--text); background: transparent; border: none; outline: none; cursor: pointer; max-width: 240px;
+}
+.chip-select:focus { outline: none; border: none; }
 
 .launch-error { margin-top: 10px; padding: 8px 12px; color: var(--bad); background: var(--bad-subtle); border: 1px solid var(--bad-border); border-radius: 6px; max-width: 720px; }
 

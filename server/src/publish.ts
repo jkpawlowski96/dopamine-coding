@@ -1,7 +1,39 @@
 import { spawn } from 'node:child_process';
-import type { FileDiff, PublishPreview, Session } from '@dr/shared';
+import type { FileDiff, InlineCommentSnippetLine, PublishPreview, Session, UiLang } from '@dr/shared';
 
 type Anchor = { file: string; line: number; side: 'L' | 'R' };
+
+const PUB_TEXT: Record<
+  UiLang,
+  {
+    general: string;
+    summaryLine: (reviewed: number, bad: number, rounds: number) => string;
+    foldedHeading: string;
+    inlineHeading: string;
+  }
+> = {
+  en: {
+    general: '(general)',
+    summaryLine: (reviewed, bad, rounds) =>
+      `Review prepared with dopamine-review: ${reviewed} reel${reviewed === 1 ? '' : 's'} reviewed, ${bad} flagged with issues (rounds: ${rounds}).`,
+    foldedHeading: '### Notes outside the visible diff / general',
+    inlineHeading: '## Inline comments',
+  },
+  pl: {
+    general: '(ogólny)',
+    summaryLine: (reviewed, bad, rounds) =>
+      `Review przygotowany w dopamine-review: ${reviewed} rolek ocenionych, ${bad} oznaczonych jako problematyczne (rundy: ${rounds}).`,
+    foldedHeading: '### Uwagi spoza widocznego diffu / ogólne',
+    inlineHeading: '## Komentarze inline',
+  },
+  es: {
+    general: '(general)',
+    summaryLine: (reviewed, bad, rounds) =>
+      `Revisión preparada con dopamine-review: ${reviewed} reels evaluados, ${bad} marcados con problemas (rondas: ${rounds}).`,
+    foldedHeading: '### Notas fuera del diff visible / generales',
+    inlineHeading: '## Comentarios en línea',
+  },
+};
 
 /** GitHub przyjmie komentarz inline tylko do linii widocznych w diffie (add/ctx → RIGHT, del → LEFT). */
 function diffLineSet(files: FileDiff[]): Set<string> {
@@ -10,16 +42,56 @@ function diffLineSet(files: FileDiff[]): Set<string> {
   return set;
 }
 
+/** Wyciąga 3-5 linii kodu wokół wskazanej linii z diffu, żeby reviewer widział dokładnie gdzie wkleić komentarz. */
+export function snippetAt(files: FileDiff[], file: string, line: number, side: 'L' | 'R'): InlineCommentSnippetLine[] | undefined {
+  const f = files.find((x) => x.file === file);
+  if (!f) return undefined;
+  for (const h of f.hunks) {
+    const idx = h.lines.findIndex((l) => l.no === line && l.side === side);
+    if (idx === -1) continue;
+    const from = Math.max(0, idx - 1);
+    const to = Math.min(h.lines.length, idx + 2);
+    return h.lines.slice(from, to).map((l) => ({ no: l.no, kind: l.kind, text: l.text }));
+  }
+  return undefined;
+}
+
+/** Generuje gotową do wklejenia w terminalu komendę `gh api` tworzącą review na GitHubie. */
+export function buildGhApiCommand(
+  session: Session,
+  preview: Pick<PublishPreview, 'body' | 'inline'>,
+  event?: 'COMMENT' | 'REQUEST_CHANGES' | 'APPROVE',
+): string {
+  const { owner, repo, number, headSha } = session.pr;
+  const payloadObj: Record<string, unknown> = {
+    commit_id: headSha,
+    body: preview.body,
+    comments: preview.inline.map((c) => ({ path: c.path, line: c.line, side: c.side, body: c.body })),
+  };
+  if (event) payloadObj.event = event;
+  const json = JSON.stringify(payloadObj, null, 2);
+  let marker = 'DR_REVIEW_EOF';
+  while (json.includes(marker)) marker += '_END';
+  return `gh api -X POST repos/${owner}/${repo}/pulls/${number}/reviews --input - <<'${marker}'\n${json}\n${marker}`;
+}
+
 export function buildPreview(session: Session, files: FileDiff[]): PublishPreview {
+  const t = PUB_TEXT[session.options.lang ?? 'en'] ?? PUB_TEXT.en;
   const valid = diffLineSet(files);
   const inline: PublishPreview['inline'] = [];
   const folded: PublishPreview['folded'] = [];
 
   const place = (a: Anchor | undefined, body: string, fallbackFile?: string) => {
     if (a && valid.has(`${a.file}:${a.side}:${a.line}`)) {
-      inline.push({ path: a.file, line: a.line, side: a.side === 'L' ? 'LEFT' : 'RIGHT', body });
+      inline.push({
+        path: a.file,
+        line: a.line,
+        side: a.side === 'L' ? 'LEFT' : 'RIGHT',
+        body,
+        snippet: snippetAt(files, a.file, a.line, a.side),
+      });
     } else {
-      folded.push({ file: a?.file ?? fallbackFile ?? '(ogólny)', line: a?.line ?? 0, body });
+      folded.push({ file: a?.file ?? fallbackFile ?? t.general, line: a?.line ?? 0, body });
     }
   };
 
@@ -45,27 +117,29 @@ export function buildPreview(session: Session, files: FileDiff[]): PublishPrevie
   }
 
   const reviewed = Object.keys(session.decisions).length;
-  const lines = [
-    `Review przygotowany w dopamine-review: ${reviewed} rolek ocenionych, ${bad.length} oznaczonych jako problematyczne (rundy: ${session.currentRound}).`,
-  ];
+  const lines = [t.summaryLine(reviewed, bad.length, session.currentRound)];
   if (folded.length) {
-    lines.push('', '### Uwagi spoza widocznego diffu / ogólne');
+    lines.push('', t.foldedHeading);
     for (const f of folded) lines.push(`- \`${f.file}${f.line ? `:${f.line}` : ''}\` — ${f.body.replace(/\n+/g, ' ')}`);
   }
-  return { body: lines.join('\n'), inline, folded };
+  const body = lines.join('\n');
+  const preview: PublishPreview = { body, inline, folded };
+  preview.ghCommand = buildGhApiCommand(session, preview);
+  return preview;
 }
 
 export function toMarkdown(session: Session, preview: PublishPreview): string {
+  const t = PUB_TEXT[session.options.lang ?? 'en'] ?? PUB_TEXT.en;
   const out = [`# Review: ${session.pr.title}`, '', session.pr.url, '', preview.body, ''];
   if (preview.inline.length) {
-    out.push('## Komentarze inline', '');
+    out.push(t.inlineHeading, '');
     for (const c of preview.inline) out.push(`- \`${c.path}:${c.line}\` (${c.side}) — ${c.body.replace(/\n+/g, ' ')}`);
   }
   return out.join('\n');
 }
 
 /** Tworzy review w stanie PENDING (bez pola `event`) — widoczne tylko dla autora, dopóki sam go nie wyśle. */
-export async function publishPending(session: Session, preview: PublishPreview): Promise<string> {
+export async function publishPending(session: Session, preview: Pick<PublishPreview, 'body' | 'inline'>): Promise<string> {
   const payload = JSON.stringify({
     commit_id: session.pr.headSha,
     body: preview.body,

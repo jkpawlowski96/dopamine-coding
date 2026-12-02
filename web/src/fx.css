@@ -25,11 +25,11 @@
 @keyframes hue-run { to { background-position: 300% 0; } }
 
 /* --- toasty --- */
-.fx-toasts { position: fixed; top: 72px; left: 50%; z-index: 50; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.fx-toasts { position: fixed; bottom: 54px; left: 50%; z-index: 50; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
 .fx-toast {
-  padding: 8px 18px; font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap;
+  padding: 6px 16px; font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap;
   background: var(--ig-diag); border-radius: 999px; box-shadow: 0 10px 30px rgba(214, 41, 118, 0.4);
-  animation: toast-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5); transition: opacity 0.35s, transform 0.35s;
+  animation: toast-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5); transition: opacity 0.35s, transform 0.35s;
 }
 .fx-toast.ok { background: linear-gradient(135deg, #238636, #3fb950 60%, #25f4ee); box-shadow: 0 10px 30px rgba(46, 160, 67, 0.4); }
 .fx-toast.warn { background: linear-gradient(135deg, #bb8009, #d29922); }
@@ -103,19 +103,19 @@
 /* --- treść + pasek akcji jak w TikToku --- */
 .card-body { flex: 1; min-height: 0; display: flex; }
 .card-body .canvas { flex: 1; min-width: 0; }
-.rail { flex: none; width: 86px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 12px 12px 12px 0; }
+.rail { flex: none; width: 78px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: clamp(4px, 1.2vh, 12px); padding: 8px 10px 8px 0; overflow-y: auto; }
 .rail .rail-btn, .rail .rail-btn:hover:not(:disabled) {
-  height: auto; width: 64px; padding: 0; flex-direction: column; gap: 3px;
+  height: auto; width: 62px; padding: 0; flex-direction: column; gap: 2px;
   color: var(--text); background: transparent; border: none; box-shadow: none;
 }
 .rb-icon {
-  display: grid; place-items: center; width: 52px; height: 52px; font-size: 22px; font-weight: 700;
+  display: grid; place-items: center; width: clamp(36px, 5.4vh, 48px); height: clamp(36px, 5.4vh, 48px); font-size: clamp(16px, 2.3vh, 20px); font-weight: 700;
   border-radius: 50%; background: var(--panel2); border: 1px solid var(--border);
   transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.6), box-shadow 0.2s;
 }
-.rail-stat .rb-icon { width: 40px; height: 40px; font-size: 17px; background: transparent; }
-.rail-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.rb-label { font-size: 12px; font-weight: 600; }
+.rail-stat .rb-icon { width: clamp(30px, 4.2vh, 36px); height: clamp(30px, 4.2vh, 36px); font-size: 15px; background: transparent; }
+.rail-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.rb-label { font-size: 11px; font-weight: 600; }
 .rail-btn kbd { font-size: 10px; line-height: 14px; padding: 0 4px; color: var(--muted); }
 .rail-btn:hover .rb-icon { transform: scale(1.1); }
 .rail-btn:active .rb-icon { transform: scale(0.9); }
@@ -318,9 +318,9 @@
 .sb-qmark { flex: none; display: grid; place-items: center; width: clamp(90px, 11vw, 140px); height: clamp(90px, 11vw, 140px); font-size: clamp(64px, 8vw, 100px); font-weight: 900; color: #fff; border-radius: 50%; background: var(--ig-diag); box-shadow: 0 16px 40px rgba(150, 47, 191, 0.4); animation: float 3s ease-in-out infinite; }
 
 /* dwa paski postępu w nagłówku: opis PR + kod */
-.progress-pair { flex: 1; min-width: 300px; display: flex; gap: 14px; }
-.progress-pair .progress { flex: 1; min-width: 0; }
-.progress-pair .intro-progress { flex: 0 0 min(30%, 260px); }
+.progress-pair { flex: 1 1 180px; min-width: 0; display: flex; gap: 10px; }
+.progress-pair .progress { flex: 1 1 120px; min-width: 0; }
+.progress-pair .intro-progress { flex: 0 1 130px; min-width: 90px; }
 .bar .fill.intro { background: linear-gradient(90deg, #4493f8, #25f4ee); }
 
 /* własne okno potwierdzenia (zamiast window.confirm) */

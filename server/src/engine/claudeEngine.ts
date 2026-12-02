@@ -2,9 +2,9 @@ import { tmpdir } from 'node:os';
 import type { PrMap, Reel } from '@dr/shared';
 import type { z } from 'zod';
 import { callClaude } from './claudeCli.js';
-import { batchPrompt, fastBatchPrompt, introPrompt, mapPrPrompt, nextRoundPrompt, quickPrompt, regeneratePrompt } from './prompts.js';
-import { IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, type IntroSlide, type RawReel } from './schemas.js';
-import type { DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
+import { batchPrompt, draftCommentsPrompt, fastBatchPrompt, introPrompt, mapPrPrompt, nextRoundPrompt, quickPrompt, regeneratePrompt } from './prompts.js';
+import { DraftCommentsSchema, IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, type DraftComments, type IntroSlide, type RawReel } from './schemas.js';
+import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
 import type { Piece } from '../render.js';
 
 /** Model do szybkich wywołań (intro, ⚡ Faster). */
@@ -45,27 +45,31 @@ export class ClaudeCliEngine implements ReviewEngine {
   }
 
   async mapPr(ctx: EngineContext): Promise<PrMap> {
-    return this.call(ctx, mapPrPrompt(ctx.pr, ctx.files), PrMapSchema);
+    return this.call(ctx, mapPrPrompt(ctx.pr, ctx.files, ctx.lang), PrMapSchema);
   }
 
   async reelsForBatch(ctx: EngineContext, batch: Piece[], opts: { fast?: boolean } = {}): Promise<RawReel[]> {
-    const prompt = opts.fast ? fastBatchPrompt(ctx.pr, batch) : batchPrompt(ctx.pr, ctx.prMap, batch);
+    const prompt = opts.fast ? fastBatchPrompt(ctx.pr, batch, ctx.lang) : batchPrompt(ctx.pr, ctx.prMap, batch, ctx.lang);
     return (await this.call(ctx, prompt, ReelsResponseSchema, opts.fast ? 'fast' : 'deep')).reels;
   }
 
   async introSlides(ctx: EngineContext): Promise<IntroSlide[]> {
-    return (await this.call(ctx, introPrompt(ctx.pr, ctx.files), IntroSlidesSchema, 'fast')).slides;
+    return (await this.call(ctx, introPrompt(ctx.pr, ctx.files, ctx.lang), IntroSlidesSchema, 'fast')).slides;
   }
 
   async quickReels(ctx: EngineContext): Promise<RawReel[]> {
-    return (await this.call(ctx, quickPrompt(ctx.pr, ctx.files), ReelsResponseSchema, 'fast')).reels;
+    return (await this.call(ctx, quickPrompt(ctx.pr, ctx.files, ctx.lang), ReelsResponseSchema, 'fast')).reels;
   }
 
   async regenerate(ctx: EngineContext, old: Reel, skippedTitles: string[], mode: RegenerateMode = 'skip'): Promise<RawReel[]> {
-    return (await this.call(ctx, regeneratePrompt(ctx.pr, ctx.prMap, old, skippedTitles, mode), ReelsResponseSchema)).reels;
+    return (await this.call(ctx, regeneratePrompt(ctx.pr, ctx.prMap, old, skippedTitles, mode, ctx.lang), ReelsResponseSchema)).reels;
   }
 
   async nextRound(ctx: EngineContext, round: number, history: DecisionNote[], existingTitles: string[]): Promise<RawReel[]> {
-    return (await this.call(ctx, nextRoundPrompt(ctx.pr, ctx.prMap, ctx.files, round, history, existingTitles), ReelsResponseSchema)).reels;
+    return (await this.call(ctx, nextRoundPrompt(ctx.pr, ctx.prMap, ctx.files, round, history, existingTitles, ctx.lang), ReelsResponseSchema)).reels;
+  }
+
+  async draftComments(ctx: EngineContext, seeds: CommentSeed[], foldedNotes: string[]): Promise<DraftComments> {
+    return this.call(ctx, draftCommentsPrompt(ctx.pr, seeds, foldedNotes, ctx.lang), DraftCommentsSchema, 'fast');
   }
 }

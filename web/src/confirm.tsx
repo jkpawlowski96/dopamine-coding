@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLang } from './i18n';
 
 /**
  * Własne okno potwierdzenia zamiast window.confirm(): natywne okna blokują stronę
@@ -23,6 +24,7 @@ export function confirmDialog(opts: { title: string; body: string; confirmLabel?
 
 export function ConfirmHost() {
   const [req, setReq] = useState<Request | null>(null);
+  const { t } = useLang();
 
   useEffect(() => {
     show = (r) => setReq(r);
@@ -55,7 +57,7 @@ export function ConfirmHost() {
         <h3>{req.title}</h3>
         <p>{req.body}</p>
         <div className="modal-actions">
-          <button onClick={() => close(false)}>Cancel</button>
+          <button onClick={() => close(false)}>{t.cancel}</button>
           <button className={req.danger ? 'bad danger' : 'primary'} onClick={() => close(true)} autoFocus>
             {req.confirmLabel}
           </button>

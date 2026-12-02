@@ -1,15 +1,22 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { z } from 'zod';
+import { AgyCliEngine } from './engine/agyEngine.js';
 import { ClaudeCliEngine } from './engine/claudeEngine.js';
 import { FakeEngine } from './engine/fakeEngine.js';
+import { getProvidersInfo, resolveDefaultProvider, RouterEngine } from './engine/providers.js';
 import { buildPreview, publishPending, toMarkdown } from './publish.js';
 import { HttpError, SessionManager } from './sessions.js';
 import { Store } from './store.js';
 
 const PORT = Number(process.env.DR_PORT ?? 4317);
 
-const engine = process.env.DR_ENGINE === 'fake' ? new FakeEngine() : new ClaudeCliEngine();
+const isFake = process.env.DR_ENGINE === 'fake';
+const defaultProvider = resolveDefaultProvider();
+const engineLabel = isFake ? 'fake' : defaultProvider === 'agy' ? 'agy-cli' : 'claude-cli';
+const engine = isFake
+  ? new FakeEngine()
+  : new RouterEngine({ claude: new ClaudeCliEngine(), agy: new AgyCliEngine() }, defaultProvider);
 const sessions = new SessionManager(new Store(), engine);
 
 const app = Fastify({ logger: { level: 'warn' } });
@@ -23,7 +30,11 @@ app.setErrorHandler((err: unknown, _req, reply) => {
   return reply.status(500).send({ error: message });
 });
 
-app.get('/api/health', async () => ({ ok: true, engine: process.env.DR_ENGINE === 'fake' ? 'fake' : 'claude-cli' }));
+const ProviderSchema = z.enum(['claude', 'agy']);
+const LangSchema = z.enum(['en', 'pl', 'es']);
+
+app.get('/api/health', async () => ({ ok: true, engine: engineLabel }));
+app.get('/api/providers', async () => getProvidersInfo());
 app.get('/api/sessions', async () => sessions.list());
 
 app.post('/api/data/reset', async (req) => {
@@ -33,10 +44,23 @@ app.post('/api/data/reset', async (req) => {
 
 app.post('/api/sessions', async (req) => {
   const body = z
-    .object({ url: z.string().min(1), skipTests: z.boolean().default(false), intro: z.boolean().default(true), model: z.string().optional() })
+    .object({
+      url: z.string().min(1),
+      skipTests: z.boolean().default(false),
+      intro: z.boolean().default(true),
+      provider: ProviderSchema.optional(),
+      model: z.string().optional(),
+      lang: LangSchema.optional(),
+    })
     .parse(req.body);
   try {
-    return await sessions.create(body.url, { skipTests: body.skipTests, intro: body.intro, model: body.model });
+    return await sessions.create(body.url, {
+      skipTests: body.skipTests,
+      intro: body.intro,
+      provider: body.provider,
+      model: body.model,
+      lang: body.lang,
+    });
   } catch (e) {
     throw new HttpError(400, e instanceof Error ? e.message : String(e));
   }
@@ -107,7 +131,14 @@ app.post<{ Params: { id: string; reelId: string } }>('/api/sessions/:id/reels/:r
 
 app.post<{ Params: { id: string } }>('/api/sessions/:id/reset', async (req) => {
   need(req.params.id);
-  const body = z.object({ model: z.string().optional(), skipTests: z.boolean().optional() }).parse(req.body ?? {});
+  const body = z
+    .object({
+      provider: ProviderSchema.optional(),
+      model: z.string().optional(),
+      skipTests: z.boolean().optional(),
+      lang: LangSchema.optional(),
+    })
+    .parse(req.body ?? {});
   return sessions.reset(req.params.id, body);
 });
 
@@ -125,18 +156,37 @@ app.get<{ Params: { id: string } }>('/api/sessions/:id/publish/preview', async (
   buildPreview(need(req.params.id), sessions.filesOf(req.params.id)),
 );
 
+app.post<{ Params: { id: string } }>('/api/sessions/:id/comments/generate', async (req) => {
+  need(req.params.id);
+  const body = z.object({ lang: LangSchema.optional() }).parse(req.body ?? {});
+  return sessions.generateComments(req.params.id, body.lang);
+});
+
 app.get<{ Params: { id: string } }>('/api/sessions/:id/export.md', async (req, reply) => {
   const s = need(req.params.id);
   reply.type('text/markdown; charset=utf-8');
   return toMarkdown(s, buildPreview(s, sessions.filesOf(s.id)));
 });
 
+const PublishOverrideSchema = z.object({
+  confirm: z.literal(true),
+  body: z.string().optional(),
+  inline: z
+    .array(z.object({ path: z.string(), line: z.number().int(), side: z.enum(['LEFT', 'RIGHT']), body: z.string() }))
+    .optional(),
+});
+
 app.post<{ Params: { id: string } }>('/api/sessions/:id/publish', async (req) => {
-  z.object({ confirm: z.literal(true) }).parse(req.body); // jawne potwierdzenie z UI
+  const parsed = PublishOverrideSchema.parse(req.body); // jawne potwierdzenie z UI
   const s = need(req.params.id);
-  const url = await publishPending(s, buildPreview(s, sessions.filesOf(s.id)));
+  const fallback = buildPreview(s, sessions.filesOf(s.id));
+  const payload = {
+    body: parsed.body ?? fallback.body,
+    inline: parsed.inline ?? fallback.inline,
+  };
+  const url = await publishPending(s, payload);
   return { url };
 });
 
 await app.listen({ port: PORT, host: '127.0.0.1' });
-console.log(`dopamine-review API: http://127.0.0.1:${PORT} (engine: ${process.env.DR_ENGINE === 'fake' ? 'fake' : 'claude-cli'})`);
+console.log(`dopamine-review API: http://127.0.0.1:${PORT} (engine: ${engineLabel})`);

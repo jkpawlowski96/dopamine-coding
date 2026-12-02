@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLang } from './i18n';
 
 export type Theme = 'dark' | 'light';
 const KEY = 'dr-theme';
@@ -15,12 +16,13 @@ export function applyTheme(t: Theme): void {
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const { t } = useLang();
   const next: Theme = theme === 'dark' ? 'light' : 'dark';
   return (
     <button
       className="ghost theme-toggle"
-      title={`Switch to ${next} theme`}
-      aria-label={`Switch to ${next} theme`}
+      title={t.switchTheme(next)}
+      aria-label={t.switchTheme(next)}
       onClick={() => {
         applyTheme(next);
         setTheme(next);

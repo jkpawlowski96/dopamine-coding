@@ -1,17 +1,19 @@
-// Smoke test prawdziwego silnika (claude -p) na jednym PR, bez UI i bez zapisu do bazy aplikacji.
-// Użycie: DR_DATA_DIR=... npx tsx scripts/smoke-real.ts <pr-url> [model]
-import { defaultLayout } from '@dr/shared';
+// Smoke test prawdziwego silnika (claude -p / agy -p) na jednym PR, bez UI i bez zapisu do bazy aplikacji.
+// Użycie: DR_DATA_DIR=... npx tsx scripts/smoke-real.ts <pr-url> [model] [mode] [provider]
+import { defaultLayout, type AiProvider } from '@dr/shared';
+import { AgyCliEngine } from '../src/engine/agyEngine.js';
 import { ClaudeCliEngine } from '../src/engine/claudeEngine.js';
 import { SessionManager } from '../src/sessions.js';
 import { Store } from '../src/store.js';
 
-const [url, model, mode] = process.argv.slice(2);
-if (!url) throw new Error('usage: smoke-real.ts <pr-url> [model]');
+const [url, model, mode, rawProvider] = process.argv.slice(2);
+if (!url) throw new Error('usage: smoke-real.ts <pr-url> [model] [mode] [claude|agy]');
 
-const engine = new ClaudeCliEngine();
+const provider: AiProvider = rawProvider === 'agy' || process.env.DR_ENGINE === 'agy' ? 'agy' : 'claude';
+const engine = provider === 'agy' ? new AgyCliEngine() : new ClaudeCliEngine();
 const m = new SessionManager(new Store(':memory:'), engine);
 const t0 = Date.now();
-const s = await m.create(url, { skipTests: true, model, intro: true });
+const s = await m.create(url, { skipTests: true, provider, model, intro: true });
 let firstIntro = 0;
 let firstCode = 0;
 let firstAny = 0;

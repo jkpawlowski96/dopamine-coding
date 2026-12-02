@@ -1,17 +1,15 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  defaultLayout,
   type CustomComment,
   type Decision,
   type LayoutBlock,
   type LayoutLink,
-  type LinkEndpoint,
   type LinkKind,
   type Reel,
-  type ReelIntro,
   type Segment,
   type StorySlide,
 } from '@dr/shared';
+import { useLang } from './i18n';
 
 export interface Draft {
   chosen: string[];
@@ -40,107 +38,202 @@ interface Props {
   hud?: React.ReactNode;
 }
 
-const KIND_LABEL: Record<Reel['kind'], string> = {
-  intro: 'intro',
-  hunk: 'fragment',
-  cross: 'cross',
-  context: 'with context',
-  decision: 'decision',
+/** Każdy rodzaj połączenia ma własny kolor, styl linii i ikonę kierunku. */
+const LINK_STYLE: Record<LinkKind, { color: string; border: string; glyph: string }> = {
+  calls: { color: 'var(--link-calls)', border: 'solid', glyph: '→' },
+  data: { color: 'var(--link-data)', border: 'solid', glyph: '⇢' },
+  depends: { color: 'var(--link-depends)', border: 'dashed', glyph: '⤏' },
+  conflict: { color: 'var(--link-conflict)', border: 'dotted', glyph: '⇄' },
+  relates: { color: 'var(--link-relates)', border: 'dotted', glyph: '↔' },
+  tests: { color: 'var(--link-tests)', border: 'dashed', glyph: '✓' },
 };
 
-/** Każdy rodzaj połączenia ma własny kolor, styl linii i groty. */
-const LINK_STYLE: Record<LinkKind, { color: string; dash: string; border: string; name: string; both?: boolean; noArrow?: boolean; width: number }> = {
-  calls: { color: 'var(--link-calls)', dash: '', border: 'solid', name: 'calls', width: 2 },
-  data: { color: 'var(--link-data)', dash: '', border: 'solid', name: 'data flow', width: 2.5 },
-  depends: { color: 'var(--link-depends)', dash: '7 4', border: 'dashed', name: 'depends on', width: 2 },
-  conflict: { color: 'var(--link-conflict)', dash: '2 5', border: 'dotted', name: 'conflicts', both: true, width: 2.5 },
-  relates: { color: 'var(--link-relates)', dash: '1 5', border: 'dotted', name: 'related', noArrow: true, width: 2 },
-  tests: { color: 'var(--link-tests)', dash: '9 3 2 3', border: 'dashed', name: 'tested by', width: 2 },
-};
-
-interface Drawn {
-  key: number;
-  d: string;
+interface ResolvedLink {
+  id: string;
   kind: LinkKind;
   label?: string;
-  lx: number;
-  ly: number;
+  fromSeg?: number;
+  fromLine?: number;
+  fromSide?: 'L' | 'R';
+  fromNoteId?: string;
+  toSeg?: number;
+  toLine?: number;
+  toSide?: 'L' | 'R';
+  toNoteId?: string;
 }
 
-const MIN_ZOOM = 0.5;
-const MAX_CODE_ZOOM = 1.35;
-const MAX_TEXT_ZOOM = 1.25;
+interface LineTag {
+  linkId: string;
+  kind: LinkKind;
+  text: string;
+}
 
-export function ReelCard({ reel, index, total, active, decision, draft, onToggle, onAddComment, onRemoveComment, onDecide, onUndo, onSkip, onUnsure, onSkipIntro, progress, hud }: Props) {
+const MIN_STORY_ZOOM = 0.5;
+
+function basename(file: string): string {
+  return file.split('/').pop() ?? file;
+}
+
+function lineKey(segIdx: number, side: 'L' | 'R', line: number): string {
+  return `${segIdx}:${side}:${line}`;
+}
+
+export function ReelCard({
+  reel,
+  index,
+  total,
+  active,
+  decision,
+  draft,
+  onToggle,
+  onAddComment,
+  onRemoveComment,
+  onDecide,
+  onUndo,
+  onSkip,
+  onUnsure,
+  onSkipIntro,
+  progress,
+  hud,
+}: Props) {
+  const { t } = useLang();
   const [editing, setEditing] = useState<{ file: string; line: number; side: 'L' | 'R' } | null>(null);
   const [text, setText] = useState('');
-  const [forceDefault, setForceDefault] = useState(false);
-  const [drawn, setDrawn] = useState<Drawn[]>([]);
+  const [hoverLinkId, setHoverLinkId] = useState<string | null>(null);
+  const [hoverAnchor, setHoverAnchor] = useState<{ file: string; line: number; side: 'L' | 'R' } | null>(null);
   const [tick, setTick] = useState(0);
-  const canvasRef = useRef<HTMLDivElement>(null);
   const storyRef = useRef<HTMLDivElement>(null);
 
-  // stabilny obiekt układu — inaczej dopasowanie liczyłoby się od nowa przy każdym renderze (przycięcia)
-  const layout = useMemo(
-    () => (!forceDefault && reel.layout ? reel.layout : defaultLayout(reel.segments.length, reel.suggestions.length > 0)),
-    [reel.layout, reel.segments.length, reel.suggestions.length, forceDefault],
-  );
-
-  // slajd intro też musi zmieścić się na jednym ekranie
+  // slajd intro musi zmieścić się na jednym ekranie
   useLayoutEffect(() => {
     const inner = storyRef.current;
     const box = inner?.parentElement;
     if (!inner || !box) return;
     let z = 1;
     inner.style.zoom = '1';
-    while (inner.getBoundingClientRect().height > box.clientHeight - 8 && z > MIN_ZOOM) {
+    while (inner.getBoundingClientRect().height > box.clientHeight - 8 && z > MIN_STORY_ZOOM) {
       z = Math.round((z - 0.05) * 100) / 100;
       inner.style.zoom = String(z);
     }
   }, [reel.id, reel.story, tick]);
 
   useEffect(() => {
-    const on = () => setTick((t) => t + 1);
+    const on = () => setTick((x) => x + 1);
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
 
-  // Każdy blok musi zmieścić się w swoim polu bez scrolla: zmniejszamy zoom treści.
-  // Gdy kod nie wchodzi nawet przy MIN_ZOOM, przełączamy na układ domyślny. Potem rysujemy połączenia.
-  useLayoutEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    let codeOverflow = false;
-    canvas.querySelectorAll<HTMLElement>('.blk').forEach((blk) => {
-      const inner = blk.firstElementChild as HTMLElement | null;
-      if (!inner) return;
-      let z = 1;
-      inner.style.zoom = '1';
-      const fits = () => inner.getBoundingClientRect().height <= blk.clientHeight + 0.5;
-      while (!fits() && z > MIN_ZOOM) {
-        z = Math.round((z - 0.05) * 100) / 100;
-        inner.style.zoom = String(z);
-      }
-      // czytelniej: powiększ, póki mieści się w polu (kod mocniej, tekst lekko)
-      const grow = blk.classList.contains('blk-code') ? MAX_CODE_ZOOM : blk.classList.contains('blk-suggestions') ? 1 : MAX_TEXT_ZOOM;
-      if (z === 1 && grow > 1) {
-        while (z < grow) {
-          inner.style.zoom = String(Math.round((z + 0.05) * 100) / 100);
-          if (!fits()) {
-            inner.style.zoom = String(z);
-            break;
-          }
-          z = Math.round((z + 0.05) * 100) / 100;
-        }
-      }
-      if (!fits() && blk.classList.contains('blk-code')) codeOverflow = true;
+  // Rozwiązujemy notatki kontekstowe i powiązania z reel.layout do czystego modelu (zero nakładających się linii SVG)
+  const { notes, links, codeToCodeLinks, lineTags, noteLinks } = useMemo(() => {
+    const blocks: LayoutBlock[] = reel.layout?.blocks ?? [];
+    const rawLinks: LayoutLink[] = reel.layout?.links ?? [];
+    const blockById = new Map(blocks.map((b) => [b.id, b]));
+    const noteBlocks = blocks.filter((b) => b.type === 'note');
+
+    const resolved: ResolvedLink[] = [];
+    rawLinks.forEach((l, i) => {
+      const fb = blockById.get(l.from.block);
+      const tb = blockById.get(l.to.block);
+      if (!fb || !tb) return;
+      resolved.push({
+        id: `lnk-${i}`,
+        kind: l.kind,
+        label: l.label,
+        fromSeg: fb.type === 'code' ? fb.seg : undefined,
+        fromLine: l.from.line,
+        fromSide: l.from.side,
+        fromNoteId: fb.type === 'note' ? fb.id : undefined,
+        toSeg: tb.type === 'code' ? tb.seg : undefined,
+        toLine: l.to.line,
+        toSide: l.to.side,
+        toNoteId: tb.type === 'note' ? tb.id : undefined,
+      });
     });
-    if (codeOverflow && !forceDefault && reel.layout) {
-      setForceDefault(true);
-      return;
+
+    const tags = new Map<string, LineTag[]>();
+    const addTag = (segIdx: number | undefined, side: 'L' | 'R' | undefined, line: number | undefined, tag: LineTag) => {
+      if (segIdx === undefined) return;
+      const seg = reel.segments[segIdx];
+      if (!seg) return;
+      const resolvedLine = line ?? seg.lines.find((x) => x.kind !== 'ctx')?.no ?? seg.lines[0]?.no;
+      if (resolvedLine === undefined) return;
+      const resolvedSide: 'L' | 'R' =
+        side ?? (seg.lines.find((x) => x.no === resolvedLine)?.kind === 'del' ? 'L' : 'R');
+      const k = lineKey(segIdx, resolvedSide, resolvedLine);
+      const arr = tags.get(k) ?? [];
+      arr.push(tag);
+      tags.set(k, arr);
+    };
+
+    const c2c: ResolvedLink[] = [];
+    const nLinks = new Map<string, ResolvedLink[]>();
+
+    for (const rl of resolved) {
+      const st = LINK_STYLE[rl.kind];
+      const relText = rl.label ? `${t.linkName[rl.kind]}: ${rl.label}` : t.linkName[rl.kind];
+      if (rl.fromSeg !== undefined && rl.toSeg !== undefined) {
+        c2c.push(rl);
+        const toSeg = reel.segments[rl.toSeg];
+        const fromSeg = reel.segments[rl.fromSeg];
+        if (toSeg) {
+          addTag(rl.fromSeg, rl.fromSide, rl.fromLine, {
+            linkId: rl.id,
+            kind: rl.kind,
+            text: `${st.glyph} ${rl.label ?? t.linkName[rl.kind]} ${basename(toSeg.file)}${rl.toLine ? `:${rl.toLine}` : ''}`,
+          });
+        }
+        if (fromSeg) {
+          addTag(rl.toSeg, rl.toSide, rl.toLine, {
+            linkId: rl.id,
+            kind: rl.kind,
+            text: `← ${basename(fromSeg.file)}${rl.fromLine ? `:${rl.fromLine}` : ''}`,
+          });
+        }
+      } else if (rl.fromSeg !== undefined && rl.toNoteId) {
+        const note = blockById.get(rl.toNoteId);
+        addTag(rl.fromSeg, rl.fromSide, rl.fromLine, {
+          linkId: rl.id,
+          kind: rl.kind,
+          text: `${st.glyph} ${note?.title ?? relText}`,
+        });
+        const arr = nLinks.get(rl.toNoteId) ?? [];
+        arr.push(rl);
+        nLinks.set(rl.toNoteId, arr);
+      } else if (rl.toSeg !== undefined && rl.fromNoteId) {
+        const note = blockById.get(rl.fromNoteId);
+        addTag(rl.toSeg, rl.toSide, rl.toLine, {
+          linkId: rl.id,
+          kind: rl.kind,
+          text: `${st.glyph} ${note?.title ?? relText}`,
+        });
+        const arr = nLinks.get(rl.fromNoteId) ?? [];
+        arr.push(rl);
+        nLinks.set(rl.fromNoteId, arr);
+      }
     }
-    setDrawn(computeLinks(canvas, layout.links));
-  }, [reel.id, layout, draft.comments.length, draft.chosen.length, editing, tick, forceDefault]);
+
+    return { notes: noteBlocks, links: resolved, codeToCodeLinks: c2c, lineTags: tags, noteLinks: nLinks };
+  }, [reel.layout, reel.segments, t.linkName]);
+
+  // 2 fragmenty pokazuj obok siebie na szerokich ekranach (chyba że linie są ekstremalnie długie)
+  const sideBySide = reel.segments.length === 2;
+
+  const activeLink = hoverLinkId ? links.find((l) => l.id === hoverLinkId) ?? null : null;
+
+  const isLineHighlighted = (segIdx: number, seg: Segment, side: 'L' | 'R', lineNo: number): LinkKind | 'anchor' | null => {
+    if (activeLink) {
+      if (activeLink.fromSeg === segIdx && (activeLink.fromLine === undefined || activeLink.fromLine === lineNo)) {
+        if (!activeLink.fromSide || activeLink.fromSide === side) return activeLink.kind;
+      }
+      if (activeLink.toSeg === segIdx && (activeLink.toLine === undefined || activeLink.toLine === lineNo)) {
+        if (!activeLink.toSide || activeLink.toSide === side) return activeLink.kind;
+      }
+    }
+    if (hoverAnchor && hoverAnchor.file === seg.file && hoverAnchor.line === lineNo && hoverAnchor.side === side) {
+      return 'anchor';
+    }
+    return null;
+  };
 
   const save = () => {
     if (!editing || !text.trim()) return;
@@ -166,14 +259,14 @@ export function ReelCard({ reel, index, total, active, decision, draft, onToggle
             {reel.title.startsWith('Explaining') ? (
               <>
                 <span className="cook-emoji">🤔</span>
-                <h2>Explaining it simpler…</h2>
-                <p className="muted">Smaller steps and the code around it. Almost ready.</p>
+                <h2>{t.explainingSimpler}</h2>
+                <p className="muted">{t.explainingSimplerSub}</p>
               </>
             ) : (
               <>
                 <span className="cook-emoji">🍳</span>
-                <h2>Cooking a fresh take…</h2>
-                <p className="muted">Same code, another angle. It lands right here in the queue.</p>
+                <h2>{t.cookingFresh}</h2>
+                <p className="muted">{t.cookingFreshSub}</p>
               </>
             )}
           </div>
@@ -190,9 +283,9 @@ export function ReelCard({ reel, index, total, active, decision, draft, onToggle
         <div className="card-head">
           <div className="kicker">
             <span>
-              {index + 1}/{total} · round {reel.round}
+              {index + 1}/{total} · {t.round(reel.round)}
             </span>
-            <span className="badge intro">intro</span>
+            <span className="badge intro">{t.kindLabel.intro}</span>
             {active && hud && <span className="hud">{hud}</span>}
           </div>
         </div>
@@ -203,199 +296,271 @@ export function ReelCard({ reel, index, total, active, decision, draft, onToggle
             </div>
           </div>
           <div className="rail">
-            <button className="rail-btn ok" onClick={() => onDecide('ok')} title="Got it (swipe right, Enter, Space or →)">
+            <button className="rail-btn ok" onClick={() => onDecide('ok')} title={t.gotItTitle}>
               <span className="rb-icon">👍</span>
-              <span className="rb-label">Got it</span>
+              <span className="rb-label">{t.gotIt}</span>
               <kbd>↵</kbd>
             </button>
             {onSkipIntro && (
-              <button className="rail-btn skip" onClick={onSkipIntro} title="Enough intro — go to the code reels (c). You can come back any time.">
+              <button className="rail-btn skip" onClick={onSkipIntro} title={t.toCodeTitle}>
                 <span className="rb-icon">⏭</span>
-                <span className="rb-label">To code</span>
+                <span className="rb-label">{t.toCode}</span>
                 <kbd>c</kbd>
               </button>
             )}
             {decision && (
-              <button className="rail-btn skip" onClick={onUndo} title="Undo">
+              <button className="rail-btn skip" onClick={onUndo} title={t.undo}>
                 <span className="rb-icon">↩</span>
-                <span className="rb-label">Undo</span>
+                <span className="rb-label">{t.undo}</span>
               </button>
             )}
           </div>
         </div>
         <div className="actions">
-          <span className="muted hint">
-            📖 From the PR description · swipe → got it · ← back · <kbd>c</kbd> skip to code
-          </span>
+          <span className="muted hint">{t.introHint}</span>
         </div>
       </article>
     );
   }
 
-  const renderBlock = (b: LayoutBlock) => {
-    switch (b.type) {
-      case 'intro':
-        return <IntroView intro={reel.intro} />;
-      case 'code': {
-        const seg = reel.segments[b.seg ?? -1];
-        if (!seg) return null;
-        return (
-          <SegmentView
-            seg={seg}
-            comments={draft.comments}
-            editing={editing}
-            text={text}
-            onText={setText}
-            onOpen={(line, side) => (setEditing({ file: seg.file, line, side }), setText(''))}
-            onSave={save}
-            onCancel={() => setEditing(null)}
-            onRemove={onRemoveComment}
-          />
-        );
-      }
-      case 'note':
-        return (
-          <div className="note">
-            {b.title && <div className="note-title">{b.title}</div>}
-            {(b.body ?? '').split('\n').map((line, i) => (
-              <div key={i}>
-                <Inline text={line} />
-              </div>
-            ))}
-          </div>
-        );
-      case 'suggestions':
-        return (
-          <div className="suggestions">
-            <h3>
-              What may be wrong? <span className="muted">1–{reel.suggestions.length}</span>
-            </h3>
-            {reel.suggestions.map((s, i) => (
-              <label key={s.id} className={`sug sev-${s.severity} ${draft.chosen.includes(s.id) ? 'on' : ''}`}>
-                <input type="checkbox" checked={draft.chosen.includes(s.id)} onChange={() => onToggle(s.id)} />
-                <kbd>{i + 1}</kbd>
-                <span>
-                  <b>{s.title}</b> <i className="sev">{s.severity}</i> <span className="muted">{s.detail}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        );
-    }
-  };
-
-  const kindsUsed = [...new Set(layout.links.map((l) => l.kind))];
+  const kindsUsed = [...new Set(links.map((l) => l.kind))];
 
   return (
-    <article className={`card ${active ? 'active' : ''} ${decision ? `decided ${decision.verdict}` : ''}`}>
+    <article className={`card review-card ${active ? 'active' : ''} ${decision ? `decided ${decision.verdict}` : ''}`}>
       <StoriesBar progress={progress} index={index} />
-      <div className="card-head">
+
+      {/* Nagłówek edytorialny: zamiast oklepanego WHAT/WHY/CHECK — naturalny tytuł, krótki kontekst i wyróżniony punkt uwagi */}
+      <div className="card-head review-head">
         <div className="kicker">
           <span>
-            {index + 1}/{total} · round {reel.round}
+            {index + 1}/{total} · {t.round(reel.round)}
           </span>
-          <span className={`badge ${reel.kind}`}>{KIND_LABEL[reel.kind]}</span>
-          {reel.fallback && <span className="badge warn">no AI description</span>}
-          {decision && <span className={`badge verdict ${decision.verdict}`}>{decision.verdict === 'ok' ? 'OK' : 'Bad'}</span>}
+          <span className={`badge ${reel.kind}`}>{t.kindLabel[reel.kind]}</span>
+          {reel.fallback && <span className="badge warn">{t.noAiDesc}</span>}
+          {decision && <span className={`badge verdict ${decision.verdict}`}>{decision.verdict === 'ok' ? t.ok : t.bad}</span>}
           {active && hud && <span className="hud">{hud}</span>}
         </div>
-        <h2>{reel.title}</h2>
+        <div className="review-hero">
+          <div className="review-hero-main">
+            <h2>{reel.title}</h2>
+            <p className="review-lead">
+              <Inline text={reel.intro.what} />
+              {reel.intro.why && (
+                <>
+                  {' '}
+                  <span className="review-why">
+                    <Inline text={reel.intro.why} />
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+          {reel.intro.watch && (
+            <div className="watch-callout">
+              <span className="watch-icon" aria-hidden>
+                👀
+              </span>
+              <span className="watch-text">
+                <Inline text={reel.intro.watch} />
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="card-body">
-      <div className="canvas" ref={canvasRef}>
-        {layout.blocks.map((b) => (
-          <div
-            key={b.id}
-            data-block={b.id}
-            className={`blk blk-${b.type}${b.type === 'note' ? ` tone-${b.tone ?? 'info'}` : ''}`}
-            style={{ gridColumn: `${b.col} / span ${b.w}`, gridRow: `${b.row} / span ${b.h}` }}
-          >
-            <div className="blk-in">{renderBlock(b)}</div>
-          </div>
-        ))}
-        <svg className="links">
-          <defs>
-            {kindsUsed.map((k) => (
-              <marker
-                key={k}
-                id={`ah-${reel.id}-${k}`}
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto-start-reverse"
-              >
-                <path d="M0,0 L10,5 L0,10 z" style={{ fill: LINK_STYLE[k].color }} />
-              </marker>
-            ))}
-          </defs>
-          {drawn.map((l) => {
-            const st = LINK_STYLE[l.kind];
-            const marker = st.noArrow ? undefined : `url(#ah-${reel.id}-${l.kind})`;
-            return (
-              <g key={l.key}>
-                <path
-                  d={l.d}
-                  fill="none"
-                  style={{ stroke: st.color }}
-                  strokeWidth={st.width}
-                  strokeDasharray={st.dash || undefined}
-                  strokeLinecap="round"
-                  markerEnd={marker}
-                  markerStart={st.both ? marker : undefined}
-                  opacity={0.95}
-                />
-                {l.label && (
-                  <g transform={`translate(${l.lx},${l.ly})`}>
-                    <rect x={-(l.label.length * 3.3 + 6)} y={-9} width={l.label.length * 6.6 + 12} height={18} rx={9} style={{ fill: 'var(--bg)', stroke: st.color }} />
-                    <text textAnchor="middle" dy="4" fontSize="11" fontWeight={500} style={{ fill: st.color }}>
-                      {l.label}
-                    </text>
-                  </g>
-                )}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+        <div className={`review-workspace ${reel.segments.length === 0 ? 'no-code' : ''}`}>
+          {/* Lewa strefa: fragmenty kodu + czyste mostki powiązań (nigdy na wierzchu kodu) */}
+          {reel.segments.length > 0 && (
+            <section
+              className="code-stage"
+              onWheel={(e) => {
+                const el = e.currentTarget;
+                if (el.scrollHeight > el.clientHeight) e.stopPropagation();
+              }}
+            >
+              {codeToCodeLinks.length > 0 && (
+                <div className="rel-bar">
+                  {codeToCodeLinks.map((rl) => {
+                    const st = LINK_STYLE[rl.kind];
+                    const fromSeg = rl.fromSeg !== undefined ? reel.segments[rl.fromSeg] : undefined;
+                    const toSeg = rl.toSeg !== undefined ? reel.segments[rl.toSeg] : undefined;
+                    return (
+                      <button
+                        key={rl.id}
+                        type="button"
+                        className={`rel-chip ${hoverLinkId === rl.id ? 'on' : ''}`}
+                        style={{ ['--rel-color' as string]: st.color }}
+                        onMouseEnter={() => setHoverLinkId(rl.id)}
+                        onMouseLeave={() => setHoverLinkId(null)}
+                        onFocus={() => setHoverLinkId(rl.id)}
+                        onBlur={() => setHoverLinkId(null)}
+                      >
+                        {fromSeg && (
+                          <code>
+                            {basename(fromSeg.file)}
+                            {rl.fromLine ? `:${rl.fromLine}` : ''}
+                          </code>
+                        )}
+                        <span className="rel-arrow">
+                          {st.glyph} {rl.label ?? t.linkName[rl.kind]} {st.glyph}
+                        </span>
+                        {toSeg && (
+                          <code>
+                            {basename(toSeg.file)}
+                            {rl.toLine ? `:${rl.toLine}` : ''}
+                          </code>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-      <div className="rail">
-        <button className="rail-btn ok" onClick={() => onDecide('ok')} title="Looks good (o)">
-          <span className="rb-icon">✓</span>
-          <span className="rb-label">OK</span>
-          <kbd>o</kbd>
-        </button>
-        <button className="rail-btn bad" onClick={() => onDecide('bad')} title="Something is wrong (x)">
-          <span className="rb-icon">✗</span>
-          <span className="rb-label">Bad</span>
-          <kbd>x</kbd>
-        </button>
-        {!decision && (
-          <button className="rail-btn unsure" onClick={onUnsure} title="Not sure: this code comes back a few reels later, explained simpler (n)">
-            <span className="rb-icon">🤷</span>
-            <span className="rb-label">Not sure</span>
-            <kbd>n</kbd>
-          </button>
-        )}
-        {!decision ? (
-          <button className="rail-btn skip" onClick={onSkip} title="Skip: a fresh AI take of this code lands in the same spot (s)">
-            <span className="rb-icon">↷</span>
-            <span className="rb-label">Skip</span>
-            <kbd>s</kbd>
-          </button>
-        ) : (
-          <button className="rail-btn skip" onClick={onUndo} title="Undo the answer">
-            <span className="rb-icon">↩</span>
-            <span className="rb-label">Undo</span>
-          </button>
-        )}
-        <div className="rail-stat" title="Your comments on this reel">
-          <span className="rb-icon">💬</span>
-          <span className="rb-label">{draft.comments.length}</span>
+              <div className={`code-grid ${sideBySide ? 'cols-2' : 'cols-1'}`}>
+                {reel.segments.map((seg, segIdx) => (
+                  <SegmentView
+                    key={`${seg.file}-${seg.startLine}-${segIdx}`}
+                    seg={seg}
+                    segIdx={segIdx}
+                    comments={draft.comments}
+                    editing={editing}
+                    text={text}
+                    lineTags={lineTags}
+                    hoverLinkId={hoverLinkId}
+                    onHoverLink={setHoverLinkId}
+                    highlightOf={(side, no) => isLineHighlighted(segIdx, seg, side, no)}
+                    onText={setText}
+                    onOpen={(line, side) => (setEditing({ file: seg.file, line, side }), setText(''))}
+                    onSave={save}
+                    onCancel={() => setEditing(null)}
+                    onRemove={onRemoveComment}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Prawa strefa: notatki kontekstowe (z podświetlaniem powiązanej linii) + lista sugestii */}
+          <aside
+            className="review-side"
+            onWheel={(e) => {
+              const el = e.currentTarget;
+              if (el.scrollHeight > el.clientHeight) e.stopPropagation();
+            }}
+          >
+            {notes.map((n) => {
+              const attached = noteLinks.get(n.id) ?? [];
+              const firstLink = attached[0];
+              const isLit = firstLink ? hoverLinkId === firstLink.id : false;
+              const targetSeg =
+                firstLink?.fromSeg !== undefined
+                  ? reel.segments[firstLink.fromSeg]
+                  : firstLink?.toSeg !== undefined
+                    ? reel.segments[firstLink.toSeg]
+                    : undefined;
+              const targetLine = firstLink?.fromSeg !== undefined ? firstLink.fromLine : firstLink?.toLine;
+              return (
+                <div
+                  key={n.id}
+                  className={`side-note tone-${n.tone ?? 'info'} ${isLit ? 'lit' : ''}`}
+                  onMouseEnter={() => firstLink && setHoverLinkId(firstLink.id)}
+                  onMouseLeave={() => setHoverLinkId(null)}
+                >
+                  <div className="side-note-head">
+                    {n.title && <span className="note-title">{n.title}</span>}
+                    {targetSeg && (
+                      <span
+                        className="note-anchor"
+                        style={firstLink ? { color: LINK_STYLE[firstLink.kind].color, borderColor: LINK_STYLE[firstLink.kind].color } : undefined}
+                      >
+                        {basename(targetSeg.file)}
+                        {targetLine ? `:${targetLine}` : ''}
+                      </span>
+                    )}
+                  </div>
+                  <div className="side-note-body">
+                    {(n.body ?? '').split('\n').map((line, i) => (
+                      <div key={i}>
+                        <Inline text={line} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+
+            {reel.suggestions.length > 0 && (
+              <div className="suggestions-panel">
+                <h3>
+                  {t.whatMayBeWrong} <span className="muted">1–{reel.suggestions.length}</span>
+                </h3>
+                {reel.suggestions.map((s, i) => {
+                  const isAnchored = !!s.anchor;
+                  return (
+                    <label
+                      key={s.id}
+                      className={`sug sev-${s.severity} ${draft.chosen.includes(s.id) ? 'on' : ''}`}
+                      onMouseEnter={() => isAnchored && setHoverAnchor(s.anchor!)}
+                      onMouseLeave={() => setHoverAnchor(null)}
+                    >
+                      <input type="checkbox" checked={draft.chosen.includes(s.id)} onChange={() => onToggle(s.id)} />
+                      <kbd>{i + 1}</kbd>
+                      <span className="sug-body">
+                        <span className="sug-top">
+                          <b>{s.title}</b>
+                          <i className={`sev-pill sev-${s.severity}`}>{s.severity}</i>
+                        </span>
+                        <span className="muted">{s.detail}</span>
+                        {s.anchor && (
+                          <code className="sug-loc">
+                            {basename(s.anchor.file)}:{s.anchor.line}
+                          </code>
+                        )}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </aside>
         </div>
-      </div>
+
+        <div className="rail">
+          <button className="rail-btn ok" onClick={() => onDecide('ok')} title={t.okTitle}>
+            <span className="rb-icon">✓</span>
+            <span className="rb-label">{t.ok}</span>
+            <kbd>o</kbd>
+          </button>
+          <button className="rail-btn bad" onClick={() => onDecide('bad')} title={t.badTitle}>
+            <span className="rb-icon">✗</span>
+            <span className="rb-label">{t.bad}</span>
+            <kbd>x</kbd>
+          </button>
+          {!decision && (
+            <button className="rail-btn unsure" onClick={onUnsure} title={t.notSureTitle}>
+              <span className="rb-icon">🤷</span>
+              <span className="rb-label">{t.notSure}</span>
+              <kbd>n</kbd>
+            </button>
+          )}
+          {!decision ? (
+            <button className="rail-btn skip" onClick={onSkip} title={t.skipTitle}>
+              <span className="rb-icon">↷</span>
+              <span className="rb-label">{t.skip}</span>
+              <kbd>s</kbd>
+            </button>
+          ) : (
+            <button className="rail-btn skip" onClick={onUndo} title={t.undoTitle}>
+              <span className="rb-icon">↩</span>
+              <span className="rb-label">{t.undo}</span>
+            </button>
+          )}
+          <div className="rail-stat" title={t.commentsStatTitle}>
+            <span className="rb-icon">💬</span>
+            <span className="rb-label">{draft.comments.length}</span>
+          </div>
+        </div>
       </div>
 
       <div className="actions">
@@ -404,14 +569,12 @@ export function ReelCard({ reel, index, total, active, decision, draft, onToggle
             {kindsUsed.map((k) => (
               <span key={k} style={{ color: LINK_STYLE[k].color }}>
                 <i style={{ borderTop: `2px ${LINK_STYLE[k].border} ${LINK_STYLE[k].color}` }} />
-                {LINK_STYLE[k].name}
+                {t.linkName[k]}
               </span>
             ))}
           </span>
         )}
-        <span className="muted hint">
-          swipe → OK · ← bad · <kbd>1</kbd>–<kbd>3</kbd> pick · <kbd>k</kbd> back · click a line number to comment
-        </span>
+        <span className="muted hint">{t.codeHint}</span>
       </div>
     </article>
   );
@@ -428,151 +591,115 @@ function StoriesBar({ progress, index }: { progress: ('ok' | 'bad' | 'todo')[]; 
   );
 }
 
-/** Pozycja kotwicy: linia kodu (jeśli podana i widoczna) albo cały blok. */
-function anchor(canvas: HTMLElement, ep: LinkEndpoint) {
-  const blockEl = canvas.querySelector<HTMLElement>(`[data-block="${CSS.escape(ep.block)}"]`);
-  if (!blockEl) return null;
-  let lineEl: HTMLElement | null = null;
-  if (ep.line !== undefined) {
-    for (const side of ep.side ? [ep.side] : ['R', 'L']) {
-      lineEl = blockEl.querySelector<HTMLElement>(`[data-line="${side}${ep.line}"]`);
-      if (lineEl) break;
-    }
-  }
-  const text = lineEl?.querySelector('pre > span');
-  return {
-    block: blockEl.getBoundingClientRect(),
-    row: lineEl ? lineEl.getBoundingClientRect() : null,
-    textRight: text ? text.getBoundingClientRect().right : null,
-  };
-}
-
-/** Krzywe Béziera między blokami: poziomo, gdy bloki są obok siebie, pionowo, gdy jeden nad drugim. */
-function computeLinks(canvas: HTMLElement, links: LayoutLink[]): Drawn[] {
-  const base = canvas.getBoundingClientRect();
-  const out: Drawn[] = [];
-  links.forEach((l, key) => {
-    const a = anchor(canvas, l.from);
-    const b = anchor(canvas, l.to);
-    if (!a || !b) return;
-    const dx = b.block.left + b.block.width / 2 - (a.block.left + a.block.width / 2);
-    const dy = b.block.top + b.block.height / 2 - (a.block.top + a.block.height / 2);
-    let x1: number, y1: number, x2: number, y2: number, c1x: number, c1y: number, c2x: number, c2y: number;
-    if (Math.abs(dx) >= Math.abs(dy)) {
-      // obok siebie: z krawędzi bocznej, na wysokości wskazanej linii
-      const right = dx > 0;
-      // z linii kodu wychodzimy od końca jej tekstu (przez wolne miejsce), nie z krawędzi bloku
-      const exitA = right && a.textRight !== null ? Math.min(a.textRight + 8, a.block.right) : right ? a.block.right : a.block.left;
-      const exitB = !right && b.textRight !== null ? Math.min(b.textRight + 8, b.block.right) : right ? b.block.left : b.block.right;
-      x1 = exitA - base.left;
-      x2 = exitB - base.left;
-      y1 = (a.row ? a.row.top + a.row.height / 2 : a.block.top + a.block.height / 2) - base.top;
-      y2 = (b.row ? b.row.top + b.row.height / 2 : b.block.top + b.block.height / 2) - base.top;
-      const k = Math.max(28, Math.abs(x2 - x1) * 0.5) * (right ? 1 : -1);
-      [c1x, c1y, c2x, c2y] = [x1 + k, y1, x2 - k, y2];
-      const yB = y2 + base.top;
-      if (!a.row && (yB < a.block.top || yB > a.block.bottom)) {
-        // cel leży wyżej/niżej niż blok źródłowy: wyjdź z górnej/dolnej krawędzi i wejdź łukiem poziomo w linię
-        const up = yB < a.block.top;
-        x1 = (right ? a.block.right - 32 : a.block.left + 32) - base.left;
-        y1 = (up ? a.block.top : a.block.bottom) - base.top;
-        [c1x, c1y, c2x, c2y] = [x1, y2, x1 + (x2 - x1) * 0.35, y2];
-      }
-    } else {
-      // jeden nad drugim: z krawędzi górnej/dolnej
-      const down = dy > 0;
-      y1 = (down ? a.block.bottom : a.block.top) - base.top;
-      y2 = (down ? b.block.top : b.block.bottom) - base.top;
-      x1 = a.block.left + a.block.width / 2 - base.left;
-      x2 = b.block.left + b.block.width / 2 - base.left;
-      const k = Math.max(24, Math.abs(y2 - y1) * 0.5) * (down ? 1 : -1);
-      [c1x, c1y, c2x, c2y] = [x1, y1 + k, x2, y2 - k];
-    }
-    // środek krzywej Béziera (t = 0.5) na etykietę
-    const lx = 0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2;
-    const ly = 0.125 * y1 + 0.375 * c1y + 0.375 * c2y + 0.125 * y2;
-    out.push({ key, d: `M${x1},${y1} C${c1x},${c1y} ${c2x},${c2y} ${x2},${y2}`, kind: l.kind, label: l.label, lx, ly });
-  });
-  return out;
-}
-
 function SegmentView(props: {
   seg: Segment;
+  segIdx: number;
   comments: CustomComment[];
   editing: { file: string; line: number; side: 'L' | 'R' } | null;
   text: string;
+  lineTags: Map<string, LineTag[]>;
+  hoverLinkId: string | null;
+  onHoverLink: (id: string | null) => void;
+  highlightOf: (side: 'L' | 'R', line: number) => LinkKind | 'anchor' | null;
   onText: (v: string) => void;
   onOpen: (line: number, side: 'L' | 'R') => void;
   onSave: () => void;
   onCancel: () => void;
   onRemove: (id: string) => void;
 }) {
-  const { seg, comments, editing } = props;
+  const { seg, segIdx, comments, editing, lineTags, hoverLinkId } = props;
+  const { t } = useLang();
   return (
-    <div className={`segment ${seg.changed ? '' : 'unchanged'}`}>
+    <div className={`code-card segment ${seg.changed ? '' : 'unchanged'}`}>
       <div className="seg-head" title={seg.file}>
         <code>{seg.file.split('/').slice(-2).join('/')}</code>
         <span className="muted">
-          {seg.startLine}–{seg.endLine}
+          L{seg.startLine}–{seg.endLine}
         </span>
         {seg.label && <span className="badge">{seg.label}</span>}
-        {!seg.changed && <span className="badge ctx">unchanged</span>}
+        {!seg.changed && <span className="badge ctx">{t.unchanged}</span>}
       </div>
-      <table>
-        <tbody>
-          {seg.lines.map((l, i) => {
-            const side: 'L' | 'R' = l.kind === 'del' ? 'L' : 'R';
-            const here = comments.filter((c) => c.file === seg.file && c.line === l.no && c.side === side);
-            const isEditing = editing && editing.file === seg.file && editing.line === l.no && editing.side === side;
-            return (
-              <Fragment key={i}>
-                <tr className={l.kind} data-line={`${side}${l.no}`}>
-                  <td className="no" onClick={() => props.onOpen(l.no, side)} title="Add a comment">
-                    {l.no}
-                  </td>
-                  <td className="sign">{l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ''}</td>
-                  <td className="code">
-                    <pre>
-                      <span>{l.text || ' '}</span>
-                    </pre>
-                  </td>
-                </tr>
-                {here.map((c) => (
-                  <tr key={c.id} className="comment-row">
-                    <td colSpan={3}>
-                      💬 {c.body}{' '}
-                      <button className="link" onClick={() => props.onRemove(c.id)}>
-                        remove
-                      </button>
+      <div className="seg-table-wrap">
+        <table>
+          <tbody>
+            {seg.lines.map((l, i) => {
+              const side: 'L' | 'R' = l.kind === 'del' ? 'L' : 'R';
+              const here = comments.filter((c) => c.file === seg.file && c.line === l.no && c.side === side);
+              const isEditing = editing && editing.file === seg.file && editing.line === l.no && editing.side === side;
+              const tags = lineTags.get(lineKey(segIdx, side, l.no)) ?? [];
+              const hi = props.highlightOf(side, l.no);
+              const hiColor = hi === 'anchor' ? 'var(--bad)' : hi ? LINK_STYLE[hi].color : undefined;
+              return (
+                <Fragment key={i}>
+                  <tr
+                    className={`${l.kind}${hi ? ' line-lit' : ''}${tags.length ? ' line-linked' : ''}`}
+                    style={hiColor ? { ['--lit-color' as string]: hiColor } : undefined}
+                    data-line={`${side}${l.no}`}
+                  >
+                    <td className="no" onClick={() => props.onOpen(l.no, side)} title={t.addCommentTitle}>
+                      {l.no}
+                    </td>
+                    <td className="sign">{l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ''}</td>
+                    <td className="code">
+                      <div className="code-line-flex">
+                        <pre>
+                          <span>{l.text || ' '}</span>
+                        </pre>
+                        {tags.length > 0 && (
+                          <span className="line-tags">
+                            {tags.map((tg, k) => (
+                              <span
+                                key={k}
+                                className={`line-tag ${hoverLinkId === tg.linkId ? 'on' : ''}`}
+                                style={{ ['--tag-color' as string]: LINK_STYLE[tg.kind].color }}
+                                onMouseEnter={() => props.onHoverLink(tg.linkId)}
+                                onMouseLeave={() => props.onHoverLink(null)}
+                              >
+                                {tg.text}
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
-                ))}
-                {isEditing && (
-                  <tr className="comment-row">
-                    <td colSpan={3}>
-                      <textarea
-                        autoFocus
-                        rows={2}
-                        placeholder="Your comment (Ctrl/Cmd+Enter saves, Esc cancels)"
-                        value={props.text}
-                        onChange={(e) => props.onText(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) props.onSave();
-                          if (e.key === 'Escape') props.onCancel();
-                        }}
-                      />
-                      <button onClick={props.onSave}>Add</button>{' '}
-                      <button className="ghost" onClick={props.onCancel}>
-                        Cancel
-                      </button>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </table>
+                  {here.map((c) => (
+                    <tr key={c.id} className="comment-row">
+                      <td colSpan={3}>
+                        💬 {c.body}{' '}
+                        <button className="link" onClick={() => props.onRemove(c.id)}>
+                          {t.remove}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {isEditing && (
+                    <tr className="comment-row">
+                      <td colSpan={3}>
+                        <textarea
+                          autoFocus
+                          rows={2}
+                          placeholder={t.commentPlaceholder}
+                          value={props.text}
+                          onChange={(e) => props.onText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) props.onSave();
+                            if (e.key === 'Escape') props.onCancel();
+                          }}
+                        />
+                        <button onClick={props.onSave}>{t.add}</button>{' '}
+                        <button className="ghost" onClick={props.onCancel}>
+                          {t.cancel}
+                        </button>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -606,6 +733,7 @@ function CountUp({ value }: { value: string }) {
 
 /** Treść slajdu intro — każdy styl ma inny układ: hasło, cytat, lista, liczby, przed/po, diagram, pytanie. */
 function StoryBody({ st, index }: { st: StorySlide; index: number }) {
+  const { t } = useLang();
   const style = st.style ?? 'statement';
   const head = (
     <>
@@ -622,7 +750,7 @@ function StoryBody({ st, index }: { st: StorySlide; index: number }) {
             <Highlighted text={st.body} mark={st.highlight} />
           </blockquote>
           <div className="quote-cite">
-            {st.emoji} {st.headline} <span className="muted">— from the PR description</span>
+            {st.emoji} {st.headline} <span className="muted">{t.fromPrDesc}</span>
           </div>
         </div>
       );
@@ -668,7 +796,7 @@ function StoryBody({ st, index }: { st: StorySlide; index: number }) {
           </h2>
           <div className="sb-compare">
             <div className="sb-side before">
-              <div className="sb-side-label">Before</div>
+              <div className="sb-side-label">{t.before}</div>
               <p>{st.before}</p>
             </div>
             <div className="sb-arrow" aria-hidden>
@@ -677,7 +805,7 @@ function StoryBody({ st, index }: { st: StorySlide; index: number }) {
               </svg>
             </div>
             <div className="sb-side after">
-              <div className="sb-side-label">After</div>
+              <div className="sb-side-label">{t.after}</div>
               <p>{st.after}</p>
             </div>
           </div>
@@ -764,27 +892,5 @@ function Inline({ text }: { text: string }) {
         part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i}>{part.slice(1, -1)}</code> : <span key={i}>{part}</span>,
       )}
     </>
-  );
-}
-
-function IntroView({ intro }: { intro: ReelIntro }) {
-  const rows: [string, string | undefined][] = [
-    ['What', intro.what],
-    ['Why', intro.why],
-    ['Check', intro.watch],
-  ];
-  return (
-    <dl className="intro">
-      {rows.map(([k, v]) =>
-        v ? (
-          <div key={k} className={`row-${k.toLowerCase()}`}>
-            <dt>{k}</dt>
-            <dd>
-              <Inline text={v} />
-            </dd>
-          </div>
-        ) : null,
-      )}
-    </dl>
   );
 }

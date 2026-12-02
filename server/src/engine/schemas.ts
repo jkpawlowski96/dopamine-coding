@@ -93,3 +93,16 @@ export const IntroSlidesSchema = z.object({
   ),
 });
 export type IntroSlide = z.infer<typeof IntroSlidesSchema>['slides'][number];
+
+export const DraftCommentsSchema = z.object({
+  summary: z.string().describe('concise overall PR review body (2-4 sentences, polite and clear)'),
+  comments: z.array(
+    z.object({
+      path: z.string(),
+      line: z.number().int(),
+      side: z.enum(['LEFT', 'RIGHT']),
+      body: z.string().describe('ready-to-post GitHub inline review comment in Markdown; include a ```suggestion block when a small concrete code fix applies'),
+    }),
+  ),
+});
+export type DraftComments = z.infer<typeof DraftCommentsSchema>;

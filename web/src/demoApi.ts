@@ -1,0 +1,458 @@
+import type {
+  AiProvider,
+  CustomComment,
+  ProvidersResponse,
+  PublishPreview,
+  Reel,
+  Session,
+  SessionSummary,
+  UiLang,
+} from '@dr/shared';
+import { ALL_DEMO_LINE_IDS, DEMO_PR, DEMO_PR_URL, getDemoPack } from '../../demo/data';
+
+const DEMO_PROVIDERS: ProvidersResponse = {
+  fakeMode: false,
+  defaultProvider: 'claude',
+  providers: [
+    {
+      id: 'claude',
+      label: 'Claude',
+      emoji: '🟠',
+      available: true,
+      models: [
+        { id: '', label: 'Default', emoji: '✨' },
+        { id: 'claude-haiku-5-5', label: 'Haiku 5.5', emoji: '⚡' },
+        { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5', emoji: '🎯' },
+        { id: 'claude-opus-5-5', label: 'Opus 5.5', emoji: '🧠' },
+      ],
+    },
+    {
+      id: 'agy',
+      label: 'Antigravity',
+      emoji: '🚀',
+      available: true,
+      models: [
+        { id: '', label: 'Default', emoji: '✨' },
+        { id: 'gemini-4-carbon-low', label: 'Gemini 4 Carbon (Low)', emoji: '⚡', group: 'Gemini 4 Carbon' },
+        { id: 'gemini-4-carbon-medium', label: 'Gemini 4 Carbon (Medium)', emoji: '🎯', group: 'Gemini 4 Carbon' },
+        { id: 'gemini-4-carbon-high', label: 'Gemini 4 Carbon (High)', emoji: '🧠', group: 'Gemini 4 Carbon' },
+        { id: 'gemini-4-neon-medium', label: 'Gemini 4 Neon (Medium)', emoji: '🎯', group: 'Gemini 4 Neon' },
+        { id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)', emoji: '🧠', group: 'Gemini 4 Neon' },
+        { id: 'gemini-4-neon-xhigh', label: 'Gemini 4 Neon (XHigh)', emoji: '🧠', group: 'Gemini 4 Neon' },
+        { id: 'claude-sonnet-5-5-high', label: 'Claude Sonnet 5.5 (High)', emoji: '🧠', group: 'Claude (via Antigravity)' },
+        { id: 'claude-opus-5-5-high', label: 'Claude Opus 5.5 (High)', emoji: '🧠', group: 'Claude (via Antigravity)' },
+      ],
+    },
+  ],
+};
+
+const listeners = new Map<string, Set<() => void>>();
+const store = new Map<string, Session>();
+
+function clone<T>(v: T): T {
+  return structuredClone(v);
+}
+
+function emit(id: string) {
+  listeners.get(id)?.forEach((fn) => fn());
+}
+
+function recompute(s: Session): Session {
+  const all = new Set(ALL_DEMO_LINE_IDS);
+  const covered = new Set<string>();
+  const reviewed = new Set<string>();
+  for (const r of s.reels) {
+    for (const l of r.coversLineIds) {
+      if (!all.has(l)) continue;
+      covered.add(l);
+      if (s.decisions[r.id]) reviewed.add(l);
+    }
+  }
+  const totalLines = all.size;
+  s.coverage = {
+    totalLines,
+    coveredLines: covered.size,
+    reviewedLines: reviewed.size,
+    generated: totalLines ? covered.size / totalLines : 1,
+    reviewed: totalLines ? reviewed.size / totalLines : 1,
+  };
+  const cur = s.reels.filter((r) => r.round === s.currentRound && r.kind !== 'intro');
+  const intro = s.reels.filter((r) => r.kind === 'intro');
+  s.introDone = intro.length > 0 && intro.every((r) => !!s.decisions[r.id]);
+  s.canUnlockNext =
+    s.status === 'ready' &&
+    s.generatingRound === null &&
+    s.currentRound < 2 &&
+    cur.length > 0 &&
+    cur.every((r) => !!s.decisions[r.id]) &&
+    s.coverage.generated >= 1;
+  return s;
+}
+
+function buildSession(
+  id: string,
+  opts: { skipTests: boolean; intro: boolean; provider?: AiProvider; model?: string; lang: UiLang },
+): Session {
+  const pack = getDemoPack(opts.lang);
+  const reels: Reel[] = [...(opts.intro ? clone(pack.intro) : []), ...clone(pack.round1)];
+  const session: Session = {
+    id,
+    pr: clone(DEMO_PR),
+    options: {
+      skipTests: opts.skipTests,
+      intro: opts.intro,
+      provider: opts.provider ?? 'claude',
+      model: opts.model || undefined,
+      lang: opts.lang,
+    },
+    status: 'ready',
+    prMap: clone(pack.prMap),
+    currentRound: 1,
+    canUnlockNext: false,
+    generatingRound: null,
+    reels,
+    skipped: [],
+    introPending: false,
+    introDone: false,
+    generation: 0,
+    reelSeq: 100,
+    decisions: {},
+    coverage: { totalLines: 0, coveredLines: 0, reviewedLines: 0, generated: 1, reviewed: 0 },
+    createdAt: new Date().toISOString(),
+  };
+  return recompute(session);
+}
+
+function ensureDefaultDemo(): void {
+  if (!store.size) {
+    const langRaw = typeof localStorage !== 'undefined' ? localStorage.getItem('dr-lang') : 'en';
+    const lang: UiLang = langRaw === 'pl' || langRaw === 'es' ? langRaw : 'en';
+    store.set('demo-pr-1', buildSession('demo-pr-1', { skipTests: true, intro: true, provider: 'agy', model: 'gemini-4-neon-high', lang }));
+  }
+}
+
+function must(id: string): Session {
+  ensureDefaultDemo();
+  const s = store.get(id);
+  if (!s) throw new Error('No such session');
+  return s;
+}
+
+/** Przełącza język zahardcodowanych rolek AI w aktywnej sesji demo bez utraty decyzji reviewera. */
+export function setDemoSessionLang(id: string, lang: UiLang): void {
+  const s = store.get(id);
+  if (!s || s.options.lang === lang) return;
+  const pack = getDemoPack(lang);
+  const byId = new Map<string, Reel>();
+  for (const r of [...pack.intro, ...pack.round1, ...pack.round2, ...Object.values(pack.skipTake), ...Object.values(pack.unsureTake)]) {
+    byId.set(r.id, r);
+  }
+  s.options.lang = lang;
+  s.prMap = clone(pack.prMap);
+  s.reels = s.reels.map((r) => {
+    const translated = byId.get(r.id);
+    return translated ? clone(translated) : r;
+  });
+  recompute(s);
+  emit(id);
+}
+
+function findDemoSnippet(s: Session, file: string, line: number, side: 'LEFT' | 'RIGHT') {
+  const targetSide = side === 'LEFT' ? 'L' : 'R';
+  for (const r of s.reels) {
+    for (const seg of r.segments) {
+      if (seg.file !== file) continue;
+      const idx = seg.lines.findIndex((l) => l.no === line && (l.kind === 'del' ? 'L' : 'R') === targetSide);
+      if (idx === -1) continue;
+      return seg.lines.slice(Math.max(0, idx - 1), Math.min(seg.lines.length, idx + 2));
+    }
+  }
+  return undefined;
+}
+
+const DEMO_POLISHED: Record<UiLang, Record<string, string>> = {
+  en: {
+    's-r1-1a':
+      'Matching bare `"502"` / `"503"` as substrings will false-positive whenever a PR number (e.g. `pull/503`) or path contains those digits. Consider matching HTTP status phrases instead:\n\n```suggestion\nconst TRANSIENT_PATTERNS = [/timeout/i, /ECONNRESET/, /\\bHTTP\\s+50[23]\\b/i, /rate limit/i];\n```',
+    's-r1-1b':
+      'Node `execFile` errors often place the actual `gh` CLI output inside `err.stderr` rather than `err.message`. Combining both avoids missing transient failures.',
+    's-r1-2a':
+      'Adding small random jitter prevents parallel callers from retrying in lockstep during a GitHub rate limit:\n\n```suggestion\n      const delay = Math.min(maxMs, Math.round(baseMs * 2 ** i * (0.75 + Math.random() * 0.5)));\n```',
+    's-r1-2b':
+      '`sh()` is also called for stateful local commands like `git worktree add`. If a command fails mid-way, retrying blindly can fail with "already exists". Let\'s make retry opt-in for read-only network commands.',
+    's-r1-3a':
+      '`SessionManager.reset()` calls `fetchPrInfo()` expecting fresh commits, so a 60s cache can return a stale `headSha`. Adding an optional `{ fresh?: boolean }` parameter lets `reset()` bypass the cache.',
+    's-r1-3b': 'Could we add a quick vitest unit test covering `withRetry` backoff attempts, transient matching, and `prCache` TTL expiry?',
+  },
+  pl: {
+    's-r1-1a':
+      'Szukanie gołych podciągów `"502"` / `"503"` da fałszywe trafienie, gdy w błędzie pojawi się np. `pull/503`. Lepiej dopasować wzorzec statusu HTTP:\n\n```suggestion\nconst TRANSIENT_PATTERNS = [/timeout/i, /ECONNRESET/, /\\bHTTP\\s+50[23]\\b/i, /rate limit/i];\n```',
+    's-r1-1b':
+      'Błędy `execFile` w Node często trzymają właściwy komunikat `gh` w `err.stderr`, a nie w samym `err.message`. Warto sprawdzać oba pola.',
+    's-r1-2a':
+      'Dodanie losowego jittera zapobiegnie zsynchronizowanym ponowieniom przy równoległych wywołaniach:\n\n```suggestion\n      const delay = Math.min(maxMs, Math.round(baseMs * 2 ** i * (0.75 + Math.random() * 0.5)));\n```',
+    's-r1-2b':
+      '`sh()` uruchamia też stanowe komendy lokalne jak `git worktree add`. Ponawianie ich w ciemno może zakończyć się błędem „already exists” — włączmy retry jawnie tylko dla komend sieciowych.',
+    's-r1-3a':
+      '`SessionManager.reset()` woła `fetchPrInfo()` licząc na nowe commity, więc 60-sekundowy cache może zwrócić stary `headSha`. Dodajmy opcję `{ fresh?: boolean }` do ominięcia cache przy resecie.',
+    's-r1-3b': 'Warto dorzucić krótki test w vitest dla liczby prób `withRetry`, wykrywania błędów przejściowych i wygasania TTL w `prCache`.',
+  },
+  es: {
+    's-r1-1a':
+      'Buscar `"502"` / `"503"` como subcadenas dará falsos positivos cuando un error mencione `pull/503`. Mejor usar patrones de estado HTTP:\n\n```suggestion\nconst TRANSIENT_PATTERNS = [/timeout/i, /ECONNRESET/, /\\bHTTP\\s+50[23]\\b/i, /rate limit/i];\n```',
+    's-r1-1b':
+      'Los errores de `execFile` en Node suelen guardar la salida de `gh` en `err.stderr` y no solo en `err.message`. Conviene inspeccionar ambos.',
+    's-r1-2a':
+      'Añadir un jitter aleatorio evita reintentos sincronizados cuando varias llamadas fallan a la vez:\n\n```suggestion\n      const delay = Math.min(maxMs, Math.round(baseMs * 2 ** i * (0.75 + Math.random() * 0.5)));\n```',
+    's-r1-2b':
+      '`sh()` también ejecuta comandos locales con estado como `git worktree add`. Reintentarlos automáticamente puede fallar con "already exists"; hagamos el retry opcional para lecturas de red.',
+    's-r1-3a':
+      '`SessionManager.reset()` llama a `fetchPrInfo()` esperando commits nuevos, por lo que la caché de 60s puede devolver un `headSha` antiguo. Añadir `{ fresh?: boolean }` permite omitir la caché.',
+    's-r1-3b': '¿Podemos añadir un test rápido con vitest para los reintentos de `withRetry`, la detección de errores y la expiración TTL de `prCache`?',
+  },
+};
+
+function buildDemoPreview(s: Session, polished = false, overrideLang?: UiLang): PublishPreview {
+  const lang = overrideLang ?? s.options.lang ?? 'en';
+  const inline: PublishPreview['inline'] = [];
+  const folded: PublishPreview['folded'] = [];
+
+  for (const r of s.reels) {
+    const d = s.decisions[r.id];
+    if (!d) continue;
+    if (d.verdict === 'bad') {
+      for (const sid of d.chosenSuggestionIds) {
+        const sug = r.suggestions.find((x) => x.id === sid);
+        if (!sug) continue;
+        const body = polished && DEMO_POLISHED[lang]?.[sid] ? DEMO_POLISHED[lang][sid] : `**${sug.title}** _(${sug.severity})_\n\n${sug.detail}`;
+        if (sug.anchor) {
+          const side = sug.anchor.side === 'L' ? 'LEFT' : 'RIGHT';
+          inline.push({
+            path: sug.anchor.file,
+            line: sug.anchor.line,
+            side,
+            body,
+            snippet: findDemoSnippet(s, sug.anchor.file, sug.anchor.line, side),
+          });
+        } else {
+          folded.push({ file: r.title, line: 1, body });
+        }
+      }
+    }
+    for (const c of d.customComments) {
+      const side = c.side === 'L' ? 'LEFT' : 'RIGHT';
+      inline.push({
+        path: c.file,
+        line: c.line,
+        side,
+        body: c.body,
+        snippet: findDemoSnippet(s, c.file, c.line, side),
+      });
+    }
+  }
+
+  const summaryIntro: Record<UiLang, string> = {
+    en: polished
+      ? `Thanks for the PR! Overall the retry helper and PR cache are clean and easy to follow. Left ${inline.length} concrete inline suggestion${inline.length === 1 ? '' : 's'} below covering edge cases around error matching, non-idempotent commands, and cache invalidation.`
+      : `Review prepared with dopamine-review: ${Object.keys(s.decisions).length} reels reviewed, ${inline.length} inline comment(s).`,
+    pl: polished
+      ? `Dzięki za PR! Helper retry i cache metadanych są bardzo czytelne. Zostawiłem ${inline.length} konkretnych komentarzy inline poniżej (dopasowanie błędów, komendy nieidempotentne i odświeżanie cache).`
+      : `Review przygotowany w dopamine-review: ${Object.keys(s.decisions).length} rolek ocenionych, ${inline.length} komentarzy inline.`,
+    es: polished
+      ? `¡Gracias por el PR! El helper de reintentos y la caché están muy claros. Dejé ${inline.length} sugerencias concretas en línea sobre detección de errores, comandos no idempotentes e invalidación de caché.`
+      : `Revisión preparada con dopamine-review: ${Object.keys(s.decisions).length} reels evaluados, ${inline.length} comentarios en línea.`,
+  };
+
+  const summaryLines = [summaryIntro[lang]];
+  if (folded.length) {
+    summaryLines.push('', '### Notes');
+    for (const f of folded) summaryLines.push(`- **${f.file}**: ${f.body}`);
+  }
+  return { body: summaryLines.join('\n'), inline, folded };
+}
+
+export const demoApi = {
+  health: async () => ({ ok: true, engine: 'claude-cli' as const }),
+  providers: async () => clone(DEMO_PROVIDERS),
+  resetAll: async () => {
+    const n = store.size;
+    store.clear();
+    return { sessions: n };
+  },
+  list: async (): Promise<SessionSummary[]> => {
+    ensureDefaultDemo();
+    return [...store.values()]
+      .map((s) => ({
+        id: s.id,
+        title: `${s.pr.owner}/${s.pr.repo}#${s.pr.number} ${s.pr.title}`,
+        url: s.pr.url,
+        currentRound: s.currentRound,
+        reviewed: s.coverage.reviewed,
+        createdAt: s.createdAt,
+      }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+  create: async (
+    _url: string,
+    skipTests: boolean,
+    provider: AiProvider | undefined,
+    model: string | undefined,
+    intro: boolean,
+    lang: UiLang = 'en',
+  ): Promise<Session> => {
+    const id = 'demo-pr-1';
+    const session = buildSession(id, { skipTests, intro, provider, model, lang });
+    store.set(id, session);
+    emit(id);
+    return clone(session);
+  },
+  faster: async (id: string) => clone(must(id)),
+  get: async (id: string) => clone(must(id)),
+  remove: async (id: string) => {
+    store.delete(id);
+    return { ok: true as const };
+  },
+  decide: async (
+    id: string,
+    reelId: string,
+    verdict: 'ok' | 'bad',
+    chosenSuggestionIds: string[],
+    customComments: CustomComment[],
+  ): Promise<Session> => {
+    const s = must(id);
+    s.decisions[reelId] = { reelId, verdict, chosenSuggestionIds, customComments, decidedAt: new Date().toISOString() };
+    recompute(s);
+    emit(id);
+    return clone(s);
+  },
+  undo: async (id: string, reelId: string): Promise<Session> => {
+    const s = must(id);
+    delete s.decisions[reelId];
+    recompute(s);
+    emit(id);
+    return clone(s);
+  },
+  reset: async (id: string, overrides?: { provider?: AiProvider; model?: string; skipTests?: boolean; lang?: UiLang }): Promise<Session> => {
+    const old = must(id);
+    const fresh = buildSession(id, {
+      skipTests: overrides?.skipTests ?? old.options.skipTests,
+      intro: old.options.intro ?? true,
+      provider: overrides?.provider ?? old.options.provider,
+      model: overrides?.model ?? old.options.model,
+      lang: overrides?.lang ?? old.options.lang ?? 'en',
+    });
+    fresh.generation = old.generation + 1;
+    store.set(id, fresh);
+    emit(id);
+    return clone(fresh);
+  },
+  skip: async (id: string, reelId: string): Promise<Session> => {
+    const s = must(id);
+    const idx = s.reels.findIndex((r) => r.id === reelId);
+    if (idx < 0) throw new Error('No such reel');
+    const old = s.reels[idx];
+    const baseKey = old.id.replace(/-(skip|unsure)$/, '');
+    const pack = getDemoPack(s.options.lang ?? 'en');
+    const replacement = clone(pack.skipTake[baseKey] ?? old);
+    replacement.id = `${baseKey}-skip`;
+    s.skipped.push({ title: old.title });
+    const placeholder: Reel = {
+      id: `pending-${s.reelSeq++}`,
+      round: old.round,
+      kind: old.kind,
+      title: 'Preparing a fresh take…',
+      intro: { what: 'Preparing another view…' },
+      segments: [],
+      suggestions: [],
+      coversLineIds: old.coversLineIds,
+      pending: true,
+    };
+    s.reels[idx] = placeholder;
+    recompute(s);
+    emit(id);
+    setTimeout(() => {
+      const cur = store.get(id);
+      if (!cur) return;
+      const pIdx = cur.reels.findIndex((r) => r.id === placeholder.id);
+      if (pIdx >= 0) cur.reels.splice(pIdx, 1, replacement);
+      recompute(cur);
+      emit(id);
+    }, 450);
+    return clone(s);
+  },
+  unsure: async (id: string, reelId: string): Promise<Session> => {
+    const s = must(id);
+    const idx = s.reels.findIndex((r) => r.id === reelId);
+    if (idx < 0) throw new Error('No such reel');
+    const old = s.reels[idx];
+    const baseKey = old.id.replace(/-(skip|unsure)$/, '');
+    const pack = getDemoPack(s.options.lang ?? 'en');
+    const replacement = clone(pack.unsureTake[baseKey] ?? old);
+    replacement.id = `${baseKey}-unsure`;
+    s.skipped.push({ title: old.title, unsure: true });
+    const placeholder: Reel = {
+      id: `pending-${s.reelSeq++}`,
+      round: old.round,
+      kind: old.kind,
+      title: 'Explaining it simpler…',
+      intro: { what: 'Explaining simpler…' },
+      segments: [],
+      suggestions: [],
+      coversLineIds: old.coversLineIds,
+      pending: true,
+    };
+    s.reels.splice(idx, 1);
+    s.reels.splice(Math.min(idx + 3, s.reels.length), 0, placeholder);
+    recompute(s);
+    emit(id);
+    setTimeout(() => {
+      const cur = store.get(id);
+      if (!cur) return;
+      const pIdx = cur.reels.findIndex((r) => r.id === placeholder.id);
+      if (pIdx >= 0) cur.reels.splice(pIdx, 1, replacement);
+      recompute(cur);
+      emit(id);
+    }, 450);
+    return clone(s);
+  },
+  nextRound: async (id: string): Promise<Session> => {
+    const s = must(id);
+    if (!s.canUnlockNext) throw new Error('Review every reel of this round first');
+    const nextR = s.currentRound + 1;
+    s.generatingRound = nextR;
+    recompute(s);
+    emit(id);
+    setTimeout(() => {
+      const cur = store.get(id);
+      if (!cur) return;
+      const pack = getDemoPack(cur.options.lang ?? 'en');
+      cur.reels.push(...clone(pack.round2));
+      cur.currentRound = nextR;
+      cur.generatingRound = null;
+      recompute(cur);
+      emit(id);
+    }, 550);
+    return clone(s);
+  },
+  preview: async (id: string) => buildDemoPreview(must(id)),
+  generateComments: async (id: string, lang?: UiLang) => {
+    await new Promise((r) => setTimeout(r, 350));
+    return buildDemoPreview(must(id), true, lang);
+  },
+  publish: async () => ({ url: `${DEMO_PR_URL}#pullrequestreview-demo` }),
+  exportUrl: (id: string) => {
+    const preview = buildDemoPreview(must(id));
+    return `data:text/markdown;charset=utf-8,${encodeURIComponent(preview.body)}`;
+  },
+};
+
+export function subscribeDemo(id: string, onChange: () => void): () => void {
+  const set = listeners.get(id) ?? new Set<() => void>();
+  set.add(onChange);
+  listeners.set(id, set);
+  return () => {
+    set.delete(onChange);
+  };
+}
+
+export { DEMO_PR_URL };

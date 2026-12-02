@@ -1,5 +1,44 @@
-// Ikony w stylu Octicons (GitHub) + logo serwisu.
+import type { AiProvider } from '@dr/shared';
+
+// Ikony w stylu Octicons (GitHub), loga dostawców AI + logo serwisu.
 type P = { size?: number; className?: string };
+
+/** Logo Claude (charakterystyczna gwiazda/iskra Anthropic w kolorze #D97757). */
+export function ClaudeIcon({ size = 15, className }: P) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" aria-hidden className={className}>
+      <path
+        d="M17.304 3.541l-3.672 6.893 6.242-3.255.894 1.714-6.498 2.86 6.842 1.38-.38 1.894-6.716-1.809 4.53 5.276-1.464 1.258-4.294-5.485.814 6.935-1.918.225-.454-6.968-3.448 6.08-1.682-.954 3.748-5.896-6.283 3.175-.87-1.726 6.535-2.772-6.824-1.465.405-1.889 6.693 1.896-4.46-5.335 1.48-1.238 4.222 5.54-.723-6.945 1.92-.2.362 6.973 3.527-6.034 1.67.975Z"
+        fill="#D97757"
+      />
+    </svg>
+  );
+}
+
+/** Logo Google Antigravity — kolorowy, lewitujący łuk „A” w palecie Google. */
+export function AntigravityIcon({ size = 15, className }: P) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" aria-hidden className={className}>
+      <defs>
+        <linearGradient id="ag-grad" x1="2" y1="20" x2="22" y2="4" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#4285F4" />
+          <stop offset="35%" stopColor="#34A853" />
+          <stop offset="70%" stopColor="#FBBC05" />
+          <stop offset="100%" stopColor="#EA4335" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M4.2 19.6C6.4 13.1 9.1 4.2 12 4.2c2.9 0 5.6 8.9 7.8 15.4.35 1.02-.72 1.9-1.66 1.37-2.2-1.24-4.1-2.55-6.14-2.55s-3.94 1.31-6.14 2.55c-.94.53-2.01-.35-1.66-1.37Z"
+        fill="url(#ag-grad)"
+      />
+      <circle cx="12" cy="11.8" r="2.2" fill="var(--bg)" />
+    </svg>
+  );
+}
+
+export function ProviderIcon({ provider, size = 15, className }: { provider: AiProvider; size?: number; className?: string }) {
+  return provider === 'agy' ? <AntigravityIcon size={size} className={className} /> : <ClaudeIcon size={size} className={className} />;
+}
 
 export function PrIcon({ size = 16, className }: P) {
   return (

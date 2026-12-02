@@ -2,15 +2,16 @@ import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
-import type { Decision, FileDiff, Reel, Session, SessionOptions, SessionSummary } from '@dr/shared';
+import type { Decision, FileDiff, PublishPreview, Reel, Session, SessionOptions, SessionSummary, UiLang } from '@dr/shared';
 import { buildFallbackReels, computeCoverage, uncoveredLineIds } from './coverage.js';
 import { parseDiff } from './diff.js';
 import type { RawReel } from './engine/schemas.js';
-import type { DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './engine/types.js';
+import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './engine/types.js';
 import { DATA_DIR, ensureWorktree, fetchDiff, fetchPrInfo } from './github.js';
 import { glanceReel } from './glance.js';
 import { introReel } from './intro.js';
 import { pickWarmStart, planBatches } from './planner.js';
+import { buildGhApiCommand, buildPreview, snippetAt } from './publish.js';
 import { buildReels } from './reels.js';
 import { piecesFor, type Piece } from './render.js';
 import type { Store, StoredSession } from './store.js';
@@ -149,7 +150,15 @@ export class SessionManager {
 
   private ctx(st: State): EngineContext {
     const s = st.stored.session;
-    return { pr: s.pr, files: st.files, worktree: st.worktree, model: s.options.model, prMap: s.prMap };
+    return {
+      pr: s.pr,
+      files: st.files,
+      worktree: st.worktree,
+      provider: s.options.provider,
+      model: s.options.model,
+      lang: s.options.lang,
+      prMap: s.prMap,
+    };
   }
 
   /**
@@ -186,7 +195,7 @@ export class SessionManager {
     // od razu, bez checkoutu: „PR at a glance" (bez AI), rolki intro z opisu PR i ⚡ Faster wciśnięte zanim był diff
     const side: Promise<void>[] = [];
     if (s.options.intro) {
-      s.reels.push(glanceReel(s.pr, st.files, `r1-g${s.reelSeq++}`));
+      s.reels.push(glanceReel(s.pr, st.files, `r1-g${s.reelSeq++}`, s.options.lang));
       s.status = 'ready';
       s.introPending = true;
       side.push(this.introPass(st, gen));
@@ -488,6 +497,38 @@ export class SessionManager {
 
   filesOf(id: string): FileDiff[] {
     return this.mustGet(id).files;
+  }
+
+  /** Generuje dopracowane przez AI komentarze PR (podsumowanie + inline) na bazie zaznaczeń reviewera. */
+  async generateComments(id: string, lang?: UiLang): Promise<PublishPreview> {
+    const st = this.mustGet(id);
+    const s = st.stored.session;
+    const base = buildPreview(s, st.files);
+    if (!base.inline.length && !base.folded.length) return base;
+    const seeds: CommentSeed[] = base.inline.map((c) => ({
+      path: c.path,
+      line: c.line,
+      side: c.side,
+      note: c.body,
+      snippet: c.snippet,
+    }));
+    const foldedNotes = base.folded.map((f) => `${f.file}${f.line ? `:${f.line}` : ''} — ${f.body}`);
+    const ctx = lang ? { ...this.ctx(st), lang } : this.ctx(st);
+    const drafted = await this.engine.draftComments(ctx, seeds, foldedNotes);
+    const inline = drafted.comments.map((c) => ({
+      path: c.path,
+      line: c.line,
+      side: c.side,
+      body: c.body,
+      snippet: snippetAt(st.files, c.path, c.line, c.side === 'LEFT' ? 'L' : 'R'),
+    }));
+    const preview: PublishPreview = {
+      body: drafted.summary,
+      inline: inline.length ? inline : base.inline,
+      folded: base.folded,
+    };
+    preview.ghCommand = buildGhApiCommand(s, preview);
+    return preview;
   }
 
   /**

@@ -1,13 +1,15 @@
-import type { FileDiff, PrInfo, PrMap, Reel } from '@dr/shared';
+import type { AiProvider, FileDiff, InlineCommentSnippetLine, PrInfo, PrMap, Reel, UiLang } from '@dr/shared';
 import type { Piece } from '../render.js';
-import type { IntroSlide, RawReel } from './schemas.js';
+import type { DraftComments, IntroSlide, RawReel } from './schemas.js';
 
 export interface EngineContext {
   pr: PrInfo;
   files: FileDiff[];
   /** checkout PR; może jeszcze nie istnieć (rolki intro startują przed klonowaniem) */
   worktree?: string;
+  provider?: AiProvider;
   model?: string;
+  lang?: UiLang;
   prMap?: PrMap;
 }
 
@@ -17,6 +19,14 @@ export interface DecisionNote {
   verdict: 'ok' | 'bad';
   chosen: string[];
   comments: string[];
+}
+
+export interface CommentSeed {
+  path: string;
+  line: number;
+  side: 'LEFT' | 'RIGHT';
+  note: string;
+  snippet?: InlineCommentSnippetLine[];
 }
 
 /** skip = nowe ujęcie w tym samym miejscu; unsure = reviewer nie zrozumiał — prościej, z kontekstem, dalej w kolejce */
@@ -35,4 +45,6 @@ export interface ReviewEngine {
   regenerate(ctx: EngineContext, old: Reel, skippedTitles: string[], mode?: RegenerateMode): Promise<RawReel[]>;
   /** Runda 2+: rolki krzyżowe / kontekstowe / decyzyjne na bazie historii decyzji. */
   nextRound(ctx: EngineContext, round: number, history: DecisionNote[], existingTitles: string[]): Promise<RawReel[]>;
+  /** Po review: zamienia zaznaczone uwagi i notatki w dopracowane komentarze gotowe na GitHuba. */
+  draftComments(ctx: EngineContext, seeds: CommentSeed[], foldedNotes: string[]): Promise<DraftComments>;
 }

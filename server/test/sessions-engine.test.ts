@@ -3,8 +3,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { callAgy, parseAgyModels } from '../src/engine/agyCli.js';
 import { callClaude } from '../src/engine/claudeCli.js';
 import { FakeEngine } from '../src/engine/fakeEngine.js';
+import { batchPrompt, introPrompt, mapPrPrompt } from '../src/engine/prompts.js';
+import { RouterEngine } from '../src/engine/providers.js';
+import { glanceReel } from '../src/glance.js';
 import { buildPreview } from '../src/publish.js';
 import { parseDiff } from '../src/diff.js';
 import { SessionManager } from '../src/sessions.js';
@@ -126,8 +130,15 @@ describe('SessionManager', () => {
     });
     const preview = buildPreview(m.get(s.id)!, parseDiff(DIFF));
     expect(preview.inline.some((c) => c.body === 'in diff' && c.side === 'RIGHT')).toBe(true);
+    expect(preview.inline.find((c) => c.body === 'in diff')?.snippet?.length).toBeGreaterThan(0);
+    expect(preview.ghCommand).toContain('gh api -X POST repos/o/r/pulls/1/reviews --input -');
     expect(preview.folded.some((c) => c.body === 'outside diff')).toBe(true);
     expect(preview.body).toContain('outside diff');
+
+    const generated = await m.generateComments(s.id, 'en');
+    expect(generated.body).toContain('[fake]');
+    expect(generated.inline.some((c) => c.body.includes('[fake polished]') && c.line === 2)).toBe(true);
+    expect(generated.ghCommand).toContain('gh api -X POST repos/o/r/pulls/1/reviews');
   });
 });
 
@@ -164,6 +175,113 @@ describe('callClaude', () => {
     const { bin } = fakeBin(JSON.stringify({ is_error: true, result: 'rate limited' }));
     process.env.DR_CLAUDE_BIN = bin;
     await expect(callClaude({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: false })).rejects.toThrow(/rate limited/);
+  });
+});
+
+describe('callAgy and providers', () => {
+  function fakeAgy(output: string) {
+    const dir = mkdtempSync(path.join(tmpdir(), 'dr-agy-'));
+    const argsFile = path.join(dir, 'args.txt');
+    const bin = path.join(dir, 'agy');
+    writeFileSync(bin, `#!/bin/sh\nprintf '%s\\0' "$@" > '${argsFile}'\ncat <<'EOF'\n${output}\nEOF\n`);
+    chmodSync(bin, 0o755);
+    return { bin, argsFile };
+  }
+  const schema = z.object({ n: z.number() });
+
+  it('parses structured_output and passes model, effort and print prompt', async () => {
+    const { bin, argsFile } = fakeAgy(JSON.stringify({ status: 'SUCCESS', structured_output: { n: 42 }, duration_seconds: 1.2 }));
+    process.env.DR_AGY_BIN = bin;
+    const r = await callAgy({ prompt: 'review this', schema, cwd: tmpdir(), model: 'gemini-4-neon-high', effort: 'low', repoAccess: false });
+    expect(r.data).toEqual({ n: 42 });
+    const args = readFileSync(argsFile, 'utf8').split('\0');
+    expect(args).toContain('--output-format');
+    expect(args[args.indexOf('--output-format') + 1]).toBe('json');
+    expect(args).toContain('--disable-slash-commands');
+    expect(args).toContain('--model');
+    expect(args[args.indexOf('--model') + 1]).toBe('gemini-4-neon-high');
+    expect(args).toContain('--effort');
+    expect(args[args.indexOf('--effort') + 1]).toBe('low');
+    expect(args.some((a) => a.startsWith('--print=') && a.includes('review this'))).toBe(true);
+  });
+
+  it('falls back to parsing JSON from response field when structured_output is absent', async () => {
+    const { bin } = fakeAgy(JSON.stringify({ status: 'SUCCESS', response: 'Here you go:\n```json\n{"n": 9}\n```' }));
+    process.env.DR_AGY_BIN = bin;
+    const r = await callAgy({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: true });
+    expect(r.data).toEqual({ n: 9 });
+  });
+
+  it('surfaces agy errors and rejects invalid schema', async () => {
+    const errBin = fakeAgy(JSON.stringify({ status: 'ERROR', error: 'quota exceeded' }));
+    process.env.DR_AGY_BIN = errBin.bin;
+    await expect(callAgy({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: false })).rejects.toThrow(/quota exceeded/);
+
+    const badBin = fakeAgy(JSON.stringify({ status: 'SUCCESS', structured_output: { n: 'nope' } }));
+    process.env.DR_AGY_BIN = badBin.bin;
+    await expect(callAgy({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: false })).rejects.toThrow(/schema/);
+  });
+
+  it('parses agy models output including spinner carriage returns', () => {
+    const raw =
+      '\r⠋ Fetching available models...\rgemini-4-neon-high             Gemini 4 Neon (High)\n' +
+      'gemini-4-carbon-low            Gemini 4 Carbon (Low)\n' +
+      'claude-sonnet-5-5-high         Claude Sonnet 5.5 (High)\n';
+    const models = parseAgyModels(raw);
+    expect(models).toEqual([
+      { id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)', emoji: '🧠', group: 'Gemini 4 Neon' },
+      { id: 'gemini-4-carbon-low', label: 'Gemini 4 Carbon (Low)', emoji: '⚡', group: 'Gemini 4 Carbon' },
+      { id: 'claude-sonnet-5-5-high', label: 'Claude Sonnet 5.5 (High)', emoji: '🧠', group: 'Claude (via Antigravity)' },
+    ]);
+  });
+
+  it('RouterEngine dispatches to the provider selected in session options', async () => {
+    const calls: string[] = [];
+    class SpyEngine extends FakeEngine {
+      constructor(private tag: string) {
+        super();
+      }
+      override async mapPr(ctx: Parameters<FakeEngine['mapPr']>[0]) {
+        calls.push(`${this.tag}:${ctx.model ?? 'default'}`);
+        return super.mapPr(ctx);
+      }
+    }
+    const router = new RouterEngine({ claude: new SpyEngine('claude'), agy: new SpyEngine('agy') }, 'claude');
+    const m = new SessionManager(new Store(':memory:'), router, {
+      fetchPrInfo: async () => pr,
+      fetchDiff: async () => DIFF,
+      ensureWorktree: async () => mkdtempSync(path.join(tmpdir(), 'dr-wt-')),
+    });
+    const s = await m.create(pr.url, { skipTests: false, provider: 'agy', model: 'gemini-4-neon-high' });
+    await waitFor(() => m.get(s.id)!.generatingRound === null);
+    expect(calls).toContain('agy:gemini-4-neon-high');
+    expect(calls.some((c) => c.startsWith('claude:'))).toBe(false);
+  });
+
+  it('forwards chosen language (en/pl/es) to prompts, glance slide and engine context', async () => {
+    const files = parseDiff(DIFF);
+    expect(mapPrPrompt(pr, files, 'pl')).toContain('Polish');
+    expect(introPrompt(pr, files, 'es')).toContain('Spanish');
+    expect(batchPrompt(pr, undefined, [], 'en')).toContain('English');
+    expect(glanceReel(pr, files, 'g1', 'pl').title).toContain('w skrócie');
+    expect(glanceReel(pr, files, 'g2', 'es').title).toContain('vistazo');
+
+    const langs: (string | undefined)[] = [];
+    class LangSpy extends FakeEngine {
+      override async mapPr(ctx: Parameters<FakeEngine['mapPr']>[0]) {
+        langs.push(ctx.lang);
+        return super.mapPr(ctx);
+      }
+    }
+    const m = new SessionManager(new Store(':memory:'), new LangSpy(), {
+      fetchPrInfo: async () => pr,
+      fetchDiff: async () => DIFF,
+      ensureWorktree: async () => mkdtempSync(path.join(tmpdir(), 'dr-wt-')),
+    });
+    const s = await m.create(pr.url, { skipTests: false, intro: true, lang: 'es' });
+    await waitFor(() => m.get(s.id)!.generatingRound === null);
+    expect(langs).toEqual(['es']);
+    expect(m.get(s.id)!.reels[0].title).toContain('vistazo');
   });
 });
 

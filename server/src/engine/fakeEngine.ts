@@ -1,7 +1,7 @@
 import type { PrMap, Reel } from '@dr/shared';
 import type { Piece } from '../render.js';
-import type { IntroSlide, RawReel } from './schemas.js';
-import type { DecisionNote, EngineContext, ReviewEngine } from './types.js';
+import type { DraftComments, IntroSlide, RawReel } from './schemas.js';
+import type { CommentSeed, DecisionNote, EngineContext, ReviewEngine } from './types.js';
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -105,5 +105,18 @@ export class FakeEngine implements ReviewEngine {
         suggestions: [{ title: 'Alternatywa byłaby prostsza', detail: 'Rozważ użycie istniejącego helpera.', severity: 'info' }],
       },
     ];
+  }
+
+  async draftComments(ctx: EngineContext, seeds: CommentSeed[], foldedNotes: string[]): Promise<DraftComments> {
+    await delay(100);
+    return {
+      summary: `[fake] Thanks for the PR (${ctx.pr.title})! Left ${seeds.length} inline note(s)${foldedNotes.length ? ` and ${foldedNotes.length} general note(s)` : ''}.`,
+      comments: seeds.map((s) => ({
+        path: s.path,
+        line: s.line,
+        side: s.side,
+        body: `[fake polished] ${s.note}`,
+      })),
+    };
   }
 }

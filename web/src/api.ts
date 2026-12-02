@@ -1,4 +1,12 @@
-import type { CustomComment, PublishPreview, Session, SessionSummary } from '@dr/shared';
+import type { AiProvider, CustomComment, ProvidersResponse, PublishPreview, Session, SessionSummary, UiLang } from '@dr/shared';
+import { DEMO_PR_URL, demoApi, setDemoSessionLang, subscribeDemo } from './demoApi';
+
+export const IS_DEMO = import.meta.env.VITE_DEMO === '1';
+export { DEMO_PR_URL };
+
+export function setDemoLang(id: string, lang: UiLang): void {
+  if (IS_DEMO) setDemoSessionLang(id, lang);
+}
 
 async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -18,12 +26,19 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const api = {
-  health: () => req<{ ok: boolean; engine: 'fake' | 'claude-cli' }>('GET', '/api/health'),
+const httpApi = {
+  health: () => req<{ ok: boolean; engine: 'fake' | 'claude-cli' | 'agy-cli' }>('GET', '/api/health'),
+  providers: () => req<ProvidersResponse>('GET', '/api/providers'),
   resetAll: (includeCache: boolean) => req<{ sessions: number }>('POST', '/api/data/reset', { confirm: true, includeCache }),
   list: () => req<SessionSummary[]>('GET', '/api/sessions'),
-  create: (url: string, skipTests: boolean, model: string | undefined, intro: boolean) =>
-    req<Session>('POST', '/api/sessions', { url, skipTests, intro, model: model || undefined }),
+  create: (
+    url: string,
+    skipTests: boolean,
+    provider: AiProvider | undefined,
+    model: string | undefined,
+    intro: boolean,
+    lang?: UiLang,
+  ) => req<Session>('POST', '/api/sessions', { url, skipTests, intro, provider, model: model || undefined, lang }),
   faster: (id: string) => req<Session>('POST', `/api/sessions/${id}/faster`),
   unsure: (id: string, reelId: string) => req<Session>('POST', `/api/sessions/${id}/reels/${reelId}/unsure`),
   get: (id: string) => req<Session>('GET', `/api/sessions/${id}`),
@@ -31,16 +46,23 @@ export const api = {
   decide: (id: string, reelId: string, verdict: 'ok' | 'bad', chosenSuggestionIds: string[], customComments: CustomComment[]) =>
     req<Session>('PUT', `/api/sessions/${id}/decisions/${reelId}`, { verdict, chosenSuggestionIds, customComments }),
   undo: (id: string, reelId: string) => req<Session>('DELETE', `/api/sessions/${id}/decisions/${reelId}`),
-  reset: (id: string) => req<Session>('POST', `/api/sessions/${id}/reset`, {}),
+  reset: (id: string, overrides?: { provider?: AiProvider; model?: string; skipTests?: boolean; lang?: UiLang }) =>
+    req<Session>('POST', `/api/sessions/${id}/reset`, overrides ?? {}),
   skip: (id: string, reelId: string) => req<Session>('POST', `/api/sessions/${id}/reels/${reelId}/skip`),
   nextRound: (id: string) => req<Session>('POST', `/api/sessions/${id}/rounds/next`),
   preview: (id: string) => req<PublishPreview>('GET', `/api/sessions/${id}/publish/preview`),
-  publish: (id: string) => req<{ url: string }>('POST', `/api/sessions/${id}/publish`, { confirm: true }),
+  generateComments: (id: string, lang?: UiLang) =>
+    req<PublishPreview>('POST', `/api/sessions/${id}/comments/generate`, { lang }),
+  publish: (id: string, payload?: { body?: string; inline?: { path: string; line: number; side: 'LEFT' | 'RIGHT'; body: string }[] }) =>
+    req<{ url: string }>('POST', `/api/sessions/${id}/publish`, { confirm: true, ...payload }),
   exportUrl: (id: string) => `/api/sessions/${id}/export.md`,
 };
 
+export const api = IS_DEMO ? demoApi : httpApi;
+
 /** Odświeżaj sesję, gdy backend zgłosi zmianę (SSE). Zwraca funkcję zamykającą. */
 export function subscribe(id: string, onChange: () => void): () => void {
+  if (IS_DEMO) return subscribeDemo(id, onChange);
   const es = new EventSource(`/api/sessions/${id}/events`);
   es.onmessage = onChange;
   return () => es.close();

@@ -1,8 +1,29 @@
-import type { FileDiff, PrInfo, PrMap, Reel } from '@dr/shared';
+import type { FileDiff, PrInfo, PrMap, Reel, UiLang } from '@dr/shared';
 import { renderHunk, renderPiece, type Piece } from '../render.js';
-import type { DecisionNote } from './types.js';
+import type { CommentSeed, DecisionNote } from './types.js';
 
-const LANG = process.env.DR_LANG ?? 'English';
+const LANG_NAMES: Record<UiLang, string> = {
+  en: 'English',
+  pl: 'Polish',
+  es: 'Spanish',
+};
+
+export function resolveLangName(lang?: UiLang): string {
+  if (lang && LANG_NAMES[lang]) return LANG_NAMES[lang];
+  const env = process.env.DR_LANG?.trim();
+  if (!env) return 'English';
+  const lower = env.toLowerCase();
+  if (lower === 'en' || lower === 'english') return 'English';
+  if (lower === 'pl' || lower === 'polish' || lower === 'polski') return 'Polish';
+  if (lower === 'es' || lower === 'spanish' || lower === 'español' || lower === 'espanol') return 'Spanish';
+  return env;
+}
+
+function langInstruction(lang?: UiLang): string {
+  const name = resolveLangName(lang);
+  return `Language: write ALL generated text (titles, headlines, descriptions, notes, suggestions, link labels) in ${name}. Translate and explain the PR title, description, and code changes into natural ${name}, keeping code identifiers, symbols, and file paths untouched.`;
+}
+
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '\n…[obcięte]' : s);
 
 const FORMAT_HELP = `Format diffu: każda linia to <strona><numer><znak> <tekst>.
@@ -25,7 +46,7 @@ LINKS (0-5) connect blocks with arrows; anchor them to concrete lines via "line"
   - tests: amber dash-dot arrow (code -> the test covering it)
 label: max 3 words, optional. Use links only when they add meaning.`;
 
-export function mapPrPrompt(pr: PrInfo, files: FileDiff[]): string {
+export function mapPrPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang): string {
   const list = files
     .map((f) => {
       const n = f.hunks.reduce((a, h) => a + h.lines.filter((l) => l.kind !== 'ctx').length, 0);
@@ -38,7 +59,7 @@ export function mapPrPrompt(pr: PrInfo, files: FileDiff[]): string {
   );
   return `Przygotowujesz review Pull Requesta. Zbuduj mapę PR: czemu służy, jakie ma moduły, jakie decyzje projektowe podjęto i jakie są zależności między plikami.
 Masz dostęp do checkoutu repo (Read/Grep/Glob) — użyj go, by zrozumieć kod, którego PR nie zmienia, ale na który wpływa.
-Odpowiadaj po: ${LANG}.
+${langInstruction(lang)}
 
 PR: ${pr.title}
 Opis:
@@ -53,9 +74,9 @@ Diff (może być obcięty):
 ${sample}`;
 }
 
-export function batchPrompt(pr: PrInfo, prMap: PrMap | undefined, batch: Piece[]): string {
+export function batchPrompt(pr: PrInfo, prMap: PrMap | undefined, batch: Piece[], lang?: UiLang): string {
   return `Tworzysz "rolki" — krótkie karty do review PR, przeglądane jak feed z TikToka. Reviewer zobaczy każdą kartę osobno, więc musi dostać kontekst.
-Odpowiadaj po: ${LANG}.
+${langInstruction(lang)}
 
 RULES:
 1. EVERY changed line (+ or -) in the diff below must be inside the refs of at least one reel. Reels MAY overlap.
@@ -84,6 +105,7 @@ export function nextRoundPrompt(
   round: number,
   history: DecisionNote[],
   existingTitles: string[],
+  lang?: UiLang,
 ): string {
   const hist = history
     .map(
@@ -97,7 +119,7 @@ export function nextRoundPrompt(
     120_000,
   );
   return `Reviewer przeszedł rundę ${round - 1} rolek tego PR. Przygotuj rundę ${round}: NOWE rolki, które dają inną perspektywę niż poprzednie.
-Odpowiadaj po: ${LANG}.
+${langInstruction(lang)}
 
 Rodzaje rolek (pole kind):
 - "cross": łączy 2+ odległe fragmenty (np. definicja + użycie, producent + konsument, migracja + model) i pyta, czy są spójne. W refs podaj wszystkie fragmenty.
@@ -136,6 +158,7 @@ export function regeneratePrompt(
   old: Reel,
   skippedTitles: string[],
   mode: 'skip' | 'unsure' = 'skip',
+  lang?: UiLang,
 ): string {
   const code = old.segments
     .map(
@@ -149,7 +172,7 @@ export function regeneratePrompt(
       ? `The reviewer answered "I DON'T KNOW" on this reel: they did not understand the code well enough to judge it. Re-explain the SAME code in 1-3 new reels that come back a bit later in the queue. Go simpler and more concrete: smaller steps, plain words, show what the code did BEFORE and what it does NOW, add the UNCHANGED surrounding code (callers, callees, the data it receives) as kind "context" so the reviewer can judge it.`
       : `The reviewer SKIPPED this reel (it was not useful as presented). Prepare a FRESH TAKE on the same code: 1-3 new reels in the same spot of the queue.`;
   return `${task}
-Answer in: ${LANG}.
+${langInstruction(lang)}
 
 The new reels must:
 1. Cover the same changed lines as the skipped reel (every + / - line below must be in the refs of some new reel). Reels may overlap.
@@ -180,9 +203,9 @@ function fileStats(files: FileDiff[]): string {
 }
 
 /** Slajdy intro: czytanka z opisu PR w porcjach, bez kodu i bez oceniania — ma być szybko. */
-export function introPrompt(pr: PrInfo, files: FileDiff[]): string {
+export function introPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang): string {
   return `Give a code reviewer a quick, pleasant read about this PR BEFORE they see any code — like a story told in short slides they swipe through. Use ONLY the PR title, description and file list below.
-Answer in: ${LANG}.
+${langInstruction(lang)}
 
 Write between 3 and 9 slides; pick the number from how much the description has to say (tiny PR → 3, big multi-area PR → up to 9).
 Each slide is ONE portion of context, in reading order: what the PR is about and why; then the main pieces of the change; notable decisions or trade-offs the description mentions; how it is tested or rolled out; what is out of scope.
@@ -206,10 +229,10 @@ ${clip(fileStats(files), 6000)}`;
 }
 
 /** ⚡ Faster: 3 proste, konkretne rolki z najważniejszych zmian. */
-export function quickPrompt(pr: PrInfo, files: FileDiff[]): string {
+export function quickPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang): string {
   const diff = clip(files.filter((f) => !f.binary).map((f) => renderPiece({ file: f, hunks: f.hunks })).join('\n\n'), 30_000);
   return `FAST MODE — the reviewer is waiting. Pick the 3 most important changes in this diff and make EXACTLY 3 simple, concrete reels (not abstract): what this code does and the one thing to check.
-Answer in: ${LANG}.
+${langInstruction(lang)}
 - kind "hunk"; refs: 1-2 tight ranges per reel (max 14 lines in total); do NOT copy code.
 - intro what / why / watch: one short sentence each. suggestions: 1-2 concrete suspicions (title max 10 words, detail one sentence).
 - No layout.
@@ -222,9 +245,9 @@ ${diff}`;
 }
 
 /** Uproszczona paczka w trybie ⚡ Faster: bez narzędzi, bez układu, krótkie rolki. */
-export function fastBatchPrompt(pr: PrInfo, batch: Piece[]): string {
+export function fastBatchPrompt(pr: PrInfo, batch: Piece[], lang?: UiLang): string {
   return `FAST MODE — make simple, concrete review reels for this diff, quickly.
-Answer in: ${LANG}.
+${langInstruction(lang)}
 - EVERY changed line (+ or -) below must be inside the refs of at least one reel; reels may overlap.
 - One reel = one small thread, max ~12 changed lines; refs tight (1-2 refs, max 14 lines in total). Do NOT copy code.
 - kind "hunk"; intro what / why / watch: one short sentence each; suggestions: 1-2 concrete suspicions (title max 10 words, detail one sentence).
@@ -235,4 +258,32 @@ ${FORMAT_HELP}
 PR: ${pr.title}
 DIFF TO COVER:
 ${batch.map(renderPiece).join('\n\n')}`;
+}
+
+/** Generowanie dopracowanych, gotowych do wysłania lub wklejenia komentarzy PR na bazie zaznaczeń reviewera. */
+export function draftCommentsPrompt(pr: PrInfo, seeds: CommentSeed[], foldedNotes: string[], lang?: UiLang): string {
+  const items = seeds
+    .map((s, i) => {
+      const code = s.snippet?.length
+        ? '\nCode around line:\n' +
+          s.snippet.map((l) => `${l.no}${l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ' '} ${l.text}`).join('\n')
+        : '';
+      return `${i + 1}. File: ${s.path} | Line: ${s.line} | Side: ${s.side}\nReviewer note: ${s.note}${code}`;
+    })
+    .join('\n\n');
+  const general = foldedNotes.length ? `\nGeneral / out-of-diff notes:\n${foldedNotes.map((n) => `- ${n}`).join('\n')}` : '';
+  return `You are turning a reviewer's selected flags and rough notes into polished, constructive GitHub Pull Request review comments ready to post via GitHub API or paste inline.
+${langInstruction(lang)}
+
+RULES:
+1. Return one polished inline comment per input item below, preserving its EXACT path, line, and side.
+2. Keep each comment concise, collaborative, and concrete (1-3 sentences). Explain the risk and a clear fix.
+3. When a small, unambiguous single-line or few-line code fix is obvious from the snippet, include a GitHub \`\`\`suggestion\\n...\\n\`\`\` block.
+4. Write a short, friendly overall review "summary" (2-4 sentences) incorporating any general/out-of-diff notes.
+5. Do NOT invent new issues that the reviewer did not select.
+
+PR: ${pr.title} (${pr.url})
+
+Selected inline items:
+${items || '(none)'}${general}`;
 }

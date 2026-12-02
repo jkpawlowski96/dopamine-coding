@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CustomComment, Reel, Session } from '@dr/shared';
 import { api } from './api';
 import { BAD_EMOJI, OK_EMOJI, SKIP_EMOJI, UNSURE_EMOJI, burst, centerOf, confetti, toast } from './fx';
+import { useLang } from './i18n';
 import { ReelCard, type Draft } from './ReelCard';
 
 interface Props {
@@ -17,23 +18,13 @@ type Item = { kind: 'reel'; reel: Reel } | { kind: 'end' } | { kind: 'introEnd' 
 const EMPTY: Draft = { chosen: [], comments: [] };
 const END = '__end__';
 const LEAVE_MS = 340;
-const STREAK_TOASTS: Record<number, string> = {
-  3: '🔥 3 in a row!',
-  5: '⚡ 5 streak — on fire',
-  10: '🧠 10 streak — reviewer mode',
-  20: '👑 20 streak — legendary',
-};
-const MILESTONES: [number, string][] = [
-  [0.25, '🎯 25% of the code reviewed'],
-  [0.5, '🚀 Halfway there!'],
-  [0.75, '💪 75% — almost done'],
-];
 
 /**
  * Feed jako scena z jedną kartą (płynnie: animujemy tylko transform/opacity, bez przewijania listy).
  * Dwa tory: 📖 intro (czytanka z opisu PR) i 💻 kod. Swipe jak w Tinderze: → OK / Got it, ← Bad / wstecz.
  */
 export function ReelFeed({ session, onSession, onSummary }: Props) {
+  const { t } = useLang();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [track, setTrack] = useState<Track>(session.options.intro ? 'intro' : 'code');
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -127,11 +118,12 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     if (before === null || now <= before) return;
     if (now >= 1 && before < 1) {
       confetti();
-      toast('🏆 Every changed line reviewed!', 'ok');
+      toast(t.toastAllReviewed, 'ok');
       return;
     }
-    for (const [t, text] of MILESTONES) if (before < t && now >= t) toast(text);
-  }, [session.coverage.reviewed]);
+    const reached = t.milestones.filter(([th]) => before < th && now >= th);
+    if (reached.length) toast(reached[reached.length - 1][1]);
+  }, [session.coverage.reviewed, t]);
 
   useEffect(() => {
     if (!codeAllDone || session.generatingRound !== null || track !== 'code') return;
@@ -145,9 +137,9 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     const was = introWasDone.current;
     introWasDone.current = introAllDone;
     if (was === false && introAllDone && !session.introPending && track === 'intro') {
-      toast('📖 PR description read — on to the code!', 'ok');
-      const t = setTimeout(() => switchTrack('code'), 500);
-      return () => clearTimeout(t);
+      toast(t.toastIntroRead, 'ok');
+      const timer = setTimeout(() => switchTrack('code'), 500);
+      return () => clearTimeout(timer);
     }
   });
 
@@ -177,8 +169,8 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
         if (r.kind === 'intro') return;
         setStreak((n) => {
           const k = n + 1;
-          if (STREAK_TOASTS[k]) toast(STREAK_TOASTS[k]);
-          else if (first) toast('🎉 First reel done — keep swiping!');
+          if (t.streakToasts[k]) toast(t.streakToasts[k]);
+          else if (first) toast(t.toastFirstReel);
           return k;
         });
       })
@@ -214,7 +206,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     try {
       onSession(await api.unsure(session.id, r.id));
       setCurrentId(null);
-      toast('🤷 No worries — it comes back a few reels later, explained simpler', 'info');
+      toast(t.toastUnsure, 'info');
       setErr('');
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -240,7 +232,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     if (p) burst(p.x, p.y, ['⚡', '🚀', '💨', '✨'], 14);
     try {
       onSession(await api.faster(session.id));
-      toast('⚡ Speeding up — 3 quick reels incoming', 'hype');
+      toast(t.toastFaster, 'hype');
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : String(ex));
     }
@@ -394,12 +386,12 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   const trackSwitch = (
     <span className="track-switch">
       {(introReels.length > 0 || session.introPending) && (
-        <button className={`tsw ${track === 'intro' ? 'on' : ''}`} onClick={() => switchTrack('intro')} title="PR description, told in slides (i)">
-          {session.introPending ? '📖 Intro …' : `📖 Intro ${introRead}/${introReels.length}${session.introDone ? ' ✓' : ''}`}
+        <button className={`tsw ${track === 'intro' ? 'on' : ''}`} onClick={() => switchTrack('intro')} title={t.trackIntroTitle}>
+          {session.introPending ? t.trackIntroPending : t.trackIntroCount(introRead, introReels.length, !!session.introDone)}
         </button>
       )}
-      <button className={`tsw ${track === 'code' ? 'on' : ''}`} onClick={() => switchTrack('code')} title="Code reels (c)">
-        💻 Code {codeDone}/{codeReels.length}
+      <button className={`tsw ${track === 'code' ? 'on' : ''}`} onClick={() => switchTrack('code')} title={t.trackCodeTitle}>
+        {t.trackCodeCount(codeDone, codeReels.length)}
       </button>
     </span>
   );
@@ -409,10 +401,10 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
       {track === 'code' &&
         session.generatingRound === 1 &&
         (session.fast ? (
-          <span className="hud-pill fast">⚡ fast</span>
+          <span className="hud-pill fast">{t.fastPill}</span>
         ) : (
-          <button className="hud-pill hud-faster" onClick={goFaster} title="3 quick code reels now (they count), a simpler AI for the rest">
-            ⚡ Faster
+          <button className="hud-pill hud-faster" onClick={goFaster} title={t.fasterTitle}>
+            {t.fasterBtn}
           </button>
         ))}
       {track === 'code' && streak >= 2 && (
@@ -462,9 +454,9 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
               <span />
             </div>
             <h2>
-              {track === 'intro' ? 'Wait a moment' : 'Summoning your reels'} <span className="dots" />
+              {track === 'intro' ? t.waitMoment : t.summoningYourReels} <span className="dots" />
             </h2>
-            <p className="muted">{track === 'intro' ? 'Reading the PR description and preparing the intro slides.' : (session.statusDetail ?? 'The AI is reading the PR…')}</p>
+            <p className="muted">{track === 'intro' ? t.readingDesc : (session.statusDetail ?? t.aiReadingPr)}</p>
             {track === 'code' && <FasterButton session={session} onClick={goFaster} />}
             <div className="stage-switch">{trackSwitch}</div>
           </div>
@@ -476,15 +468,12 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
         <div className="stage-center">
           <div className="endcard">
             <div className="end-emoji">{session.introPending ? '📖' : '✅'}</div>
-            <h2 className="end-title">{session.introPending ? 'More slides are on their way…' : 'PR description read!'}</h2>
-            <p className="muted">
-              {codeReels.length} code reel{codeReels.length === 1 ? '' : 's'} ready
-              {session.generatingRound === 1 ? ', more cooking' : ''}.
-            </p>
+            <h2 className="end-title">{session.introPending ? t.moreSlidesComing : t.prDescRead}</h2>
+            <p className="muted">{t.codeReelsReady(codeReels.length, session.generatingRound === 1)}</p>
             <button className="cta" onClick={() => switchTrack('code')}>
-              💻 On to the code →
+              {t.onToCode}
             </button>
-            {introReels.length > 0 && <button onClick={() => go(0, 'down')}>📖 Read the intro again</button>}
+            {introReels.length > 0 && <button onClick={() => go(0, 'down')}>{t.readIntroAgain}</button>}
           </div>
         </div>
       );
@@ -497,50 +486,48 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
               <div className="end-emoji cooking-emoji">🍳</div>
               {session.generatingRound === 1 ? (
                 <>
-                  <h2 className="end-title">More code reels are cooking…</h2>
-                  <p className="muted">{session.statusDetail ?? 'The AI is going through the diff.'}</p>
+                  <h2 className="end-title">{t.moreCodeCooking}</h2>
+                  <p className="muted">{session.statusDetail ?? t.aiGoingThroughDiff}</p>
                   <FasterButton session={session} onClick={goFaster} />
                 </>
               ) : (
                 <>
-                  <h2 className="end-title">Cooking round {session.generatingRound}…</h2>
-                  <p className="muted">Cross-checks, untouched code around the change and design decisions are on their way.</p>
+                  <h2 className="end-title">{t.cookingRound(session.generatingRound)}</h2>
+                  <p className="muted">{t.cookingRoundSub}</p>
                 </>
               )}
             </>
           ) : (
             <>
               <div className="end-emoji">🏆</div>
-              <h2 className="end-title">Round {session.currentRound} complete!</h2>
-              <p>
-                <b>{session.coverage.reviewedLines}</b> of <b>{session.coverage.totalLines}</b> changed lines reviewed ({Math.round(session.coverage.reviewed * 100)}%)
-              </p>
+              <h2 className="end-title">{t.roundComplete(session.currentRound)}</h2>
+              <p>{t.linesReviewedLine(session.coverage.reviewedLines, session.coverage.totalLines, Math.round(session.coverage.reviewed * 100))}</p>
               <div className="end-stats">
-                <span className="es ok">✓ {okCount} OK</span>
-                <span className="es bad">✗ {badCount} bad</span>
-                <span className="es">↷ {session.skipped.filter((x) => !x.unsure).length} skipped</span>
-                <span className="es">🤷 {session.skipped.filter((x) => x.unsure).length} not sure</span>
-                <span className="es">📖 {session.introDone ? 'description read' : `${introRead}/${introReels.length} intro`}</span>
+                <span className="es ok">{t.statOk(okCount)}</span>
+                <span className="es bad">{t.statBad(badCount)}</span>
+                <span className="es">{t.statSkipped(session.skipped.filter((x) => !x.unsure).length)}</span>
+                <span className="es">{t.statUnsure(session.skipped.filter((x) => x.unsure).length)}</span>
+                <span className="es">📖 {session.introDone ? t.statIntroDone : t.statIntroPartial(introRead, introReels.length)}</span>
               </div>
               {session.canUnlockNext && (
                 <>
-                  <p className="muted">Want more? The next round looks at it from new angles: cross-fragments, untouched code and design decisions.</p>
+                  <p className="muted">{t.wantMore}</p>
                   <button className="cta" onClick={unlock} disabled={unlocking}>
-                    🔓 Unlock round {session.currentRound + 1}
+                    {t.unlockRound(session.currentRound + 1)}
                   </button>
                 </>
               )}
               {session.statusDetail && <p className="muted">{session.statusDetail}</p>}
             </>
           )}
-          <button onClick={onSummary}>Summary &amp; publish →</button>
+          <button onClick={onSummary}>{t.summaryAndPublish}</button>
           <div className="stage-switch">{trackSwitch}</div>
         </div>
       </div>
     );
   };
 
-  const stampLabels = reel?.story ? ['👍 GOT IT', '◀ BACK'] : ['✓ OK', '✗ BAD'];
+  const stampLabels = reel?.story ? [t.stampGotIt, t.stampBack] : [t.stampOk, t.stampBad];
   const itemKey = current.kind === 'reel' ? current.reel.id : `${track}-${current.kind}`;
 
   return (
@@ -574,14 +561,15 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
 
 /** ⚡ Faster: 3 szybkie rolki teraz, uproszczone AI dla reszty. Po włączeniu — znaczek trybu. */
 function FasterButton({ session, onClick }: { session: Session; onClick: (e: React.MouseEvent) => void }) {
+  const { t } = useLang();
   if (session.generatingRound !== 1) return null;
-  if (session.fast) return <span className="fast-pill">⚡ fast mode — simpler reels, coming quickly</span>;
+  if (session.fast) return <span className="fast-pill">{t.fastModePill}</span>;
   return (
     <div className="faster-box">
       <button className="cta faster" onClick={onClick}>
-        ⚡ Faster
+        {t.fasterBtn}
       </button>
-      <span className="muted">3 quick reels right now (they count), a simpler AI for the rest</span>
+      <span className="muted">{t.fasterHint}</span>
     </div>
   );
 }

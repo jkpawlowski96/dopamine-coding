@@ -8,10 +8,15 @@
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
-![Claude](https://img.shields.io/badge/AI-Claude-D97757)
+![Claude](https://img.shields.io/badge/AI-Claude%20%7C%20Antigravity-D97757)
 ![Local first](https://img.shields.io/badge/local--first-yes-2ea44f)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 **Paste a PR link → AI slices the diff into short "reels" → you tap ✅ / 🐛 / 🤔 → comments go back to GitHub.**
+
+[![🚀 Try Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Try%20Live%20Demo-Interactive%20PR%20%231-d62976?style=for-the-badge)](https://jkpawlowski96.github.io/DopamineCodeReview/)
+
+*One-click interactive demo built from [`demo/`](demo) with pre-generated AI review reels for [PR #1](https://github.com/jkpawlowski96/DopamineCodeReview/pull/1) in English, Polish & Spanish.*
 
 </div>
 
@@ -62,8 +67,10 @@ Add a progress bar, confetti and a fast "next!" loop, and you actually finish th
 - 🔁 **Rounds.** Come back to whatever you skipped or weren't sure about.
 - 🎉 **Dopamine.** Emoji bursts and confetti at the end, respecting `prefers-reduced-motion`.
 - 🌗 **Dark and light themes.**
+- 🌍 **Multi-language (EN / PL / ES).** Switch between English, Polish, and Spanish — updates both the entire UI and the language the AI uses to translate and explain PR changes.
 - 📤 **Publish to GitHub** with a preview before sending, plus **Markdown export**.
-- 🔒 **Local-first.** Session data stays on your machine; code goes nowhere except through the `claude` CLI you already run.
+- 🔒 **Local-first.** Session data stays on your machine; code goes nowhere except through the local `claude` or `agy` CLI you choose.
+- 🎬 **Interactive static demo.** Pre-rendered in [`demo/`](demo) with hardcoded AI responses for [PR #1](https://github.com/jkpawlowski96/DopamineCodeReview/pull/1) and auto-deployed to GitHub Pages.
 - 🧪 **`fake` mode.** The whole UI works without AI, for demos and development.
 
 ## 🏗️ Architecture
@@ -75,7 +82,8 @@ flowchart LR
     S -- "gh pr view / diff" --> G[(GitHub)]
     S -- "sparse checkout" --> C[("📁 ~/.dopamine-review")]
     S --> E{Engine}
-    E -- "DR_ENGINE=claude-cli" --> AI["🤖 claude CLI"]
+    E -- "Claude" --> AI["🤖 claude CLI"]
+    E -- "Antigravity" --> AGY["🚀 Antigravity (agy CLI)"]
     E -- "DR_ENGINE=fake" --> F["🧪 FakeEngine"]
     S -. "publish comments" .-> G
     W -. "types" .- SH["📦 shared"]
@@ -94,7 +102,7 @@ flowchart LR
 
 - Node.js 20+ and npm
 - [`gh`](https://cli.github.com), logged in (`gh auth login`) with access to the repos you review
-- [`claude` CLI](https://claude.com/claude-code), only for the real AI engine
+- [`claude` CLI](https://claude.com/claude-code) and/or [`agy` CLI](https://antigravity.google) (Antigravity CLI), only for real AI engines
 
 ```bash
 git clone git@github.com:jkpawlowski96/DopamineCodeReview.git
@@ -115,16 +123,19 @@ Open **http://localhost:5173** and paste a link like `https://github.com/<owner>
 | `npm run dev:fake` | server + web, `fake` engine |
 | `npm test` | server tests (vitest) |
 | `npm run build` | build the web app into `web/dist` |
+| `npm run build:demo` | build the static interactive demo into `demo/` |
 
 ## ⚙️ Configuration
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DR_ENGINE` | `claude-cli` | `fake` = no AI |
+| `DR_ENGINE` | `claude-cli` | default provider (`claude-cli`, `agy`, or `fake` for no AI); you can also switch provider & model in the UI |
 | `DR_PORT` | `4317` | API port |
 | `DR_LANG` | `English` | language of AI-generated text |
-| `DR_FAST_MODEL` | `claude-haiku-5-5` | model for quick tasks |
+| `DR_FAST_MODEL` | `claude-haiku-5-5` | fast model for Claude quick tasks |
+| `DR_AGY_FAST_MODEL` | `gemini-4-carbon-low` | fast model for AGY quick tasks |
 | `DR_CLAUDE_BIN` | from `PATH` | path to the `claude` binary |
+| `DR_AGY_BIN` | from `PATH` | path to the `agy` binary |
 | `DR_DATA_DIR` | `~/.dopamine-review` | sessions and repo checkouts |
 | `DR_FULL_CHECKOUT` | off | full checkout instead of sparse |
 | `DR_DEBUG` | off | extra logs (timing, cost of AI calls) |
@@ -138,11 +149,13 @@ DR_LANG=Polish npm run dev
 ## 🔌 API at a glance
 
 ```text
+GET    /api/providers                      available AI providers and models
 POST   /api/sessions                       new session from a PR link
 GET    /api/sessions/:id/events            progress stream
 PUT    /api/sessions/:id/decisions/:reel   save a decision
 POST   /api/sessions/:id/rounds/next       next round
-GET    /api/sessions/:id/publish/preview   preview comments
+GET    /api/sessions/:id/publish/preview   preview comments + inline snippets + gh api command
+POST   /api/sessions/:id/comments/generate generate polished AI review comments from selections
 POST   /api/sessions/:id/publish           send to GitHub
 GET    /api/sessions/:id/export.md         export as Markdown
 ```
@@ -154,8 +167,13 @@ GET    /api/sessions/:id/export.md         export as Markdown
 ├── server/   # Fastify API, planner, diff, AI engines, tests
 ├── web/      # React UI
 ├── shared/   # shared types
+├── demo/     # static interactive demo + hardcoded AI responses for PR #1
 └── package.json   # npm workspaces
 ```
+
+## 📄 License
+
+[MIT](LICENSE) © Jakub Pawlowski
 
 ---
 

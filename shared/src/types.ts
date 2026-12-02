@@ -189,11 +189,37 @@ export interface Coverage {
 
 export type SessionStatus = 'preparing' | 'ready' | 'error';
 
+export type AiProvider = 'claude' | 'agy';
+export type UiLang = 'en' | 'pl' | 'es';
+
+export interface AiModelOption {
+  id: string;
+  label: string;
+  emoji?: string;
+  group?: string;
+}
+
+export interface AiProviderInfo {
+  id: AiProvider;
+  label: string;
+  emoji: string;
+  available: boolean;
+  models: AiModelOption[];
+}
+
+export interface ProvidersResponse {
+  fakeMode: boolean;
+  defaultProvider: AiProvider;
+  providers: AiProviderInfo[];
+}
+
 export interface SessionOptions {
   skipTests: boolean;
   /** rolki wprowadzające (3–9) z samego opisu PR, pokazane zanim przyjdą rolki z kodem */
   intro?: boolean;
+  provider?: AiProvider;
   model?: string;
+  lang?: UiLang;
 }
 
 export interface Session {
@@ -234,11 +260,27 @@ export interface SessionSummary {
   createdAt: string;
 }
 
+export interface InlineCommentSnippetLine {
+  no: number;
+  kind: 'add' | 'del' | 'ctx';
+  text: string;
+}
+
+export interface PublishInlineComment {
+  path: string;
+  line: number;
+  side: 'LEFT' | 'RIGHT';
+  body: string;
+  snippet?: InlineCommentSnippetLine[];
+}
+
 export interface PublishPreview {
   body: string;
-  inline: { path: string; line: number; side: 'LEFT' | 'RIGHT'; body: string }[];
+  inline: PublishInlineComment[];
   /** komentarze do linii spoza diffu — lądują w treści review */
   folded: { file: string; line: number; body: string }[];
+  /** gotowa komenda `gh api` do uruchomienia w konsoli */
+  ghCommand?: string;
 }
 
 export { GRID, defaultLayout } from './layout';
