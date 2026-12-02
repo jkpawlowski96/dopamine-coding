@@ -1,0 +1,71 @@
+import { tmpdir } from 'node:os';
+import type { PrMap, Reel } from '@dr/shared';
+import type { z } from 'zod';
+import { callClaude } from './claudeCli.js';
+import { batchPrompt, fastBatchPrompt, introPrompt, mapPrPrompt, nextRoundPrompt, quickPrompt, regeneratePrompt } from './prompts.js';
+import { IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, type IntroSlide, type RawReel } from './schemas.js';
+import type { DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
+import type { Piece } from '../render.js';
+
+/** Model do szybkich wywołań (intro, ⚡ Faster). */
+const FAST_MODEL = process.env.DR_FAST_MODEL ?? 'claude-haiku-5-5';
+
+type Mode = 'deep' | 'fast';
+
+export class ClaudeCliEngine implements ReviewEngine {
+  totalCostUsd = 0;
+
+  /**
+   * deep = model sesji, czytanie repo (Read/Grep/Glob), pełny prompt.
+   * fast = szybki model, --effort low, bez narzędzi — dla rolek intro i trybu ⚡ Faster.
+   */
+  private async call<T>(ctx: EngineContext, prompt: string, schema: z.ZodType<T>, mode: Mode = 'deep'): Promise<T> {
+    // jedna powtórka przy błędzie schematu/parsowania — AI czasem pomyli format
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const t0 = Date.now();
+      try {
+        const r = await callClaude({
+          prompt,
+          schema,
+          cwd: ctx.worktree ?? tmpdir(),
+          model: mode === 'fast' ? FAST_MODEL : ctx.model,
+          repoAccess: mode === 'deep' && !!ctx.worktree,
+          effort: mode === 'fast' ? 'low' : undefined,
+        });
+        this.totalCostUsd += r.costUsd;
+        if (process.env.DR_DEBUG) console.warn(`[ai ${mode}] ok in ${Date.now() - t0}ms, $${r.costUsd.toFixed(4)}`);
+        return r.data;
+      } catch (e) {
+        if (process.env.DR_DEBUG) console.warn(`[ai ${mode}] attempt ${attempt + 1} failed after ${Date.now() - t0}ms: ${e instanceof Error ? e.message : e}`);
+        lastErr = e;
+      }
+    }
+    throw lastErr;
+  }
+
+  async mapPr(ctx: EngineContext): Promise<PrMap> {
+    return this.call(ctx, mapPrPrompt(ctx.pr, ctx.files), PrMapSchema);
+  }
+
+  async reelsForBatch(ctx: EngineContext, batch: Piece[], opts: { fast?: boolean } = {}): Promise<RawReel[]> {
+    const prompt = opts.fast ? fastBatchPrompt(ctx.pr, batch) : batchPrompt(ctx.pr, ctx.prMap, batch);
+    return (await this.call(ctx, prompt, ReelsResponseSchema, opts.fast ? 'fast' : 'deep')).reels;
+  }
+
+  async introSlides(ctx: EngineContext): Promise<IntroSlide[]> {
+    return (await this.call(ctx, introPrompt(ctx.pr, ctx.files), IntroSlidesSchema, 'fast')).slides;
+  }
+
+  async quickReels(ctx: EngineContext): Promise<RawReel[]> {
+    return (await this.call(ctx, quickPrompt(ctx.pr, ctx.files), ReelsResponseSchema, 'fast')).reels;
+  }
+
+  async regenerate(ctx: EngineContext, old: Reel, skippedTitles: string[], mode: RegenerateMode = 'skip'): Promise<RawReel[]> {
+    return (await this.call(ctx, regeneratePrompt(ctx.pr, ctx.prMap, old, skippedTitles, mode), ReelsResponseSchema)).reels;
+  }
+
+  async nextRound(ctx: EngineContext, round: number, history: DecisionNote[], existingTitles: string[]): Promise<RawReel[]> {
+    return (await this.call(ctx, nextRoundPrompt(ctx.pr, ctx.prMap, ctx.files, round, history, existingTitles), ReelsResponseSchema)).reels;
+  }
+}

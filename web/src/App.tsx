@@ -1,0 +1,25 @@
+import { useEffect, useState } from 'react';
+import { ConfirmHost } from './confirm';
+import { Home } from './Home';
+import { SessionView } from './SessionView';
+
+function useHashId(): [string | null, (id: string | null) => void] {
+  const read = () => location.hash.match(/^#\/s\/(.+)$/)?.[1] ?? null;
+  const [id, setId] = useState(read);
+  useEffect(() => {
+    const on = () => setId(read());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return [id, (v) => (location.hash = v ? `#/s/${v}` : '')];
+}
+
+export function App() {
+  const [id, setId] = useHashId();
+  return (
+    <>
+      {id ? <SessionView id={id} onHome={() => setId(null)} /> : <Home onOpen={setId} />}
+      <ConfirmHost />
+    </>
+  );
+}
