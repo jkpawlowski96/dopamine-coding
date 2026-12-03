@@ -1,4 +1,18 @@
-import type { AiProvider, CustomComment, ProvidersResponse, PublishPreview, ReviewTone, Session, SessionSummary, UiLang } from '@dr/shared';
+import type {
+  AiProvider,
+  CustomComment,
+  LaunchTerminalRequest,
+  LaunchTerminalResponse,
+  LocalEnvInfo,
+  MyPrStateFilter,
+  MyPrsResponse,
+  ProvidersResponse,
+  PublishPreview,
+  ReviewTone,
+  Session,
+  SessionSummary,
+  UiLang,
+} from '@dr/shared';
 import { DEMO_PR_URL, demoApi, setDemoSessionLang, subscribeDemo } from './demoApi';
 
 export const IS_DEMO = import.meta.env.VITE_DEMO === '1';
@@ -29,6 +43,10 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 const httpApi = {
   health: () => req<{ ok: boolean; engine: 'fake' | 'claude-cli' | 'agy-cli' }>('GET', '/api/health'),
   providers: () => req<ProvidersResponse>('GET', '/api/providers'),
+  myPrs: (state: MyPrStateFilter = 'open', refresh = false) =>
+    req<MyPrsResponse>('GET', `/api/github/my-prs?state=${encodeURIComponent(state)}${refresh ? '&refresh=1' : ''}`),
+  resolveLocalEnv: (repos: string[]) => req<LocalEnvInfo>('POST', '/api/local/resolve-repos', { repos }),
+  launchTerminal: (payload: LaunchTerminalRequest) => req<LaunchTerminalResponse>('POST', '/api/local/terminal', payload),
   resetAll: (includeCache: boolean) => req<{ sessions: number }>('POST', '/api/data/reset', { confirm: true, includeCache }),
   list: () => req<SessionSummary[]>('GET', '/api/sessions'),
   create: (

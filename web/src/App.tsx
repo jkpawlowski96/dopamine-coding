@@ -4,6 +4,7 @@ import { DopamineButton } from './DopamineButton';
 import { Home } from './Home';
 import { LangProvider } from './i18n';
 import { SessionView } from './SessionView';
+import { VibeProvider } from './theme';
 
 function useHashId(): [string | null, (id: string | null) => void] {
   const read = () => location.hash.match(/^#\/s\/(.+)$/)?.[1] ?? null;
@@ -19,10 +20,12 @@ function useHashId(): [string | null, (id: string | null) => void] {
 export function App() {
   const [id, setId] = useHashId();
   return (
-    <LangProvider>
-      {id ? <SessionView id={id} onHome={() => setId(null)} /> : <Home onOpen={setId} />}
-      <DopamineButton />
-      <ConfirmHost />
-    </LangProvider>
+    <VibeProvider>
+      <LangProvider>
+        {id ? <SessionView id={id} onHome={() => setId(null)} /> : <Home onOpen={setId} />}
+        <DopamineButton />
+        <ConfirmHost />
+      </LangProvider>
+    </VibeProvider>
   );
 }

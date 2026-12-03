@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from './fx';
 import { useLang } from './i18n';
+import { useVibe } from './theme';
 
 const DURATION_MS = 4200;
 
@@ -202,8 +203,16 @@ function makeActors(): Actor[] {
   }));
 }
 
+const HACKER_CREATURES = [
+  '010101', '10110', '0xFF', '>_', 'ROOT', 'sudo', '0011', '1001', 'SSH', '0xDEAD',
+  '#!/bin', '{01}', '11001', 'λ', '0x42', 'ACK', '0101', 'SYN', 'HEX', 'EOF',
+];
+
+const HACKER_WORDS = ['010101 OVERDRIVE', 'ACCESS GRANTED', 'ROOT_FLOW :: 100%', 'MATRIX LOCKED'];
+
 export function DopamineButton() {
   const { lang } = useLang();
+  const { isHacker } = useVibe();
   const [active, setActive] = useState(false);
   const [actors, setActors] = useState<Actor[]>([]);
   const [wordIdx, setWordIdx] = useState(0);
@@ -212,7 +221,11 @@ export function DopamineButton() {
 
   const trigger = () => {
     if (active) return;
-    setActors(makeActors());
+    setActors(
+      makeActors().map((a, i) =>
+        isHacker ? { ...a, emoji: HACKER_CREATURES[i % HACKER_CREATURES.length], size: 18 + (i % 14) } : a,
+      ),
+    );
     setWordIdx(0);
     setActive(true);
     document.body.classList.add('dopamine-chaos');
@@ -327,7 +340,7 @@ export function DopamineButton() {
     };
   }, [active, lang]);
 
-  const words = RAVE_WORDS[lang] ?? RAVE_WORDS.en;
+  const words = isHacker ? HACKER_WORDS : RAVE_WORDS[lang] ?? RAVE_WORDS.en;
 
   return (
     <>
@@ -335,10 +348,10 @@ export function DopamineButton() {
         type="button"
         className={`dopamine-nuke-btn ${active ? 'firing' : ''}`}
         onClick={trigger}
-        title="⚡ EMERGENCY DOPAMINE OVERDRIVE (audio + strobe + lasers)"
+        title={isHacker ? '>_ 010101 MATRIX OVERDRIVE' : '⚡ EMERGENCY DOPAMINE OVERDRIVE (audio + strobe + lasers)'}
       >
         <span className="dn-dot" aria-hidden />
-        DOPAMINE
+        {isHacker ? '01_OVERDRIVE' : 'DOPAMINE'}
       </button>
 
       {active && (

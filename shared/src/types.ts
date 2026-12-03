@@ -285,4 +285,107 @@ export interface PublishPreview {
   ghCommand?: string;
 }
 
+export type MyPrStateFilter = 'open' | 'merged' | 'closed' | 'all';
+
+export type PrChecksState = 'SUCCESS' | 'FAILURE' | 'PENDING' | 'NONE';
+
+export type PrReviewDecision = 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | 'NONE';
+
+export type PrMergeStatus = 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN';
+
+export type PrBoardStatus =
+  | 'ready_to_merge'
+  | 'changes_requested'
+  | 'conflicts'
+  | 'ci_failing'
+  | 'ci_running'
+  | 'awaiting_review'
+  | 'draft'
+  | 'merged'
+  | 'closed';
+
+export interface MyPrCheckSummary {
+  state: PrChecksState;
+  passed: number;
+  failed: number;
+  pending: number;
+  skipped?: number;
+  total: number;
+}
+
+export interface MyPrReviewer {
+  login: string;
+  avatarUrl?: string;
+  state: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'PENDING';
+  isTeam?: boolean;
+}
+
+export interface MyPrLabel {
+  name: string;
+  color: string;
+}
+
+export interface MyPrItem {
+  id: string;
+  number: number;
+  title: string;
+  url: string;
+  repo: string;
+  owner: string;
+  repoName: string;
+  isPrivate: boolean;
+  state: 'OPEN' | 'MERGED' | 'CLOSED';
+  isDraft: boolean;
+  boardStatus: PrBoardStatus;
+  reviewDecision: PrReviewDecision;
+  mergeable: PrMergeStatus;
+  mergeStateStatus: string;
+  checks: MyPrCheckSummary;
+  reviewers: MyPrReviewer[];
+  labels: MyPrLabel[];
+  unresolvedThreads: number;
+  totalComments: number;
+  additions: number;
+  deletions: number;
+  changedFiles: number;
+  headRefName: string;
+  baseRefName: string;
+  createdAt: string;
+  updatedAt: string;
+  mergedAt?: string;
+}
+
+export interface MyPrsResponse {
+  viewer: {
+    login: string;
+    name?: string;
+    avatarUrl?: string;
+  };
+  state: MyPrStateFilter;
+  totalCount: number;
+  fetchedAt: string;
+  prs: MyPrItem[];
+}
+
+export type TerminalApp = 'terminal' | 'iterm';
+
+export interface LocalEnvInfo {
+  platform: string;
+  terminals: { id: TerminalApp; label: string }[];
+  defaultTerminal: TerminalApp;
+  repos: Record<string, string>;
+}
+
+export interface LaunchTerminalRequest {
+  cwd?: string;
+  command: string;
+  terminal?: TerminalApp;
+}
+
+export interface LaunchTerminalResponse {
+  ok: true;
+  terminal: TerminalApp;
+  cwd: string;
+}
+
 export { GRID, defaultLayout } from './layout';

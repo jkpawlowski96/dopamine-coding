@@ -1,0 +1,277 @@
+/* Przełącznik motywu (Dopamine vs Hacker) + pełny motyw Hacker (Dark+Green i Light+Green, 010101 / terminal). */
+
+.vibe-toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.vibe-btn {
+  height: 24px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.vibe-btn:hover:not(:disabled) {
+  background: var(--btn-hover);
+  color: var(--text);
+}
+
+.vibe-btn.on {
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.vibe-btn.hacker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.vibe-btn.hacker.on {
+  color: #00e65c;
+  border-color: rgba(0, 230, 92, 0.45);
+  background: rgba(0, 230, 92, 0.12);
+}
+
+[data-theme='light'] .vibe-btn.hacker.on {
+  color: #007a33;
+  border-color: rgba(0, 122, 51, 0.4);
+  background: rgba(0, 168, 72, 0.12);
+}
+
+/* ===== HACKER: CIEMNY + ZIELONY (Matrix / Terminal) ===== */
+[data-vibe='hacker'],
+[data-vibe='hacker'][data-theme='dark'] {
+  --bg: #040a05;
+  --bg-inset: #020603;
+  --panel: #08150b;
+  --panel2: #0e2413;
+  --border: #1a4d28;
+  --border-muted: #11331b;
+  --text: #cbffd7;
+  --muted: #66a876;
+  --accent: #00ff66;
+  --accent-emph: #00c853;
+  --accent-subtle: rgba(0, 255, 102, 0.11);
+  --accent-border: rgba(0, 255, 102, 0.42);
+  --ok: #39ff14;
+  --ok-emph: #0b8a3a;
+  --ok-emph-hover: #0ea345;
+  --ok-subtle: rgba(57, 255, 20, 0.14);
+  --ok-border: rgba(57, 255, 20, 0.42);
+  --btn-bg: #0b1c0f;
+  --btn-hover: #122d18;
+  --btn-border: rgba(0, 255, 102, 0.22);
+  --header-bg: #030804;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 24px rgba(0, 255, 102, 0.08);
+
+  --ig: linear-gradient(90deg, #00ff66, #39ff14, #00e5a0, #00cc52, #00ff66);
+  --ig-diag: linear-gradient(135deg, #008f39 0%, #00cc52 50%, #00b894 100%);
+  --tt-cyan: #39ff14;
+  --tt-pink: #00ff66;
+}
+
+/* ===== HACKER: JASNY + ZIELONY (Daylight Terminal) ===== */
+[data-vibe='hacker'][data-theme='light'] {
+  --bg: #f3fbf4;
+  --bg-inset: #e7f5e9;
+  --panel: #eaf6ec;
+  --panel2: #d6edd9;
+  --border: #8ec99c;
+  --border-muted: #bce0c4;
+  --text: #0a2411;
+  --muted: #356943;
+  --accent: #007a33;
+  --accent-emph: #00662a;
+  --accent-subtle: #d6f7df;
+  --accent-border: rgba(0, 122, 51, 0.42);
+  --ok: #007a33;
+  --ok-emph: #007a33;
+  --ok-emph-hover: #00662a;
+  --ok-subtle: #d1f7db;
+  --ok-border: rgba(0, 140, 58, 0.42);
+  --btn-bg: #e7f6ea;
+  --btn-hover: #d4edd9;
+  --btn-border: #8ec99c;
+  --header-bg: #e9f6eb;
+  --shadow: 0 8px 24px rgba(0, 82, 34, 0.14);
+
+  --ig: linear-gradient(90deg, #00662a, #009e42, #00897b, #00662a);
+  --ig-diag: linear-gradient(135deg, #00662a 0%, #009440 55%, #007d63 100%);
+  --tt-cyan: #00a848;
+  --tt-pink: #007a33;
+}
+
+/* ===== Akcenty wizualne w trybie Hacker ===== */
+[data-vibe='hacker'] body {
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 13.5px;
+}
+
+/* Subtelne linie skanowania CRT na ciemnym ekranie */
+[data-vibe='hacker'][data-theme='dark'] .landing::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 255, 102, 0.025) 0px,
+    rgba(0, 255, 102, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+[data-vibe='hacker'] .bg-blobs span:nth-child(1) {
+  background: #00c853;
+  opacity: 0.22;
+}
+[data-vibe='hacker'] .bg-blobs span:nth-child(2) {
+  background: #00e676;
+  opacity: 0.16;
+}
+[data-vibe='hacker'] .bg-blobs span:nth-child(3) {
+  background: #00bfa5;
+  opacity: 0.14;
+}
+[data-vibe='hacker'][data-theme='light'] .bg-blobs span {
+  opacity: 0.13;
+}
+
+[data-vibe='hacker'] .bg-grid {
+  background-image:
+    linear-gradient(rgba(0, 255, 102, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 255, 102, 0.14) 1px, transparent 1px);
+  background-size: 36px 36px;
+  opacity: 0.45;
+}
+[data-vibe='hacker'][data-theme='light'] .bg-grid {
+  background-image:
+    linear-gradient(rgba(0, 122, 51, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 122, 51, 0.14) 1px, transparent 1px);
+}
+
+/* Opadający kod 010101 w tle zamiast unoszących się emoji */
+.floaters.hacker-rain span {
+  top: -60px;
+  bottom: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #00ff66;
+  text-shadow: 0 0 10px rgba(0, 255, 102, 0.55);
+  animation-name: matrix-fall;
+}
+
+[data-theme='light'] .floaters.hacker-rain span {
+  color: #007a33;
+  text-shadow: none;
+}
+
+@keyframes matrix-fall {
+  0% { transform: translateY(0); opacity: 0; }
+  10% { opacity: 0.5; }
+  88% { opacity: 0.38; }
+  100% { transform: translateY(115vh); opacity: 0; }
+}
+
+[data-vibe='hacker'] .logo {
+  filter: drop-shadow(0 0 10px rgba(0, 255, 102, 0.55));
+}
+[data-vibe='hacker'][data-theme='light'] .logo {
+  filter: drop-shadow(0 3px 8px rgba(0, 122, 51, 0.28));
+}
+
+[data-vibe='hacker'] .brand-dopa {
+  filter: drop-shadow(-1px 0 0 rgba(57, 255, 20, 0.5)) drop-shadow(1px 0 10px rgba(0, 255, 102, 0.35));
+}
+[data-vibe='hacker'][data-theme='light'] .brand-dopa {
+  filter: none;
+}
+
+[data-vibe='hacker'] .live-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(0, 255, 102, 0.7);
+}
+
+[data-vibe='hacker'] .cta {
+  color: #021206;
+  font-weight: 800;
+  box-shadow: 0 8px 26px rgba(0, 230, 92, 0.32);
+}
+[data-vibe='hacker'][data-theme='light'] .cta {
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 122, 51, 0.25);
+}
+[data-vibe='hacker'] .cta:hover:not(:disabled) {
+  box-shadow: 0 12px 34px rgba(0, 255, 102, 0.45);
+}
+
+[data-vibe='hacker'] .launch-box:focus-within {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-subtle), 0 12px 32px rgba(0, 255, 102, 0.2);
+}
+
+[data-vibe='hacker'] .story-ring {
+  background: conic-gradient(#00ff66, #00bfa5, #008f39 var(--pct), var(--border) var(--pct));
+}
+
+[data-vibe='hacker'] .hub-card-visual.phone-stage {
+  background: radial-gradient(circle at 50% 40%, rgba(0, 255, 102, 0.14), transparent 70%);
+}
+
+[data-vibe='hacker'] .feed {
+  background:
+    radial-gradient(900px 500px at 8% -10%, rgba(0, 255, 102, 0.08), transparent 60%),
+    radial-gradient(900px 600px at 105% 110%, rgba(0, 191, 165, 0.09), transparent 60%),
+    var(--bg-inset);
+}
+
+[data-vibe='hacker'] .fx-toast {
+  color: #021206;
+  box-shadow: 0 10px 30px rgba(0, 255, 102, 0.35);
+}
+[data-vibe='hacker'][data-theme='light'] .fx-toast {
+  color: #ffffff;
+}
+
+[data-vibe='hacker'] .dopamine-nuke-btn {
+  background: linear-gradient(135deg, #007a33, #00e65c);
+  color: #021206;
+  border-color: #39ff14;
+  box-shadow: 0 0 22px rgba(0, 255, 102, 0.45);
+}
+[data-vibe='hacker'][data-theme='light'] .dopamine-nuke-btn {
+  color: #ffffff;
+}
+
+[data-vibe='hacker'] .hub-card-badge,
+[data-vibe='hacker'] .hub-card-badge.board {
+  background: var(--ig-diag);
+  color: #021206;
+}
+[data-vibe='hacker'][data-theme='light'] .hub-card-badge,
+[data-vibe='hacker'][data-theme='light'] .hub-card-badge.board {
+  color: #ffffff;
+}
+
+[data-vibe='hacker'] .hacker-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
+  border-radius: 5px;
+}

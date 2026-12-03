@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { LinkKind, ReelKind, ReviewTone, UiLang } from '@dr/shared';
+import type { LinkKind, PrBoardStatus, PrReviewDecision, ReelKind, ReviewTone, UiLang } from '@dr/shared';
 
 const KEY = 'dr-lang';
 
@@ -29,6 +29,9 @@ export interface Messages {
   home: string;
   round: (n: number) => string;
   switchTheme: (next: 'dark' | 'light') => string;
+  vibeTooltip: string;
+  vibeDopamine: string;
+  vibeHacker: string;
   langTooltip: string;
 
   // Home
@@ -231,6 +234,135 @@ export interface Messages {
   modeApprove: string;
   copyCommand: string;
   lineTargetBadge: (line: number, side: 'LEFT' | 'RIGHT') => string;
+
+  // My PRs Board
+  codeReviewNav: string;
+  myPrsNav: string;
+  backToMainMenu: string;
+
+  // General Home Hub (Dopamine Coding)
+  hubEyebrow: string;
+  hubTaglinePrefix: string;
+  hubWords: string[];
+  hubSubtitle: string;
+  hubCtaReview: string;
+  hubCtaBoard: string;
+  hubPillars: [string, string, string][];
+  hubShowcaseHeading: string;
+  hubShowcaseSub: string;
+  hubCardReviewBadge: string;
+  hubCardReviewTitle: string;
+  hubCardReviewDesc: string;
+  hubCardReviewPoints: string[];
+  hubCardReviewCta: string;
+  hubCardBoardBadge: string;
+  hubCardBoardTitle: string;
+  hubCardBoardDesc: string;
+  hubCardBoardPoints: string[];
+  hubCardBoardCta: string;
+  hubDummyTerminalHint: string;
+  hubDummyRunAi: string;
+  hubDummyOpenTerm: string;
+  hubLoopHeading: string;
+  hubLoopSteps: { emoji: string; title: string; desc: string; target: 'prs' | 'review' }[];
+  hubGithubRepo: string;
+  hubFooterBuiltBy: string;
+  hubFooterAbout: string;
+  hubFooterProfile: string;
+  hubFooterStarRepo: string;
+  myPrsTitle: string;
+  myPrsSubtitle: string;
+  myPrsRefresh: string;
+  myPrsRefreshing: string;
+  myPrsFocus: string;
+  myPrsExitFocus: string;
+  myPrsStateOpen: string;
+  myPrsStateMerged: string;
+  myPrsStateClosed: string;
+  myPrsStateAll: string;
+  myPrsSearchPlaceholder: string;
+  myPrsAllRepos: (n: number) => string;
+  myPrsSelectedRepos: (n: number, total: number) => string;
+  myPrsReposSearch: string;
+  myPrsReposSelectAll: string;
+  myPrsReposClearAll: string;
+  myPrsAllLabels: (n: number) => string;
+  myPrsSelectedLabels: (n: number, total: number) => string;
+  myPrsLabelsSearch: string;
+  myPrsLabelsEmpty: string;
+  myPrsDraftAll: string;
+  myPrsDraftOpenOnly: string;
+  myPrsDraftOnly: string;
+  myPrsSortLabel: string;
+  myPrsSortStatus: string;
+  myPrsSortUpdated: string;
+  myPrsSortCreated: string;
+  myPrsSortRepo: string;
+  myPrsSortChecks: string;
+  myPrsSortReview: string;
+  myPrsSortThreads: string;
+  myPrsSortSize: string;
+  myPrsSortTitle: string;
+  myPrsSortAsc: string;
+  myPrsSortDesc: string;
+  myPrsKpiTotal: string;
+  myPrsKpiReady: string;
+  myPrsKpiAttention: string;
+  myPrsKpiWaiting: string;
+  myPrsKpiDraft: string;
+  myPrsColStatus: string;
+  myPrsColPr: string;
+  myPrsColChecks: string;
+  myPrsColReview: string;
+  myPrsColThreads: string;
+  myPrsColUpdated: string;
+  myPrsStatus: Record<PrBoardStatus, string>;
+  myPrsReviewDecision: Record<PrReviewDecision, string>;
+  myPrsChecksNone: string;
+  myPrsUnresolved: (n: number) => string;
+  myPrsAllResolved: string;
+  myPrsCommentsCount: (n: number) => string;
+  myPrsOpenGithub: string;
+  myPrsUseInReview: string;
+  myPrsEmpty: string;
+  myPrsEmptyFiltered: string;
+  myPrsClearFilters: string;
+  myPrsErrorHint: string;
+  myPrsRetry: string;
+  myPrsShowingOf: (shown: number, total: number) => string;
+  myPrsPrivateRepo: string;
+
+  // PR Fix / Terminal / AI modal
+  fixBtnUrgent: string;
+  fixBtnDefault: string;
+  fixOpenTitle: string;
+  fixRepoDirLabel: string;
+  fixDetected: string;
+  fixCustomPath: string;
+  fixNotFoundLocally: string;
+  fixCheckoutFirst: (n: number) => string;
+  fixTabAi: string;
+  fixTabTerminal: string;
+  fixPresetConflicts: string;
+  fixPresetComments: string;
+  fixPresetCi: string;
+  fixPresetPolish: string;
+  fixPromptLabel: string;
+  fixShellRebase: string;
+  fixShellComments: string;
+  fixShellChecks: string;
+  fixShellCheckout: string;
+  fixShellMerge: string;
+  fixShellStatus: string;
+  fixCommandLabel: string;
+  fixPreviewLabel: string;
+  fixTerminalAppLabel: string;
+  fixLaunching: string;
+  fixLaunchAi: (providerLabel: string) => string;
+  fixLaunchTerminal: string;
+  fixCopiedToast: string;
+  fixLaunchedToast: (term: string, prRef: string) => string;
+  fixDemoNotice: string;
 }
 
 const EN: Messages = {
@@ -242,6 +374,9 @@ const EN: Messages = {
   home: 'Home',
   round: (n) => `round ${n}`,
   switchTheme: (next) => `Switch to ${next} theme`,
+  vibeTooltip: 'Visual theme: Dopamine (candy) vs Hacker (010101 terminal)',
+  vibeDopamine: 'Dopamine',
+  vibeHacker: 'Hacker',
   langTooltip: 'Interface & AI output language',
 
   words: ['TikTok 📱', 'Reels 🎬', 'Stories ✨', 'your feed 🔥', 'Shorts ⚡'],
@@ -252,7 +387,7 @@ const EN: Messages = {
     ['🤖', 'Your local Claude or Antigravity'],
     ['🔒', 'Nothing hosted, runs on your machine'],
   ],
-  eyebrow: 'AI code review · runs locally · built for flow',
+  eyebrow: 'AI code review & PR cockpit · runs locally · built for flow',
   taglinePrefix: 'Review pull requests like you scroll',
   subIntro: "Paste a PR and get a feed of bite-sized reels: context, the exact lines, arrows between them and the AI's suspicions. Tap",
   subTap: '✓',
@@ -456,6 +591,167 @@ const EN: Messages = {
   modeApprove: 'Approve',
   copyCommand: '📋 Copy gh api command',
   lineTargetBadge: (line, side) => `Line ${line} · ${side}`,
+
+  codeReviewNav: 'Code Review',
+  myPrsNav: 'My PRs',
+  backToMainMenu: 'Main menu',
+
+  hubEyebrow: 'Dev productivity cockpit · 100% local · pure dopamine hype',
+  hubTaglinePrefix: 'Supercharge your daily dev workflow with',
+  hubWords: ['dopamine hype 🍬', 'zero friction ⚡', 'pure flow 🔥', 'local AI 🤖', 'instant action 🚀'],
+  hubSubtitle:
+    'Developer tools do not have to feel like gray enterprise forms. Dopamine Coding turns everyday engineering chores — reviewing giant PRs, tracking your own branches across every repo, and fixing broken CI or conflicts with local AI — into fast, tactile, dopamine-fueled flow.',
+  hubCtaReview: 'Open Code Review',
+  hubCtaBoard: 'Open My PRs Board',
+  hubPillars: [
+    ['🍬', 'Dopamine UX', 'Streaks, crisp states & micro-rewards that keep momentum alive'],
+    ['🔒', '100% Local-First', 'Runs on your machine via gh, Claude & Antigravity CLIs — zero cloud'],
+    ['⚡', '1-Click Fix Flow', 'Jump from a failing PR straight into Terminal or AI CLI in your repo'],
+    ['🎯', 'Zero Noise', 'Focused full-screen tools instead of endless GitHub tab chaos'],
+  ],
+  hubShowcaseHeading: 'See what is inside the cockpit',
+  hubShowcaseSub: 'Interactive previews (dummy data) — click any module to jump straight into the real thing.',
+  hubCardReviewBadge: 'Module 01 · Reels Review',
+  hubCardReviewTitle: 'Code Review that feels like scrolling Reels',
+  hubCardReviewDesc:
+    'Paste any GitHub PR and let your local AI slice 100% of changed lines into bite-sized visual cards with data-flow links, bug suspicions, and ready-to-publish comments.',
+  hubCardReviewPoints: [
+    'Guaranteed 100% diff line coverage',
+    'Corporate Mode 👔 or Spicy Sarcastic Mode 🌶️',
+    'Skip for a fresh AI take or tap Not Sure for a simpler explanation',
+  ],
+  hubCardReviewCta: 'Launch Code Review',
+  hubCardBoardBadge: 'Module 02 · Author Cockpit',
+  hubCardBoardTitle: 'My PRs Board + 1-Click Terminal & AI Fix',
+  hubCardBoardDesc:
+    'Automatically pulls every PR you authored across all accessible repos (public, private & org), highlights conflicts, failing CI, and unresolved comments — and lets you fix them immediately.',
+  hubCardBoardPoints: [
+    'Multi-repo picker, Open/Draft filter & priority sorting (remembered)',
+    'Auto-detects local repo folders & opens Terminal / Claude / Antigravity',
+    '1-minute cache + instant Refresh button',
+  ],
+  hubCardBoardCta: 'Open My PRs Board',
+  hubDummyTerminalHint: '1-click local launch preview',
+  hubDummyRunAi: '🚀 Run in Claude',
+  hubDummyOpenTerm: '🖥️ Open Terminal',
+  hubLoopHeading: 'The daily dopamine loop',
+  hubLoopSteps: [
+    { emoji: '📋', title: '1. Scan your PR Board', desc: 'Spot conflicts, failing CI, and ready-to-merge PRs across all repos in 2 seconds.', target: 'prs' },
+    { emoji: '🛠️', title: '2. Fix in 1 click (AI / Terminal)', desc: 'Auto-checkout the branch in your local folder and hand the exact task to Claude or Antigravity.', target: 'prs' },
+    { emoji: '🎬', title: '3. Swipe through team reviews', desc: 'Review teammates’ huge diffs as fast, high-signal reels instead of losing focus.', target: 'review' },
+  ],
+  hubGithubRepo: 'GitHub Repo',
+  hubFooterBuiltBy: 'Built with 🍬 & local AI by',
+  hubFooterAbout: 'Software engineer crafting fast, local-first dev tools that turn daily code reviews and PR management into dopamine-fueled flow.',
+  hubFooterProfile: 'GitHub Profile',
+  hubFooterStarRepo: 'Source on GitHub',
+  myPrsTitle: 'My Pull Requests',
+  myPrsSubtitle: 'Status board of pull requests authored by you across every repository you can access — outside the review flow.',
+  myPrsRefresh: 'Refresh',
+  myPrsRefreshing: 'Refreshing…',
+  myPrsFocus: 'Focus board',
+  myPrsExitFocus: 'Show review hero',
+  myPrsStateOpen: 'Open',
+  myPrsStateMerged: 'Merged',
+  myPrsStateClosed: 'Closed',
+  myPrsStateAll: 'All',
+  myPrsSearchPlaceholder: 'Filter by title, #number, repo, branch or label…',
+  myPrsAllRepos: (n) => `All repos (${n})`,
+  myPrsSelectedRepos: (n, total) => `Repos: ${n}/${total}`,
+  myPrsReposSearch: 'Filter repositories…',
+  myPrsReposSelectAll: 'All',
+  myPrsReposClearAll: 'Clear',
+  myPrsAllLabels: (n) => `All labels (${n})`,
+  myPrsSelectedLabels: (n, total) => `Labels: ${n}/${total}`,
+  myPrsLabelsSearch: 'Filter labels…',
+  myPrsLabelsEmpty: 'No labels on these PRs',
+  myPrsDraftAll: 'Open + Draft',
+  myPrsDraftOpenOnly: 'Open only',
+  myPrsDraftOnly: 'Draft only',
+  myPrsSortLabel: 'Sort by',
+  myPrsSortStatus: 'Status (priority)',
+  myPrsSortUpdated: 'Last updated',
+  myPrsSortCreated: 'Created date',
+  myPrsSortRepo: 'Repository',
+  myPrsSortChecks: 'CI / Checks',
+  myPrsSortReview: 'Review status',
+  myPrsSortThreads: 'Unresolved threads',
+  myPrsSortSize: 'Diff size (+/−)',
+  myPrsSortTitle: 'Title (A–Z)',
+  myPrsSortAsc: 'Ascending',
+  myPrsSortDesc: 'Descending',
+  myPrsKpiTotal: 'Total',
+  myPrsKpiReady: 'Ready to merge',
+  myPrsKpiAttention: 'Needs attention',
+  myPrsKpiWaiting: 'Waiting',
+  myPrsKpiDraft: 'Drafts',
+  myPrsColStatus: 'Status',
+  myPrsColPr: 'Repository & PR',
+  myPrsColChecks: 'CI / Checks',
+  myPrsColReview: 'Review',
+  myPrsColThreads: 'Threads',
+  myPrsColUpdated: 'Updated',
+  myPrsStatus: {
+    ready_to_merge: 'Ready to merge',
+    changes_requested: 'Changes requested',
+    conflicts: 'Conflicts',
+    ci_failing: 'CI failing',
+    ci_running: 'CI running',
+    awaiting_review: 'Waiting for review',
+    draft: 'Draft',
+    merged: 'Merged',
+    closed: 'Closed',
+  },
+  myPrsReviewDecision: {
+    APPROVED: 'Approved',
+    CHANGES_REQUESTED: 'Changes requested',
+    REVIEW_REQUIRED: 'Review required',
+    NONE: 'No reviews',
+  },
+  myPrsChecksNone: 'No checks',
+  myPrsUnresolved: (n) => `${n} unresolved`,
+  myPrsAllResolved: 'All resolved',
+  myPrsCommentsCount: (n) => `${n} comment${n === 1 ? '' : 's'}`,
+  myPrsOpenGithub: 'Open on GitHub',
+  myPrsUseInReview: 'Load URL into review input',
+  myPrsEmpty: 'No pull requests found in this state — inbox zero!',
+  myPrsEmptyFiltered: 'No pull requests match your current filters.',
+  myPrsClearFilters: 'Clear filters',
+  myPrsErrorHint: 'Make sure GitHub CLI (gh) is installed and signed in via "gh auth login".',
+  myPrsRetry: 'Try again',
+  myPrsShowingOf: (shown, total) => `Showing ${shown} of ${total}`,
+  myPrsPrivateRepo: 'Private repository',
+
+  fixBtnUrgent: 'Fix',
+  fixBtnDefault: 'Act',
+  fixOpenTitle: 'Open Terminal or run an AI command to fix / work on this PR',
+  fixRepoDirLabel: 'Local repository folder',
+  fixDetected: 'Auto-detected',
+  fixCustomPath: 'Saved path',
+  fixNotFoundLocally: 'Not found locally — enter path or leave blank for ~',
+  fixCheckoutFirst: (n) => `Checkout PR branch first (gh pr checkout ${n})`,
+  fixTabAi: 'Run in AI (Claude / Antigravity)',
+  fixTabTerminal: 'Run in Terminal',
+  fixPresetConflicts: 'Resolve conflicts',
+  fixPresetComments: 'Address review comments',
+  fixPresetCi: 'Fix failing CI',
+  fixPresetPolish: 'Polish & test PR',
+  fixPromptLabel: 'Prompt sent to AI CLI (editable)',
+  fixShellRebase: 'Rebase onto base',
+  fixShellComments: 'View comments',
+  fixShellChecks: 'Inspect CI checks',
+  fixShellCheckout: 'Checkout branch',
+  fixShellMerge: 'Squash & merge',
+  fixShellStatus: 'Open shell (git status)',
+  fixCommandLabel: 'Shell command (editable)',
+  fixPreviewLabel: 'Command to execute',
+  fixTerminalAppLabel: 'Terminal app',
+  fixLaunching: 'Opening terminal…',
+  fixLaunchAi: (p) => `🚀 Run in ${p} (Terminal)`,
+  fixLaunchTerminal: '🖥️ Open in Terminal',
+  fixCopiedToast: '📋 Command copied to clipboard',
+  fixLaunchedToast: (term, prRef) => `🖥️ Opened ${term} for ${prRef}`,
+  fixDemoNotice: 'Demo mode: command copied to clipboard (cannot open local terminal from static demo).',
 };
 
 const PL: Messages = {
@@ -467,6 +763,9 @@ const PL: Messages = {
   home: 'Start',
   round: (n) => `runda ${n}`,
   switchTheme: (next) => `Przełącz na motyw ${next === 'dark' ? 'ciemny' : 'jasny'}`,
+  vibeTooltip: 'Motyw wizualny: Dopamine (cukierki) lub Hacker (010101 terminal)',
+  vibeDopamine: 'Dopamine',
+  vibeHacker: 'Hacker',
   langTooltip: 'Język interfejsu i odpowiedzi AI',
 
   words: ['TikToka 📱', 'Reelsy 🎬', 'Stories ✨', 'swój feed 🔥', 'Shortsy ⚡'],
@@ -477,7 +776,7 @@ const PL: Messages = {
     ['🤖', 'Twój lokalny Claude lub Antigravity'],
     ['🔒', 'Zero chmury, działa na Twoim komputerze'],
   ],
-  eyebrow: 'AI code review · działa lokalnie · stworzone pod flow',
+  eyebrow: 'AI code review i kokpit PR · działa lokalnie · stworzone pod flow',
   taglinePrefix: 'Przeglądaj pull requesty jak scrollujesz',
   subIntro: 'Wklej link do PR i dostań feed krótkich rolek: kontekst, dokładne linie, strzałki powiązań i podejrzenia AI. Kliknij',
   subTap: '✓',
@@ -681,6 +980,167 @@ const PL: Messages = {
   modeApprove: 'Akceptuj',
   copyCommand: '📋 Kopiuj komendę gh api',
   lineTargetBadge: (line, side) => `Linia ${line} · ${side}`,
+
+  codeReviewNav: 'Code Review',
+  myPrsNav: 'Moje PR',
+  backToMainMenu: 'Główne menu',
+
+  hubEyebrow: 'Kokpit produktywności dla devów · 100% lokalnie · dopaminowy hype',
+  hubTaglinePrefix: 'Podkręć codzienną pracę programisty z',
+  hubWords: ['dopaminowym hypem 🍬', 'zerem tarcia ⚡', 'czystym flow 🔥', 'lokalnym AI 🤖', 'szybką akcją 🚀'],
+  hubSubtitle:
+    'Narzędzia developerskie nie muszą wyglądać jak szare tabelki z korpo. Dopamine Coding zamienia codzienne obowiązki — przeglądanie wielkich PR-ów, pilnowanie własnych branchy we wszystkich repo i gaszenie błędów CI czy konfliktów z lokalnym AI — w szybki, przyjemny i wciągający flow.',
+  hubCtaReview: 'Wejdź w Code Review',
+  hubCtaBoard: 'Otwórz Board Moich PR',
+  hubPillars: [
+    ['🍬', 'Dopaminowy UX', 'Szybkie statusy, serie i mikro-nagrody, które trzymają skupienie'],
+    ['🔒', '100% lokalnie', 'Działa na Twoim komputerze przez gh, Claude i Antigravity — zero chmury'],
+    ['⚡', 'Naprawa w 1 klik', 'Z padającego PR-a prosto do Terminala albo AI CLI w Twoim repo'],
+    ['🎯', 'Zero szumu', 'Dedykowane pełnoekranowe widoki zamiast 30 otwartych kart GitHuba'],
+  ],
+  hubShowcaseHeading: 'Zobacz, jak to działa i wygląda',
+  hubShowcaseSub: 'Przykładowe podglądy (dummy data) — kliknij wybrany moduł, żeby od razu przejść do prawdziwego narzędzia.',
+  hubCardReviewBadge: 'Moduł 01 · Rolki Review',
+  hubCardReviewTitle: 'Code Review jak scrollowanie rolek',
+  hubCardReviewDesc:
+    'Wklej link do dowolnego PR-a na GitHubie — lokalne AI potnie 100% zmienionych linii na krótkie karty z powiązaniami, podejrzeniami błędów i gotowymi komentarzami do publikacji.',
+  hubCardReviewPoints: [
+    'Gwarantowane 100% pokrycia zmienionych linii diffu',
+    'Corporate Mode 👔 albo zadziorny Sarcastic Mode 🌶️',
+    'Pomiń po nowe ujęcie AI lub „Nie wiem” po prostsze tłumaczenie',
+  ],
+  hubCardReviewCta: 'Przejdź do Code Review',
+  hubCardBoardBadge: 'Moduł 02 · Kokpit Autora',
+  hubCardBoardTitle: 'Board Moich PR + Terminal i AI w 1 klik',
+  hubCardBoardDesc:
+    'Automatycznie łapie wszystkie PR-y, których jesteś autorem, ze wszystkich dostępnych repozytoriów, podświetla konflikty, padające CI i komentarze — i pozwala je od razu naprawić.',
+  hubCardBoardPoints: [
+    'Wybór wielu repo, filtr Open/Draft i sortowanie po pilności (zapamiętywane)',
+    'Auto-wykrywanie lokalnego katalogu repo i odpalanie Terminala / Claude / Antigravity',
+    'Cache na 1 minutę + przycisk ręcznego odświeżenia',
+  ],
+  hubCardBoardCta: 'Otwórz Board Moich PR',
+  hubDummyTerminalHint: 'Podgląd akcji 1-klik lokalnie',
+  hubDummyRunAi: '🚀 Odpal w Claude',
+  hubDummyOpenTerm: '🖥️ Otwórz Terminal',
+  hubLoopHeading: 'Codzienna pętla dopaminowego flow',
+  hubLoopSteps: [
+    { emoji: '📋', title: '1. Rzut oka na Board PR', desc: 'W 2 sekundy widzisz konflikty, padające CI i PR-y gotowe do merge ze wszystkich repo.', target: 'prs' },
+    { emoji: '🛠️', title: '2. Naprawa w 1 klik (AI / Terminal)', desc: 'Checkout brancha w lokalnym katalogu i przekazanie konkretnego zadania do Claude lub Antigravity.', target: 'prs' },
+    { emoji: '🎬', title: '3. Szybkie review zespołu jak rolki', desc: 'Przechodzisz przez duże diffy kolegów w krótkich kartach bez utraty koncentracji.', target: 'review' },
+  ],
+  hubGithubRepo: 'Repo na GitHubie',
+  hubFooterBuiltBy: 'Stworzone z 🍬 i lokalnym AI przez',
+  hubFooterAbout: 'Programista budujący szybkie, lokalne narzędzia bez zbędnego tarcia, które zamieniają codzienną pracę z kodem i PR-ami w przyjemny flow.',
+  hubFooterProfile: 'Profil GitHub',
+  hubFooterStarRepo: 'Kod na GitHubie',
+  myPrsTitle: 'Moje Pull Requesty',
+  myPrsSubtitle: 'Tablica statusów PR-ów, których jesteś autorem, ze wszystkich dostępnych repozytoriów — niezależnie od review.',
+  myPrsRefresh: 'Odśwież',
+  myPrsRefreshing: 'Odświeżam…',
+  myPrsFocus: 'Pełny widok',
+  myPrsExitFocus: 'Pokaż ekran review',
+  myPrsStateOpen: 'Otwarte',
+  myPrsStateMerged: 'Zmergowane',
+  myPrsStateClosed: 'Zamknięte',
+  myPrsStateAll: 'Wszystkie',
+  myPrsSearchPlaceholder: 'Szukaj po tytule, #numerze, repo, branchu lub etykiecie…',
+  myPrsAllRepos: (n) => `Wszystkie repo (${n})`,
+  myPrsSelectedRepos: (n, total) => `Repo: ${n}/${total}`,
+  myPrsReposSearch: 'Szukaj repozytorium…',
+  myPrsReposSelectAll: 'Wszystkie',
+  myPrsReposClearAll: 'Wyczyść',
+  myPrsAllLabels: (n) => `Wszystkie labelki (${n})`,
+  myPrsSelectedLabels: (n, total) => `Labelki: ${n}/${total}`,
+  myPrsLabelsSearch: 'Szukaj labelki…',
+  myPrsLabelsEmpty: 'Brak labelek na tych PR-ach',
+  myPrsDraftAll: 'Open + Draft',
+  myPrsDraftOpenOnly: 'Tylko Open',
+  myPrsDraftOnly: 'Tylko Draft',
+  myPrsSortLabel: 'Sortuj',
+  myPrsSortStatus: 'Status (pilność)',
+  myPrsSortUpdated: 'Ostatnia aktualizacja',
+  myPrsSortCreated: 'Data utworzenia',
+  myPrsSortRepo: 'Repozytorium',
+  myPrsSortChecks: 'CI / Testy',
+  myPrsSortReview: 'Status review',
+  myPrsSortThreads: 'Nierozwiązane wątki',
+  myPrsSortSize: 'Rozmiar zmian (+/−)',
+  myPrsSortTitle: 'Tytuł (A–Z)',
+  myPrsSortAsc: 'Rosnąco',
+  myPrsSortDesc: 'Malejąco',
+  myPrsKpiTotal: 'Wszystkie',
+  myPrsKpiReady: 'Gotowe do merge',
+  myPrsKpiAttention: 'Wymagają uwagi',
+  myPrsKpiWaiting: 'Oczekujące',
+  myPrsKpiDraft: 'Szkice',
+  myPrsColStatus: 'Status',
+  myPrsColPr: 'Repozytorium i PR',
+  myPrsColChecks: 'CI / Testy',
+  myPrsColReview: 'Review',
+  myPrsColThreads: 'Wątki',
+  myPrsColUpdated: 'Zaktualizowano',
+  myPrsStatus: {
+    ready_to_merge: 'Gotowy do merge',
+    changes_requested: 'Wymaga zmian',
+    conflicts: 'Konflikty',
+    ci_failing: 'CI nie przechodzi',
+    ci_running: 'CI w toku',
+    awaiting_review: 'Czeka na review',
+    draft: 'Szkic',
+    merged: 'Zmergowany',
+    closed: 'Zamknięty',
+  },
+  myPrsReviewDecision: {
+    APPROVED: 'Zaakceptowany',
+    CHANGES_REQUESTED: 'Wymaga zmian',
+    REVIEW_REQUIRED: 'Wymaga review',
+    NONE: 'Brak ocen',
+  },
+  myPrsChecksNone: 'Brak',
+  myPrsUnresolved: (n) => `${n} nierozw.`,
+  myPrsAllResolved: 'Rozwiązane',
+  myPrsCommentsCount: (n) => `${n} kom.`,
+  myPrsOpenGithub: 'Otwórz na GitHubie',
+  myPrsUseInReview: 'Wklej link do review',
+  myPrsEmpty: 'Brak pull requestów w tym stanie — czysto!',
+  myPrsEmptyFiltered: 'Żaden PR nie pasuje do obecnych filtrów.',
+  myPrsClearFilters: 'Wyczyść filtry',
+  myPrsErrorHint: 'Upewnij się, że masz zainstalowane GitHub CLI (gh) i zalogowane przez „gh auth login”.',
+  myPrsRetry: 'Spróbuj ponownie',
+  myPrsShowingOf: (shown, total) => `Pokazano ${shown} z ${total}`,
+  myPrsPrivateRepo: 'Prywatne repozytorium',
+
+  fixBtnUrgent: 'Napraw',
+  fixBtnDefault: 'Akcje',
+  fixOpenTitle: 'Otwórz terminal lub odpal komendę w AI, aby poprawić ten PR',
+  fixRepoDirLabel: 'Lokalny katalog repozytorium',
+  fixDetected: 'Wykryto automatycznie',
+  fixCustomPath: 'Zapisana ścieżka',
+  fixNotFoundLocally: 'Nie znaleziono lokalnie — wpisz ścieżkę lub zostaw puste (~)',
+  fixCheckoutFirst: (n) => `Najpierw przełącz na branch PR (gh pr checkout ${n})`,
+  fixTabAi: 'Odpal w AI (Claude / Antigravity)',
+  fixTabTerminal: 'Otwórz w Terminalu',
+  fixPresetConflicts: 'Rozwiąż konflikty',
+  fixPresetComments: 'Popraw uwagi z review',
+  fixPresetCi: 'Napraw padające CI',
+  fixPresetPolish: 'Sprawdź i dopieść PR',
+  fixPromptLabel: 'Prompt wysyłany do AI CLI (możesz edytować)',
+  fixShellRebase: 'Rebase na base',
+  fixShellComments: 'Pokaż komentarze',
+  fixShellChecks: 'Sprawdź testy CI',
+  fixShellCheckout: 'Przełącz na branch',
+  fixShellMerge: 'Squash & merge',
+  fixShellStatus: 'Otwórz shell (git status)',
+  fixCommandLabel: 'Komenda w terminalu (możesz edytować)',
+  fixPreviewLabel: 'Komenda do wykonania',
+  fixTerminalAppLabel: 'Aplikacja terminala',
+  fixLaunching: 'Otwieram terminal…',
+  fixLaunchAi: (p) => `🚀 Odpal w ${p} (Terminal)`,
+  fixLaunchTerminal: '🖥️ Otwórz w Terminalu',
+  fixCopiedToast: '📋 Skopiowano komendę do schowka',
+  fixLaunchedToast: (term, prRef) => `🖥️ Otwarto ${term} dla ${prRef}`,
+  fixDemoNotice: 'Tryb demo: komenda skopiowana do schowka (statyczne demo nie otwiera lokalnego terminala).',
 };
 
 const ES: Messages = {
@@ -692,6 +1152,9 @@ const ES: Messages = {
   home: 'Inicio',
   round: (n) => `ronda ${n}`,
   switchTheme: (next) => `Cambiar a tema ${next === 'dark' ? 'oscuro' : 'claro'}`,
+  vibeTooltip: 'Estilo visual: Dopamine (caramelo) o Hacker (010101 terminal)',
+  vibeDopamine: 'Dopamine',
+  vibeHacker: 'Hacker',
   langTooltip: 'Idioma de la interfaz y de la IA',
 
   words: ['TikTok 📱', 'Reels 🎬', 'Stories ✨', 'tu feed 🔥', 'Shorts ⚡'],
@@ -702,7 +1165,7 @@ const ES: Messages = {
     ['🤖', 'Tu Claude o Antigravity local'],
     ['🔒', 'Sin nube, corre en tu máquina'],
   ],
-  eyebrow: 'Revisión con IA · local · diseñada para mantener el ritmo',
+  eyebrow: 'Revisión con IA y panel de PRs · local · diseñado para tu flujo',
   taglinePrefix: 'Revisa pull requests como deslizas',
   subIntro: 'Pega un PR y obtén un feed de reels cortos: contexto, líneas exactas, flechas entre ellas y sospechas de la IA. Pulsa',
   subTap: '✓',
@@ -906,6 +1369,167 @@ const ES: Messages = {
   modeApprove: 'Aprobar',
   copyCommand: '📋 Copiar comando gh api',
   lineTargetBadge: (line, side) => `Línea ${line} · ${side}`,
+
+  codeReviewNav: 'Code Review',
+  myPrsNav: 'Mis PRs',
+  backToMainMenu: 'Menú principal',
+
+  hubEyebrow: 'Cabina de productividad dev · 100% local · puro hype dopamínico',
+  hubTaglinePrefix: 'Impulsa tu flujo diario de código con',
+  hubWords: ['hype dopamínico 🍬', 'cero fricción ⚡', 'flow total 🔥', 'IA local 🤖', 'acción al instante 🚀'],
+  hubSubtitle:
+    'Las herramientas de desarrollo no tienen por qué parecer hojas corporativas grises. Dopamine Coding convierte las tareas diarias — revisar PRs enormes, seguir tus ramas en todos tus repos y arreglar CI o conflictos con IA local — en un flujo rápido, táctil y lleno de dopamina.',
+  hubCtaReview: 'Abrir Code Review',
+  hubCtaBoard: 'Abrir Tablero de Mis PRs',
+  hubPillars: [
+    ['🍬', 'UX Dopamínico', 'Rachas, estados claros y micro-recompensas que mantienen el impulso'],
+    ['🔒', '100% Local', 'Corre en tu equipo con gh, Claude y Antigravity — cero nube'],
+    ['⚡', 'Arreglo en 1 clic', 'Salta de un PR roto directo a Terminal o IA CLI en tu repo'],
+    ['🎯', 'Cero ruido', 'Herramientas enfocadas a pantalla completa sin 30 pestañas de GitHub'],
+  ],
+  hubShowcaseHeading: 'Mira qué hay dentro de la cabina',
+  hubShowcaseSub: 'Vistas previas de ejemplo (datos dummy) — haz clic en cualquier módulo para entrar al instante.',
+  hubCardReviewBadge: 'Módulo 01 · Reels Review',
+  hubCardReviewTitle: 'Code Review como deslizar Reels',
+  hubCardReviewDesc:
+    'Pega cualquier enlace de PR y deja que tu IA local corte el 100% de las líneas cambiadas en tarjetas visuales con flechas, sospechas de bugs y comentarios listos para GitHub.',
+  hubCardReviewPoints: [
+    '100% de cobertura garantizada de líneas modificadas',
+    'Corporate Mode 👔 o Sarcastic Mode 🌶️',
+    'Salta para otro enfoque de IA o pulsa No sé para explicación simple',
+  ],
+  hubCardReviewCta: 'Abrir Code Review',
+  hubCardBoardBadge: 'Módulo 02 · Panel de Autor',
+  hubCardBoardTitle: 'Tablero de Mis PRs + Terminal e IA en 1 clic',
+  hubCardBoardDesc:
+    'Recoge automáticamente todos los PR creados por ti en todos los repos accesibles, resalta conflictos, CI fallido y comentarios sin resolver — y te permite arreglarlos al momento.',
+  hubCardBoardPoints: [
+    'Selector multi-repo, filtro Open/Draft y orden por prioridad (guardado)',
+    'Detecta la carpeta local del repo y abre Terminal / Claude / Antigravity',
+    'Caché de 1 minuto + botón de actualización instantánea',
+  ],
+  hubCardBoardCta: 'Abrir Tablero de Mis PRs',
+  hubDummyTerminalHint: 'Vista previa de acción local en 1 clic',
+  hubDummyRunAi: '🚀 Ejecutar en Claude',
+  hubDummyOpenTerm: '🖥️ Abrir Terminal',
+  hubLoopHeading: 'El bucle diario de dopamina',
+  hubLoopSteps: [
+    { emoji: '📋', title: '1. Escanea tu tablero de PRs', desc: 'Detecta conflictos, CI fallido y PRs listos para merge en todos tus repos en 2 segundos.', target: 'prs' },
+    { emoji: '🛠️', title: '2. Arregla en 1 clic (IA / Terminal)', desc: 'Haz checkout de la rama en tu carpeta local y lanza la tarea exacta en Claude o Antigravity.', target: 'prs' },
+    { emoji: '🎬', title: '3. Revisa al equipo tipo Reels', desc: 'Recorre diffs gigantes en tarjetas breves y claras sin perder el foco.', target: 'review' },
+  ],
+  hubGithubRepo: 'Repo en GitHub',
+  hubFooterBuiltBy: 'Creado con 🍬 e IA local por',
+  hubFooterAbout: 'Ingeniero de software construyendo herramientas locales y rápidas que convierten las revisiones y PRs diarios en puro flow.',
+  hubFooterProfile: 'Perfil GitHub',
+  hubFooterStarRepo: 'Código en GitHub',
+  myPrsTitle: 'Mis Pull Requests',
+  myPrsSubtitle: 'Tablero de estado de los PR creados por ti en todos los repositorios accesibles — fuera del flujo de review.',
+  myPrsRefresh: 'Actualizar',
+  myPrsRefreshing: 'Actualizando…',
+  myPrsFocus: 'Vista enfocada',
+  myPrsExitFocus: 'Mostrar inicio',
+  myPrsStateOpen: 'Abiertos',
+  myPrsStateMerged: 'Fusionados',
+  myPrsStateClosed: 'Cerrados',
+  myPrsStateAll: 'Todos',
+  myPrsSearchPlaceholder: 'Filtrar por título, #número, repo, rama o etiqueta…',
+  myPrsAllRepos: (n) => `Todos los repos (${n})`,
+  myPrsSelectedRepos: (n, total) => `Repos: ${n}/${total}`,
+  myPrsReposSearch: 'Filtrar repositorios…',
+  myPrsReposSelectAll: 'Todos',
+  myPrsReposClearAll: 'Limpiar',
+  myPrsAllLabels: (n) => `Todas las etiquetas (${n})`,
+  myPrsSelectedLabels: (n, total) => `Etiquetas: ${n}/${total}`,
+  myPrsLabelsSearch: 'Filtrar etiquetas…',
+  myPrsLabelsEmpty: 'Sin etiquetas en estos PRs',
+  myPrsDraftAll: 'Open + Draft',
+  myPrsDraftOpenOnly: 'Solo Open',
+  myPrsDraftOnly: 'Solo Draft',
+  myPrsSortLabel: 'Ordenar',
+  myPrsSortStatus: 'Estado (prioridad)',
+  myPrsSortUpdated: 'Última actualización',
+  myPrsSortCreated: 'Fecha de creación',
+  myPrsSortRepo: 'Repositorio',
+  myPrsSortChecks: 'CI / Checks',
+  myPrsSortReview: 'Estado de revisión',
+  myPrsSortThreads: 'Hilos sin resolver',
+  myPrsSortSize: 'Tamaño (+/−)',
+  myPrsSortTitle: 'Título (A–Z)',
+  myPrsSortAsc: 'Ascendente',
+  myPrsSortDesc: 'Descendente',
+  myPrsKpiTotal: 'Total',
+  myPrsKpiReady: 'Listos para merge',
+  myPrsKpiAttention: 'Requieren atención',
+  myPrsKpiWaiting: 'En espera',
+  myPrsKpiDraft: 'Borradores',
+  myPrsColStatus: 'Estado',
+  myPrsColPr: 'Repositorio y PR',
+  myPrsColChecks: 'CI / Checks',
+  myPrsColReview: 'Revisión',
+  myPrsColThreads: 'Hilos',
+  myPrsColUpdated: 'Actualizado',
+  myPrsStatus: {
+    ready_to_merge: 'Listo para merge',
+    changes_requested: 'Cambios pedidos',
+    conflicts: 'Conflictos',
+    ci_failing: 'CI fallando',
+    ci_running: 'CI en curso',
+    awaiting_review: 'Esperando review',
+    draft: 'Borrador',
+    merged: 'Fusionado',
+    closed: 'Cerrado',
+  },
+  myPrsReviewDecision: {
+    APPROVED: 'Aprobado',
+    CHANGES_REQUESTED: 'Cambios pedidos',
+    REVIEW_REQUIRED: 'Requiere review',
+    NONE: 'Sin revisiones',
+  },
+  myPrsChecksNone: 'Sin checks',
+  myPrsUnresolved: (n) => `${n} sin resolver`,
+  myPrsAllResolved: 'Resueltos',
+  myPrsCommentsCount: (n) => `${n} com.`,
+  myPrsOpenGithub: 'Abrir en GitHub',
+  myPrsUseInReview: 'Cargar enlace para review',
+  myPrsEmpty: 'No hay pull requests en este estado — ¡bandeja limpia!',
+  myPrsEmptyFiltered: 'Ningún PR coincide con los filtros actuales.',
+  myPrsClearFilters: 'Limpiar filtros',
+  myPrsErrorHint: 'Asegúrate de tener GitHub CLI (gh) instalado y autenticado con «gh auth login».',
+  myPrsRetry: 'Reintentar',
+  myPrsShowingOf: (shown, total) => `Mostrando ${shown} de ${total}`,
+  myPrsPrivateRepo: 'Repositorio privado',
+
+  fixBtnUrgent: 'Arreglar',
+  fixBtnDefault: 'Acción',
+  fixOpenTitle: 'Abrir terminal o ejecutar un comando en IA para arreglar este PR',
+  fixRepoDirLabel: 'Carpeta local del repositorio',
+  fixDetected: 'Detectado automáticamente',
+  fixCustomPath: 'Ruta guardada',
+  fixNotFoundLocally: 'No encontrado localmente — indica la ruta o déjalo vacío (~)',
+  fixCheckoutFirst: (n) => `Cambiar primero a la rama del PR (gh pr checkout ${n})`,
+  fixTabAi: 'Ejecutar en IA (Claude / Antigravity)',
+  fixTabTerminal: 'Abrir en Terminal',
+  fixPresetConflicts: 'Resolver conflictos',
+  fixPresetComments: 'Atender comentarios',
+  fixPresetCi: 'Arreglar CI fallido',
+  fixPresetPolish: 'Pulir y probar PR',
+  fixPromptLabel: 'Prompt para el CLI de IA (editable)',
+  fixShellRebase: 'Rebase sobre base',
+  fixShellComments: 'Ver comentarios',
+  fixShellChecks: 'Ver checks de CI',
+  fixShellCheckout: 'Checkout rama',
+  fixShellMerge: 'Squash y merge',
+  fixShellStatus: 'Abrir shell (git status)',
+  fixCommandLabel: 'Comando de terminal (editable)',
+  fixPreviewLabel: 'Comando a ejecutar',
+  fixTerminalAppLabel: 'Aplicación de terminal',
+  fixLaunching: 'Abriendo terminal…',
+  fixLaunchAi: (p) => `🚀 Ejecutar en ${p} (Terminal)`,
+  fixLaunchTerminal: '🖥️ Abrir en Terminal',
+  fixCopiedToast: '📋 Comando copiado al portapapeles',
+  fixLaunchedToast: (term, prRef) => `🖥️ Abierto ${term} para ${prRef}`,
+  fixDemoNotice: 'Modo demo: comando copiado al portapapeles (la demo estática no abre el terminal local).',
 };
 
 const DICT: Record<UiLang, Messages> = { en: EN, pl: PL, es: ES };

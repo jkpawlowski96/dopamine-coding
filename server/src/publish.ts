@@ -15,21 +15,21 @@ const PUB_TEXT: Record<
   en: {
     general: '(general)',
     summaryLine: (reviewed, bad, rounds) =>
-      `Review prepared with dopamine-review: ${reviewed} reel${reviewed === 1 ? '' : 's'} reviewed, ${bad} flagged with issues (rounds: ${rounds}).`,
+      `Review prepared with dopamine-coding: ${reviewed} reel${reviewed === 1 ? '' : 's'} reviewed, ${bad} flagged with issues (rounds: ${rounds}).`,
     foldedHeading: '### Notes outside the visible diff / general',
     inlineHeading: '## Inline comments',
   },
   pl: {
     general: '(ogólny)',
     summaryLine: (reviewed, bad, rounds) =>
-      `Review przygotowany w dopamine-review: ${reviewed} rolek ocenionych, ${bad} oznaczonych jako problematyczne (rundy: ${rounds}).`,
+      `Review przygotowany w dopamine-coding: ${reviewed} rolek ocenionych, ${bad} oznaczonych jako problematyczne (rundy: ${rounds}).`,
     foldedHeading: '### Uwagi spoza widocznego diffu / ogólne',
     inlineHeading: '## Komentarze inline',
   },
   es: {
     general: '(general)',
     summaryLine: (reviewed, bad, rounds) =>
-      `Revisión preparada con dopamine-review: ${reviewed} reels evaluados, ${bad} marcados con problemas (rondas: ${rounds}).`,
+      `Revisión preparada con dopamine-coding: ${reviewed} reels evaluados, ${bad} marcados con problemas (rondas: ${rounds}).`,
     foldedHeading: '### Notas fuera del diff visible / generales',
     inlineHeading: '## Comentarios en línea',
   },

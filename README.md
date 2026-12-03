@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎰 Dopamine Code Review
+# 🎰 Dopamine Coding
 
 ### Code review that's as addictive as a feed. Swipe through changes instead of scrolling diffs.
 
@@ -24,7 +24,7 @@
 
 ## ✨ Why?
 
-Reviewing a huge PR means 40 files, 2,000 lines and a fading attention span. **Dopamine Code Review** turns it into
+Reviewing a huge PR means 40 files, 2,000 lines and a fading attention span. **Dopamine Coding** turns it into
 a series of small, self-contained cards. Each one has context, one question and one decision to make.
 Add a progress bar, confetti and a fast "next!" loop, and you actually finish the review instead of postponing it.
 

@@ -1,4 +1,5 @@
 import type { AiProvider } from '@dr/shared';
+import { useVibe } from './theme';
 
 // Ikony w stylu Octicons (GitHub), loga dostawców AI + logo serwisu.
 type P = { size?: number; className?: string };
@@ -144,23 +145,52 @@ export function CheckIcon({ size = 16, className }: P) {
   );
 }
 
-/** Logo: stos „rolek" z przyciskiem play wewnątrz nawiasów kodu, w gradiencie Instagrama. */
-export function Logo({ size = 36 }: P) {
+/** Logo aplikacji: różowy cukierek w trybie Dopamine albo zielony terminal `0101 / >_` w trybie Hacker. */
+export function Logo({ size = 36, className }: P) {
+  const { isHacker } = useVibe();
+  if (isHacker) {
+    return (
+      <svg
+        viewBox="0 0 64 64"
+        width={size}
+        height={size}
+        aria-hidden
+        className={className ? `logo logo-hacker ${className}` : 'logo logo-hacker'}
+      >
+        <rect x="3" y="3" width="58" height="58" rx="14" fill="var(--panel)" stroke="var(--accent)" strokeWidth="3" />
+        <text
+          x="32"
+          y="21"
+          textAnchor="middle"
+          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+          fontSize="10.5"
+          fontWeight="800"
+          fill="var(--accent)"
+          opacity="0.82"
+        >
+          010101
+        </text>
+        <path
+          d="M16 32l11 9-11 9"
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line x1="33" y1="50" x2="49" y2="50" stroke="var(--ok)" strokeWidth="4.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden className="logo">
-      <defs>
-        <linearGradient id="dr-grad" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#feda75" />
-          <stop offset="0.3" stopColor="#fa7e1e" />
-          <stop offset="0.55" stopColor="#d62976" />
-          <stop offset="0.8" stopColor="#962fbf" />
-          <stop offset="1" stopColor="#4f5bd5" />
-        </linearGradient>
-      </defs>
-      <rect x="13" y="3" width="24" height="34" rx="6" fill="url(#dr-grad)" opacity="0.35" transform="rotate(8 25 20)" />
-      <rect x="11" y="7" width="26" height="36" rx="7" fill="url(#dr-grad)" />
-      <path d="M21 18.5v11l9-5.5z" fill="#fff" />
-      <path d="M16.5 17l-3.5 7.5 3.5 7.5M31.5 17l3.5 7.5-3.5 7.5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.9" />
-    </svg>
+    <img
+      src="./favicon.png"
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden
+      className={className ? `logo ${className}` : 'logo'}
+      style={{ objectFit: 'contain' }}
+    />
   );
 }

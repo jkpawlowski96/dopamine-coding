@@ -5,6 +5,8 @@ import { AgyCliEngine } from './engine/agyEngine.js';
 import { ClaudeCliEngine } from './engine/claudeEngine.js';
 import { FakeEngine } from './engine/fakeEngine.js';
 import { getProvidersInfo, resolveDefaultProvider, RouterEngine } from './engine/providers.js';
+import { launchInTerminal, resolveLocalEnv } from './localAction.js';
+import { fetchMyPrs } from './myPrs.js';
 import { buildPreview, publishPending, toMarkdown } from './publish.js';
 import { HttpError, SessionManager } from './sessions.js';
 import { Store } from './store.js';
@@ -37,6 +39,41 @@ const ToneSchema = z.enum(['corporate', 'sarcastic']);
 app.get('/api/health', async () => ({ ok: true, engine: engineLabel }));
 app.get('/api/providers', async () => getProvidersInfo());
 app.get('/api/sessions', async () => sessions.list());
+
+app.get('/api/github/my-prs', async (req) => {
+  const query = z
+    .object({
+      state: z.enum(['open', 'merged', 'closed', 'all']).default('open'),
+      refresh: z.enum(['0', '1', 'true', 'false']).optional(),
+    })
+    .parse(req.query ?? {});
+  const forceRefresh = query.refresh === '1' || query.refresh === 'true';
+  try {
+    return await fetchMyPrs(query.state, forceRefresh);
+  } catch (e) {
+    throw new HttpError(502, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.post('/api/local/resolve-repos', async (req) => {
+  const body = z.object({ repos: z.array(z.string()).max(100).default([]) }).parse(req.body ?? {});
+  return resolveLocalEnv(body.repos);
+});
+
+app.post('/api/local/terminal', async (req) => {
+  const body = z
+    .object({
+      cwd: z.string().optional(),
+      command: z.string().max(16_000).default(''),
+      terminal: z.enum(['terminal', 'iterm']).optional(),
+    })
+    .parse(req.body ?? {});
+  try {
+    return await launchInTerminal(body);
+  } catch (e) {
+    throw new HttpError(400, e instanceof Error ? e.message : String(e));
+  }
+});
 
 app.post('/api/data/reset', async (req) => {
   const body = z.object({ confirm: z.literal(true), includeCache: z.boolean().default(false) }).parse(req.body);
@@ -193,4 +230,4 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/publish', async (req) =>
 });
 
 await app.listen({ port: PORT, host: '127.0.0.1' });
-console.log(`dopamine-review API: http://127.0.0.1:${PORT} (engine: ${engineLabel})`);
+console.log(`dopamine-coding API: http://127.0.0.1:${PORT} (engine: ${engineLabel})`);

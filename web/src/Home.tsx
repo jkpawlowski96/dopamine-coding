@@ -4,7 +4,9 @@ import { api, DEMO_PR_URL, IS_DEMO } from './api';
 import { ArrowRight, CheckIcon, CorporateArt, Logo, PrIcon, ProviderIcon, SarcasticArt } from './icons';
 import { burst, centerOf, toast } from './fx';
 import { LangToggle, useLang } from './i18n';
-import { ThemeToggle } from './theme';
+import { HomeHub } from './HomeHub';
+import { MyPrsBoard, prefetchMyPrsOpen } from './MyPrsBoard';
+import { ThemeToggle, useVibe, VibeToggle } from './theme';
 import './home.css';
 
 const FALLBACK_PROVIDERS: AiProviderInfo[] = [
@@ -37,6 +39,7 @@ const FALLBACK_PROVIDERS: AiProviderInfo[] = [
   },
 ];
 const FLOATERS = ['🚀', '🔥', '✅', '💡', '🐛', '👀', '⚡', '🧠', '✨', '🎯', '💜', '🍿'];
+const HACKER_FLOATERS = ['010101', '10110', '0xFF', '>_', '00110', '#!/bin', '1001', '{ }', 'sudo', '0110', 'ssh', '0x0A', '11001', 'λ', '0100', 'grep'];
 
 function readSaved(key: string): string {
   try {
@@ -61,6 +64,7 @@ function parsePr(url: string) {
 
 export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const { lang, t } = useLang();
+  const { isHacker } = useVibe();
   const savedProvider = readSaved('dr.provider');
   const hadPreviousChoice = readSaved('dr.hasChoice') === '1';
   const initialProvider: AiProvider = savedProvider === 'agy' || savedProvider === 'claude' ? savedProvider : 'claude';
@@ -87,6 +91,9 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const [resetOpen, setResetOpen] = useState(false);
   const [wipeCache, setWipeCache] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [homeView, setHomeView] = useState<'home' | 'review' | 'prs' | 'recent'>('home');
+  const [myPrsCount, setMyPrsCount] = useState<number | null>(null);
+  const urlInputRef = useRef<HTMLInputElement>(null);
   const setupNextRef = useRef<HTMLButtonElement>(null);
   const startBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -125,6 +132,9 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   useEffect(() => {
     api.list().then(setSessions).catch(() => undefined);
     api.health().then((h) => setEngine(h.engine)).catch(() => undefined);
+    prefetchMyPrsOpen().then((n) => {
+      if (n !== null) setMyPrsCount(n);
+    });
     api
       .providers()
       .then((info) => {
@@ -171,6 +181,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
       if (p) burst(p.x, p.y, ['🧹', '✨', '🫧', '💨'], 16);
       toast(t.resetAppDone(r.sessions, wipeCache), 'ok');
       setSessions([]);
+      if (homeView === 'recent') setHomeView('home');
       setResetOpen(false);
       setWipeCache(false);
     } catch (ex) {
@@ -212,6 +223,24 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     }
   };
 
+  const switchHomeView = (next: 'home' | 'review' | 'prs' | 'recent') => {
+    setStep('url');
+    setHomeView(next);
+    requestAnimationFrame(() => {
+      document.querySelector('.landing')?.scrollTo({ top: 0, behavior: 'auto' });
+    });
+  };
+
+  const pickForReview = (prUrl: string) => {
+    setUrl(prUrl);
+    setHomeView('review');
+    setStep('url');
+    requestAnimationFrame(() => {
+      document.querySelector('.landing')?.scrollTo({ top: 0, behavior: 'smooth' });
+      urlInputRef.current?.focus();
+    });
+  };
+
   return (
     <div className="landing">
       <div className="bg-blobs" aria-hidden>
@@ -223,19 +252,24 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
       <Floaters />
 
       <nav className="landing-nav">
+        {(homeView !== 'home' || step !== 'url') && (
+          <button type="button" className="nav-back-btn" onClick={() => switchHomeView('home')}>
+            ← {t.backToMainMenu}
+          </button>
+        )}
         <a
           className="nav-brand"
           href="#"
           onClick={(e) => {
-            if (step !== 'url') {
+            if (step !== 'url' || homeView !== 'home') {
               e.preventDefault();
-              setStep('url');
+              switchHomeView('home');
             }
           }}
         >
           <Logo size={30} />
           <span>
-            dopamine<b>.review</b>
+            dopamine<b>.coding</b>
           </span>
         </a>
         <span className="nav-spacer" />
@@ -249,14 +283,46 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             {t.fakePill}
           </span>
         )}
-        {step === 'url' && sessions.length > 0 && (
-          <a className="nav-link" href="#recent">
-            🍿 {t.continueWatching}
-          </a>
-        )}
+        <div className="nav-mode-switch" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={homeView === 'review'}
+            className={`nav-mode-btn ${homeView === 'review' ? 'on' : ''}`}
+            onClick={() => switchHomeView('review')}
+          >
+            {isHacker ? '>_ ' : '🎬 '}
+            {t.codeReviewNav}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={homeView === 'prs'}
+            className={`nav-mode-btn ${homeView === 'prs' ? 'on' : ''}`}
+            onClick={() => switchHomeView('prs')}
+          >
+            {isHacker ? '[PR] ' : '📋 '}
+            {t.myPrsNav}
+            {myPrsCount !== null && <span className="nav-prs-badge">{myPrsCount}</span>}
+          </button>
+          {sessions.length > 0 && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={homeView === 'recent'}
+              className={`nav-mode-btn ${homeView === 'recent' ? 'on' : ''}`}
+              onClick={() => switchHomeView('recent')}
+            >
+              {isHacker ? '[LOG] ' : '🍿 '}
+              {t.continueWatching}
+              <span className="nav-prs-badge subtle">{sessions.length}</span>
+            </button>
+          )}
+        </div>
         <div className="reset-wrap">
           <button className="ghost" onClick={() => setResetOpen((v) => !v)} aria-expanded={resetOpen}>
-            🧹 {t.resetAppData}
+            {isHacker ? '[rm] ' : '🧹 '}
+            {t.resetAppData}
           </button>
           {resetOpen && (
             <div className="danger-panel" role="dialog" aria-label={t.resetAppTitle}>
@@ -269,18 +335,37 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
               <div className="danger-actions">
                 <button onClick={() => setResetOpen(false)}>{t.cancel}</button>
                 <button className="bad danger" onClick={resetAll} disabled={resetting}>
-                  {resetting ? t.resetAppCleaning : `🧹 ${t.resetAppConfirm}`}
+                  {resetting ? t.resetAppCleaning : `${isHacker ? '[rm] ' : '🧹 '}${t.resetAppConfirm}`}
                 </button>
               </div>
             </div>
           )}
         </div>
+        <VibeToggle />
         <LangToggle />
         <ThemeToggle />
       </nav>
 
       {step === 'url' ? (
-        <>
+        homeView === 'home' ? (
+          <HomeHub
+            myPrsCount={myPrsCount}
+            sessionsCount={sessions.length}
+            phonePreview={<PhoneMock />}
+            onOpenReview={() => switchHomeView('review')}
+            onOpenBoard={() => switchHomeView('prs')}
+            onOpenRecent={() => switchHomeView('recent')}
+          />
+        ) : homeView === 'prs' ? (
+          <MyPrsBoard
+            focused
+            onToggleFocus={() => switchHomeView('home')}
+            onCountChange={setMyPrsCount}
+            onPickForReview={pickForReview}
+          />
+        ) : homeView === 'recent' ? (
+          <Stories sessions={sessions} focused />
+        ) : (
           <main className="hero">
             <section className="hero-left">
               <div className="eyebrow">
@@ -305,6 +390,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
                 <div className={`launch-box ${parsed ? 'valid' : ''}`}>
                   <PrIcon size={18} className="launch-icon" />
                   <input
+                    ref={urlInputRef}
                     autoFocus
                     aria-label={t.prUrlLabel}
                     placeholder="https://github.com/owner/repo/pull/123"
@@ -351,9 +437,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
               <PhoneMock />
             </section>
           </main>
-
-          {sessions.length > 0 && <Stories sessions={sessions} />}
-        </>
+        )
       ) : step === 'setup' ? (
         <main className="setup-stage">
           <form className="setup-shell" onSubmit={goToTone}>
@@ -630,21 +714,22 @@ function RotatingWord() {
 }
 
 function Floaters() {
+  const { isHacker } = useVibe();
   const items = useMemo(
     () =>
-      Array.from({ length: 16 }, (_, i) => ({
-        e: FLOATERS[i % FLOATERS.length],
-        left: (i * 37) % 100,
-        delay: (i * 1.7) % 14,
-        dur: 14 + ((i * 5) % 10),
-        size: 16 + ((i * 7) % 18),
+      Array.from({ length: isHacker ? 24 : 16 }, (_, i) => ({
+        e: isHacker ? HACKER_FLOATERS[i % HACKER_FLOATERS.length] : FLOATERS[i % FLOATERS.length],
+        left: (i * 37 + (isHacker ? 7 : 0)) % 96,
+        delay: (i * 1.4) % 14,
+        dur: isHacker ? 10 + ((i * 3) % 9) : 14 + ((i * 5) % 10),
+        size: isHacker ? 12 + ((i * 3) % 7) : 16 + ((i * 7) % 18),
       })),
-    [],
+    [isHacker],
   );
   return (
-    <div className="floaters" aria-hidden>
+    <div className={`floaters ${isHacker ? 'hacker-rain' : ''}`} aria-hidden>
       {items.map((f, i) => (
-        <span key={i} style={{ left: `${f.left}%`, animationDelay: `${f.delay}s`, animationDuration: `${f.dur}s`, fontSize: f.size }}>
+        <span key={`${isHacker ? 'h' : 'd'}-${i}`} style={{ left: `${f.left}%`, animationDelay: `${f.delay}s`, animationDuration: `${f.dur}s`, fontSize: f.size }}>
           {f.e}
         </span>
       ))}
@@ -750,10 +835,10 @@ function PhoneMock() {
 }
 
 /** Ostatnie sesje jako „stories": pierścień = ile kodu już sprawdzone. */
-function Stories({ sessions }: { sessions: SessionSummary[] }) {
+function Stories({ sessions, focused = false }: { sessions: SessionSummary[]; focused?: boolean }) {
   const { t } = useLang();
   return (
-    <section id="recent" className="stories">
+    <section id="recent" className={`stories ${focused ? 'focused' : ''}`}>
       <h2>🍿 {t.continueWatching}</h2>
       <div className="story-row">
         {sessions.map((s) => {

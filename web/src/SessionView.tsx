@@ -7,7 +7,7 @@ import { Summary } from './Summary';
 import { confirmDialog } from './confirm';
 import { LangToggle, useLang } from './i18n';
 import { Logo, ProviderIcon } from './icons';
-import { ThemeToggle } from './theme';
+import { ThemeToggle, VibeToggle } from './theme';
 
 export function SessionView({ id, onHome }: { id: string; onHome: () => void }) {
   const { lang, setUiTone, t } = useLang();
@@ -113,6 +113,7 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
           <button className="ghost" onClick={reset} title={t.resetBtnTitle}>
             ⟳ {t.resetBtn}
           </button>
+          <VibeToggle />
           <LangToggle />
           <ThemeToggle />
         </nav>
