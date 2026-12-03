@@ -47,67 +47,67 @@
   background: rgba(0, 168, 72, 0.12);
 }
 
-/* ===== HACKER: CIEMNY + ZIELONY (Matrix / Terminal) ===== */
+/* ===== HACKER: CIEMNY + ZIELONY (Stealth Dark Terminal + zielone akcenty) ===== */
 [data-vibe='hacker'],
 [data-vibe='hacker'][data-theme='dark'] {
-  --bg: #040a05;
-  --bg-inset: #020603;
-  --panel: #08150b;
-  --panel2: #0e2413;
-  --border: #1a4d28;
-  --border-muted: #11331b;
-  --text: #cbffd7;
-  --muted: #66a876;
-  --accent: #00ff66;
-  --accent-emph: #00c853;
-  --accent-subtle: rgba(0, 255, 102, 0.11);
-  --accent-border: rgba(0, 255, 102, 0.42);
-  --ok: #39ff14;
-  --ok-emph: #0b8a3a;
-  --ok-emph-hover: #0ea345;
-  --ok-subtle: rgba(57, 255, 20, 0.14);
-  --ok-border: rgba(57, 255, 20, 0.42);
-  --btn-bg: #0b1c0f;
-  --btn-hover: #122d18;
-  --btn-border: rgba(0, 255, 102, 0.22);
-  --header-bg: #030804;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 24px rgba(0, 255, 102, 0.08);
+  --bg: #07090a;
+  --bg-inset: #040506;
+  --panel: #0d1012;
+  --panel2: #14191c;
+  --border: #1f2b24;
+  --border-muted: #151c18;
+  --text: #e2eae4;
+  --muted: #7c8d82;
+  --accent: #22e568;
+  --accent-emph: #16a34a;
+  --accent-subtle: rgba(34, 229, 104, 0.09);
+  --accent-border: rgba(34, 229, 104, 0.32);
+  --ok: #22e568;
+  --ok-emph: #15803d;
+  --ok-emph-hover: #16a34a;
+  --ok-subtle: rgba(34, 229, 104, 0.11);
+  --ok-border: rgba(34, 229, 104, 0.34);
+  --btn-bg: #111619;
+  --btn-hover: #182024;
+  --btn-border: rgba(255, 255, 255, 0.09);
+  --header-bg: #050708;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
 
-  --ig: linear-gradient(90deg, #00ff66, #39ff14, #00e5a0, #00cc52, #00ff66);
-  --ig-diag: linear-gradient(135deg, #008f39 0%, #00cc52 50%, #00b894 100%);
-  --tt-cyan: #39ff14;
-  --tt-pink: #00ff66;
+  --ig: linear-gradient(90deg, #22e568, #4ade80, #10b981, #16a34a, #22e568);
+  --ig-diag: linear-gradient(135deg, #15803d 0%, #1ea853 55%, #0d9488 100%);
+  --tt-cyan: #34d399;
+  --tt-pink: #22e568;
 }
 
-/* ===== HACKER: JASNY + ZIELONY (Daylight Terminal) ===== */
+/* ===== HACKER: JASNY + ZIELONY (Clean Daylight Terminal + zielone akcenty) ===== */
 [data-vibe='hacker'][data-theme='light'] {
-  --bg: #f3fbf4;
-  --bg-inset: #e7f5e9;
-  --panel: #eaf6ec;
-  --panel2: #d6edd9;
-  --border: #8ec99c;
-  --border-muted: #bce0c4;
-  --text: #0a2411;
-  --muted: #356943;
-  --accent: #007a33;
-  --accent-emph: #00662a;
-  --accent-subtle: #d6f7df;
-  --accent-border: rgba(0, 122, 51, 0.42);
-  --ok: #007a33;
-  --ok-emph: #007a33;
-  --ok-emph-hover: #00662a;
-  --ok-subtle: #d1f7db;
-  --ok-border: rgba(0, 140, 58, 0.42);
-  --btn-bg: #e7f6ea;
-  --btn-hover: #d4edd9;
-  --btn-border: #8ec99c;
-  --header-bg: #e9f6eb;
-  --shadow: 0 8px 24px rgba(0, 82, 34, 0.14);
+  --bg: #ffffff;
+  --bg-inset: #f6f8f7;
+  --panel: #f7f9f8;
+  --panel2: #edf2ef;
+  --border: #d1dcd5;
+  --border-muted: #e4ebe7;
+  --text: #161d18;
+  --muted: #59675e;
+  --accent: #0c8a43;
+  --accent-emph: #0a7337;
+  --accent-subtle: rgba(12, 138, 67, 0.09);
+  --accent-border: rgba(12, 138, 67, 0.34);
+  --ok: #0c8a43;
+  --ok-emph: #0a7337;
+  --ok-emph-hover: #085f2d;
+  --ok-subtle: rgba(12, 138, 67, 0.1);
+  --ok-border: rgba(12, 138, 67, 0.34);
+  --btn-bg: #f6f8f7;
+  --btn-hover: #eaeef0;
+  --btn-border: #d1dcd5;
+  --header-bg: #fafbfa;
+  --shadow: 0 8px 24px rgba(15, 35, 22, 0.08);
 
-  --ig: linear-gradient(90deg, #00662a, #009e42, #00897b, #00662a);
-  --ig-diag: linear-gradient(135deg, #00662a 0%, #009440 55%, #007d63 100%);
-  --tt-cyan: #00a848;
-  --tt-pink: #007a33;
+  --ig: linear-gradient(90deg, #0a7337, #16a34a, #0d9488, #0a7337);
+  --ig-diag: linear-gradient(135deg, #0a7337 0%, #159947 55%, #0d9488 100%);
+  --tt-cyan: #10b981;
+  --tt-pink: #0c8a43;
 }
 
 /* ===== Akcenty wizualne w trybie Hacker ===== */
@@ -125,40 +125,41 @@
   pointer-events: none;
   background: repeating-linear-gradient(
     0deg,
-    rgba(0, 255, 102, 0.025) 0px,
-    rgba(0, 255, 102, 0.025) 1px,
+    rgba(34, 229, 104, 0.014) 0px,
+    rgba(34, 229, 104, 0.014) 1px,
     transparent 1px,
     transparent 3px
   );
 }
 
 [data-vibe='hacker'] .bg-blobs span:nth-child(1) {
-  background: #00c853;
-  opacity: 0.22;
+  background: #15803d;
+  opacity: 0.09;
 }
 [data-vibe='hacker'] .bg-blobs span:nth-child(2) {
-  background: #00e676;
-  opacity: 0.16;
+  background: #0f766e;
+  opacity: 0.07;
 }
 [data-vibe='hacker'] .bg-blobs span:nth-child(3) {
-  background: #00bfa5;
-  opacity: 0.14;
+  background: #166534;
+  opacity: 0.06;
 }
 [data-vibe='hacker'][data-theme='light'] .bg-blobs span {
-  opacity: 0.13;
+  opacity: 0.06;
 }
 
 [data-vibe='hacker'] .bg-grid {
   background-image:
-    linear-gradient(rgba(0, 255, 102, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 255, 102, 0.14) 1px, transparent 1px);
-  background-size: 36px 36px;
-  opacity: 0.45;
+    linear-gradient(rgba(34, 229, 104, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 229, 104, 0.07) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.38;
 }
 [data-vibe='hacker'][data-theme='light'] .bg-grid {
   background-image:
-    linear-gradient(rgba(0, 122, 51, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 122, 51, 0.14) 1px, transparent 1px);
+    linear-gradient(rgba(12, 138, 67, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(12, 138, 67, 0.07) 1px, transparent 1px);
+  opacity: 0.35;
 }
 
 /* Opadający kod 010101 w tle zamiast unoszących się emoji */
@@ -168,8 +169,8 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #00ff66;
-  text-shadow: 0 0 10px rgba(0, 255, 102, 0.55);
+  color: #22e568;
+  text-shadow: 0 0 6px rgba(34, 229, 104, 0.28);
   animation-name: matrix-fall;
 }
 
@@ -180,8 +181,8 @@
 
 @keyframes matrix-fall {
   0% { transform: translateY(0); opacity: 0; }
-  10% { opacity: 0.5; }
-  88% { opacity: 0.38; }
+  10% { opacity: 0.28; }
+  88% { opacity: 0.2; }
   100% { transform: translateY(115vh); opacity: 0; }
 }
 

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { AiProvider } from '@dr/shared';
 import { useVibe } from './theme';
 
@@ -145,9 +146,11 @@ export function CheckIcon({ size = 16, className }: P) {
   );
 }
 
-/** Logo aplikacji: różowy cukierek w trybie Dopamine albo zielony terminal `0101 / >_` w trybie Hacker. */
+/** Logo aplikacji: autorski wektorowy cukierek `</>` w trybie Dopamine lub zielony terminal `0101 / >_` w trybie Hacker. */
 export function Logo({ size = 36, className }: P) {
   const { isHacker } = useVibe();
+  const uid = useId().replace(/:/g, '');
+
   if (isHacker) {
     return (
       <svg
@@ -182,15 +185,70 @@ export function Logo({ size = 36, className }: P) {
       </svg>
     );
   }
+
+  const bgId = `dopa-bg-${uid}`;
+  const ringId = `dopa-ring-${uid}`;
+  const wingId = `dopa-wing-${uid}`;
+  const bodyId = `dopa-body-${uid}`;
+
   return (
-    <img
-      src="./favicon.png"
+    <svg
+      viewBox="0 0 64 64"
       width={size}
       height={size}
-      alt=""
       aria-hidden
-      className={className ? `logo ${className}` : 'logo'}
-      style={{ objectFit: 'contain' }}
-    />
+      className={className ? `logo logo-dopamine ${className}` : 'logo logo-dopamine'}
+    >
+      <defs>
+        <linearGradient id={bgId} x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#261130" />
+          <stop offset="100%" stopColor="#120a1c" />
+        </linearGradient>
+        <linearGradient id={ringId} x1="4" y1="60" x2="60" y2="4" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#feda75" />
+          <stop offset="35%" stopColor="#fa7e1e" />
+          <stop offset="68%" stopColor="#ff4d88" />
+          <stop offset="100%" stopColor="#7c4dff" />
+        </linearGradient>
+        <linearGradient id={wingId} x1="8" y1="20" x2="56" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ff6b8b" />
+          <stop offset="100%" stopColor="#d62976" />
+        </linearGradient>
+        <linearGradient id={bodyId} x1="18" y1="18" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ff8aa8" />
+          <stop offset="48%" stopColor="#ff5483" />
+          <stop offset="100%" stopColor="#d62976" />
+        </linearGradient>
+      </defs>
+
+      <rect x="3" y="3" width="58" height="58" rx="14" fill={`url(#${bgId})`} stroke={`url(#${ringId})`} strokeWidth="3" />
+
+      {/* Iskierki dopaminy w rogach */}
+      <path d="M13 10.5l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1Z" fill="#feda75" opacity="0.92" />
+      <path d="M51.5 46l0.9 2.4 2.4 0.9-2.4 0.9-0.9 2.4-0.9-2.4-2.4-0.9 2.4-0.9Z" fill="#25f4ee" opacity="0.9" />
+
+      {/* Cukierek nachylony dynamicznie z kodowym `</>` w środku */}
+      <g transform="rotate(-16 32 32)">
+        {/* Skrzydełka papierka */}
+        <path d="M19 32L9.5 21.5C7.2 20.2 6 22.8 7 26.2L8.8 32L7 37.8C6 41.2 7.2 43.8 9.5 42.5Z" fill={`url(#${wingId})`} />
+        <path d="M45 32L54.5 21.5C56.8 20.2 58 22.8 57 26.2L55.2 32L57 37.8C58 41.2 56.8 43.8 54.5 42.5Z" fill={`url(#${wingId})`} />
+        {/* Fałdki przy skręceniu papierka */}
+        <path d="M18.5 27.5c-2.6.5-3.2 2.4-1.6 4.5-1.6 2.1-1 4 1.6 4.5" fill="#b32458" opacity="0.6" />
+        <path d="M45.5 27.5c2.6.5 3.2 2.4 1.6 4.5 1.6 2.1 1 4-1.6 4.5" fill="#b32458" opacity="0.6" />
+        {/* Środek cukierka */}
+        <ellipse cx="32" cy="32" rx="14.8" ry="13.4" fill={`url(#${bodyId})`} />
+        {/* Połysk na górze */}
+        <path d="M22.5 25.4A11.2 9.2 0 0 1 33.8 21.3" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity="0.58" />
+        {/* Kodowe `</>` na cukierku */}
+        <path
+          d="M26.8 28.4L22.8 32l4 3.6M37.2 28.4L41.2 32l-4 3.6M33.4 27.4l-2.8 9.2"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+    </svg>
   );
 }
