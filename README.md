@@ -68,6 +68,7 @@ Add a progress bar, confetti and a fast "next!" loop, and you actually finish th
 - 🎉 **Dopamine.** Emoji bursts and confetti at the end, respecting `prefers-reduced-motion`.
 - 🌗 **Dark and light themes.**
 - 🌍 **Multi-language (EN / PL / ES).** Switch between English, Polish, and Spanish — updates both the entire UI and the language the AI uses to translate and explain PR changes.
+- 🌶️ **Corporate Mode vs Sarcastic Mode.** Pick crisp, HR-approved senior feedback or brutally witty, metaphor-packed roasts that turn dry diffs into dopamine micro-rewards.
 - 📤 **Publish to GitHub** with a preview before sending, plus **Markdown export**.
 - 🔒 **Local-first.** Session data stays on your machine; code goes nowhere except through the local `claude` or `agy` CLI you choose.
 - 🎬 **Interactive static demo.** Pre-rendered in [`demo/`](demo) with hardcoded AI responses for [PR #1](https://github.com/jkpawlowski96/DopamineCodeReview/pull/1) and auto-deployed to GitHub Pages.

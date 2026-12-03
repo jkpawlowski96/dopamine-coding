@@ -45,28 +45,28 @@ export class ClaudeCliEngine implements ReviewEngine {
   }
 
   async mapPr(ctx: EngineContext): Promise<PrMap> {
-    return this.call(ctx, mapPrPrompt(ctx.pr, ctx.files, ctx.lang), PrMapSchema);
+    return this.call(ctx, mapPrPrompt(ctx.pr, ctx.files, ctx.lang, ctx.tone), PrMapSchema);
   }
 
   async reelsForBatch(ctx: EngineContext, batch: Piece[], opts: { fast?: boolean } = {}): Promise<RawReel[]> {
-    const prompt = opts.fast ? fastBatchPrompt(ctx.pr, batch, ctx.lang) : batchPrompt(ctx.pr, ctx.prMap, batch, ctx.lang);
+    const prompt = opts.fast ? fastBatchPrompt(ctx.pr, batch, ctx.lang, ctx.tone) : batchPrompt(ctx.pr, ctx.prMap, batch, ctx.lang, ctx.tone);
     return (await this.call(ctx, prompt, ReelsResponseSchema, opts.fast ? 'fast' : 'deep')).reels;
   }
 
   async introSlides(ctx: EngineContext): Promise<IntroSlide[]> {
-    return (await this.call(ctx, introPrompt(ctx.pr, ctx.files, ctx.lang), IntroSlidesSchema, 'fast')).slides;
+    return (await this.call(ctx, introPrompt(ctx.pr, ctx.files, ctx.lang, ctx.tone), IntroSlidesSchema, 'fast')).slides;
   }
 
   async quickReels(ctx: EngineContext): Promise<RawReel[]> {
-    return (await this.call(ctx, quickPrompt(ctx.pr, ctx.files, ctx.lang), ReelsResponseSchema, 'fast')).reels;
+    return (await this.call(ctx, quickPrompt(ctx.pr, ctx.files, ctx.lang, ctx.tone), ReelsResponseSchema, 'fast')).reels;
   }
 
   async regenerate(ctx: EngineContext, old: Reel, skippedTitles: string[], mode: RegenerateMode = 'skip'): Promise<RawReel[]> {
-    return (await this.call(ctx, regeneratePrompt(ctx.pr, ctx.prMap, old, skippedTitles, mode, ctx.lang), ReelsResponseSchema)).reels;
+    return (await this.call(ctx, regeneratePrompt(ctx.pr, ctx.prMap, old, skippedTitles, mode, ctx.lang, ctx.tone), ReelsResponseSchema)).reels;
   }
 
   async nextRound(ctx: EngineContext, round: number, history: DecisionNote[], existingTitles: string[]): Promise<RawReel[]> {
-    return (await this.call(ctx, nextRoundPrompt(ctx.pr, ctx.prMap, ctx.files, round, history, existingTitles, ctx.lang), ReelsResponseSchema)).reels;
+    return (await this.call(ctx, nextRoundPrompt(ctx.pr, ctx.prMap, ctx.files, round, history, existingTitles, ctx.lang, ctx.tone), ReelsResponseSchema)).reels;
   }
 
   async draftComments(ctx: EngineContext, seeds: CommentSeed[], foldedNotes: string[]): Promise<DraftComments> {

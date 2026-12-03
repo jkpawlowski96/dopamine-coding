@@ -154,6 +154,7 @@ textarea { width: 100%; height: auto; font-size: 12px; }
 .badge.verdict.bad { color: var(--bad); border-color: var(--bad-border); background: var(--bad-subtle); }
 .badge.ai-badge { flex: none; display: inline-flex; align-items: center; gap: 5px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge.ai-badge > span { overflow: hidden; text-overflow: ellipsis; }
+.badge.tone-badge { flex: none; white-space: nowrap; }
 
 /* --- strona startowa --- */
 .home { max-width: 760px; margin: 0 auto; padding: 48px 20px; }
@@ -174,20 +175,23 @@ header {
   background: var(--header-bg); border-bottom: 1px solid var(--border);
 }
 header .title {
-  font-weight: 600; flex: 0 1 240px; min-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-weight: 600; flex: 0 1 190px; min-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 header .title a { color: var(--text); }
 header .title a:hover { color: var(--accent); }
 header nav { margin-left: auto; flex: none; display: flex; gap: 6px; align-items: center; }
-.progress { flex: 1 1 140px; min-width: 0; font-size: 11.5px; color: var(--muted); }
+.progress { flex: 1 1 120px; min-width: 68px; font-size: 11.5px; color: var(--muted); }
 .progress > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar { position: relative; height: 7px; background: var(--panel2); border-radius: 6px; overflow: hidden; margin-bottom: 3px; }
 .fill { position: absolute; inset: 0 auto 0 0; }
 .fill.gen { background: var(--accent-border); }
 .fill.rev { background: var(--ok); }
-@media (max-width: 1220px) {
-  header .ai-badge { max-width: 140px; }
+@media (max-width: 1420px) {
   header .intro-progress { display: none; }
+  header .ai-badge { max-width: 190px; }
+}
+@media (max-width: 1180px) {
+  header .ai-badge { max-width: 130px; }
 }
 @media (max-width: 1060px) {
   header .ai-badge { display: none; }
@@ -389,8 +393,11 @@ header nav { margin-left: auto; flex: none; display: flex; gap: 6px; align-items
 
 /* pasek akcji = stopka formularza review */
 .actions {
-  flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 16px;
+  flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 16px 10px 152px;
   background: var(--panel); border-top: 1px solid var(--border);
+}
+@media (max-width: 720px) {
+  .actions { padding: 10px 16px 56px; flex-wrap: wrap; }
 }
 .actions .hint { margin-left: auto; font-size: 12px; }
 .legend { display: flex; gap: 14px; margin-left: 8px; font-size: 12px; }
@@ -398,7 +405,7 @@ header nav { margin-left: auto; flex: none; display: flex; gap: 6px; align-items
 .legend i { display: inline-block; width: 20px; }
 
 /* --- podsumowanie --- */
-.summary { flex: 1; width: 100%; max-width: 1012px; margin: 0 auto; padding: 24px 20px; overflow-y: auto; }
+.summary { flex: 1; width: 100%; max-width: 1012px; margin: 0 auto; padding: 24px 20px 72px; overflow-y: auto; }
 .summary h2 { font-size: 20px; font-weight: 600; margin-top: 0; }
 .summary h3 { font-size: 16px; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--border-muted); }
 .summary-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }

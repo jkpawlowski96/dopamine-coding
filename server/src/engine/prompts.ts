@@ -1,4 +1,4 @@
-import type { FileDiff, PrInfo, PrMap, Reel, UiLang } from '@dr/shared';
+import type { FileDiff, PrInfo, PrMap, Reel, ReviewTone, UiLang } from '@dr/shared';
 import { renderHunk, renderPiece, type Piece } from '../render.js';
 import type { CommentSeed, DecisionNote } from './types.js';
 
@@ -19,9 +19,15 @@ export function resolveLangName(lang?: UiLang): string {
   return env;
 }
 
-function langInstruction(lang?: UiLang): string {
+function langInstruction(lang?: UiLang, tone?: ReviewTone): string {
   const name = resolveLangName(lang);
-  return `Language: write ALL generated text (titles, headlines, descriptions, notes, suggestions, link labels) in ${name}. Translate and explain the PR title, description, and code changes into natural ${name}, keeping code identifiers, symbols, and file paths untouched.`;
+  const langLine = `Language: write ALL generated text (titles, headlines, descriptions, notes, suggestions, link labels) in ${name}. Translate and explain the PR title, description, and code changes into natural ${name}, keeping code identifiers, symbols, and file paths untouched.`;
+  if (tone === 'sarcastic') {
+    return `${langLine}
+TONE: SARCASTIC MODE. Write like a brutally witty, battle-scarred principal engineer doing sharp stand-up comedy about this diff. Be cheeky, dryly cynical, packed with vivid metaphors, punchy one-liners, and clever roasts dancing right on the spicy edge of office decency — always roasting the CODE, architecture, and bugs (never personal attacks or slurs). Every title, intro line, context note, and suggestion must give the reader a tiny dopamine smirk just from reading it, while remaining 100% technically accurate, insightful, and dead-on about real bugs.`;
+  }
+  return `${langLine}
+TONE: CORPORATE MODE. Crisp, polite, direct senior-engineer tone — factual, calm, and ready to share anywhere.`;
 }
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '\n…[obcięte]' : s);
@@ -46,7 +52,7 @@ LINKS (0-5) connect blocks with arrows; anchor them to concrete lines via "line"
   - tests: amber dash-dot arrow (code -> the test covering it)
 label: max 3 words, optional. Use links only when they add meaning.`;
 
-export function mapPrPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang): string {
+export function mapPrPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang, tone?: ReviewTone): string {
   const list = files
     .map((f) => {
       const n = f.hunks.reduce((a, h) => a + h.lines.filter((l) => l.kind !== 'ctx').length, 0);
@@ -59,7 +65,7 @@ export function mapPrPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang): strin
   );
   return `Przygotowujesz review Pull Requesta. Zbuduj mapę PR: czemu służy, jakie ma moduły, jakie decyzje projektowe podjęto i jakie są zależności między plikami.
 Masz dostęp do checkoutu repo (Read/Grep/Glob) — użyj go, by zrozumieć kod, którego PR nie zmienia, ale na który wpływa.
-${langInstruction(lang)}
+${langInstruction(lang, tone)}
 
 PR: ${pr.title}
 Opis:
@@ -74,9 +80,9 @@ Diff (może być obcięty):
 ${sample}`;
 }
 
-export function batchPrompt(pr: PrInfo, prMap: PrMap | undefined, batch: Piece[], lang?: UiLang): string {
+export function batchPrompt(pr: PrInfo, prMap: PrMap | undefined, batch: Piece[], lang?: UiLang, tone?: ReviewTone): string {
   return `Tworzysz "rolki" — krótkie karty do review PR, przeglądane jak feed z TikToka. Reviewer zobaczy każdą kartę osobno, więc musi dostać kontekst.
-${langInstruction(lang)}
+${langInstruction(lang, tone)}
 
 RULES:
 1. EVERY changed line (+ or -) in the diff below must be inside the refs of at least one reel. Reels MAY overlap.
@@ -106,6 +112,7 @@ export function nextRoundPrompt(
   history: DecisionNote[],
   existingTitles: string[],
   lang?: UiLang,
+  tone?: ReviewTone,
 ): string {
   const hist = history
     .map(
@@ -119,7 +126,7 @@ export function nextRoundPrompt(
     120_000,
   );
   return `Reviewer przeszedł rundę ${round - 1} rolek tego PR. Przygotuj rundę ${round}: NOWE rolki, które dają inną perspektywę niż poprzednie.
-${langInstruction(lang)}
+${langInstruction(lang, tone)}
 
 Rodzaje rolek (pole kind):
 - "cross": łączy 2+ odległe fragmenty (np. definicja + użycie, producent + konsument, migracja + model) i pyta, czy są spójne. W refs podaj wszystkie fragmenty.
@@ -159,6 +166,7 @@ export function regeneratePrompt(
   skippedTitles: string[],
   mode: 'skip' | 'unsure' = 'skip',
   lang?: UiLang,
+  tone?: ReviewTone,
 ): string {
   const code = old.segments
     .map(
@@ -172,7 +180,7 @@ export function regeneratePrompt(
       ? `The reviewer answered "I DON'T KNOW" on this reel: they did not understand the code well enough to judge it. Re-explain the SAME code in 1-3 new reels that come back a bit later in the queue. Go simpler and more concrete: smaller steps, plain words, show what the code did BEFORE and what it does NOW, add the UNCHANGED surrounding code (callers, callees, the data it receives) as kind "context" so the reviewer can judge it.`
       : `The reviewer SKIPPED this reel (it was not useful as presented). Prepare a FRESH TAKE on the same code: 1-3 new reels in the same spot of the queue.`;
   return `${task}
-${langInstruction(lang)}
+${langInstruction(lang, tone)}
 
 The new reels must:
 1. Cover the same changed lines as the skipped reel (every + / - line below must be in the refs of some new reel). Reels may overlap.
@@ -203,9 +211,9 @@ function fileStats(files: FileDiff[]): string {
 }
 
 /** Slajdy intro: czytanka z opisu PR w porcjach, bez kodu i bez oceniania — ma być szybko. */
-export function introPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang): string {
+export function introPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang, tone?: ReviewTone): string {
   return `Give a code reviewer a quick, pleasant read about this PR BEFORE they see any code — like a story told in short slides they swipe through. Use ONLY the PR title, description and file list below.
-${langInstruction(lang)}
+${langInstruction(lang, tone)}
 
 Write between 3 and 9 slides; pick the number from how much the description has to say (tiny PR → 3, big multi-area PR → up to 9).
 Each slide is ONE portion of context, in reading order: what the PR is about and why; then the main pieces of the change; notable decisions or trade-offs the description mentions; how it is tested or rolled out; what is out of scope.
@@ -229,10 +237,10 @@ ${clip(fileStats(files), 6000)}`;
 }
 
 /** ⚡ Faster: 3 proste, konkretne rolki z najważniejszych zmian. */
-export function quickPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang): string {
+export function quickPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang, tone?: ReviewTone): string {
   const diff = clip(files.filter((f) => !f.binary).map((f) => renderPiece({ file: f, hunks: f.hunks })).join('\n\n'), 30_000);
   return `FAST MODE — the reviewer is waiting. Pick the 3 most important changes in this diff and make EXACTLY 3 simple, concrete reels (not abstract): what this code does and the one thing to check.
-${langInstruction(lang)}
+${langInstruction(lang, tone)}
 - kind "hunk"; refs: 1-2 tight ranges per reel (max 14 lines in total); do NOT copy code.
 - intro what / why / watch: one short sentence each. suggestions: 1-2 concrete suspicions (title max 10 words, detail one sentence).
 - No layout.
@@ -245,9 +253,9 @@ ${diff}`;
 }
 
 /** Uproszczona paczka w trybie ⚡ Faster: bez narzędzi, bez układu, krótkie rolki. */
-export function fastBatchPrompt(pr: PrInfo, batch: Piece[], lang?: UiLang): string {
+export function fastBatchPrompt(pr: PrInfo, batch: Piece[], lang?: UiLang, tone?: ReviewTone): string {
   return `FAST MODE — make simple, concrete review reels for this diff, quickly.
-${langInstruction(lang)}
+${langInstruction(lang, tone)}
 - EVERY changed line (+ or -) below must be inside the refs of at least one reel; reels may overlap.
 - One reel = one small thread, max ~12 changed lines; refs tight (1-2 refs, max 14 lines in total). Do NOT copy code.
 - kind "hunk"; intro what / why / watch: one short sentence each; suggestions: 1-2 concrete suspicions (title max 10 words, detail one sentence).

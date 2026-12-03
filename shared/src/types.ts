@@ -191,6 +191,7 @@ export type SessionStatus = 'preparing' | 'ready' | 'error';
 
 export type AiProvider = 'claude' | 'agy';
 export type UiLang = 'en' | 'pl' | 'es';
+export type ReviewTone = 'corporate' | 'sarcastic';
 
 export interface AiModelOption {
   id: string;
@@ -220,6 +221,7 @@ export interface SessionOptions {
   provider?: AiProvider;
   model?: string;
   lang?: UiLang;
+  tone?: ReviewTone;
 }
 
 export interface Session {

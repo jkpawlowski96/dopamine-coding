@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ConfirmHost } from './confirm';
+import { DopamineButton } from './DopamineButton';
 import { Home } from './Home';
 import { LangProvider } from './i18n';
 import { SessionView } from './SessionView';
@@ -20,6 +21,7 @@ export function App() {
   return (
     <LangProvider>
       {id ? <SessionView id={id} onHome={() => setId(null)} /> : <Home onOpen={setId} />}
+      <DopamineButton />
       <ConfirmHost />
     </LangProvider>
   );

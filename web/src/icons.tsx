@@ -40,6 +40,86 @@ export function ProviderIcon({ provider, size = 15, className }: { provider: AiP
   return provider === 'agy' ? <AntigravityIcon size={size} className={className} /> : <ClaudeIcon size={size} className={className} />;
 }
 
+/** Ilustracja Corporate Mode: elegancki garnitur z krawatem, kubek kawy i zielony check HR-approved. */
+export function CorporateArt({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 110" width="160" height="110" fill="none" aria-hidden className={className}>
+      <defs>
+        <linearGradient id="corp-bg" x1="0" y1="0" x2="160" y2="110" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1f6feb" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#3fb950" stopOpacity="0.14" />
+        </linearGradient>
+        <linearGradient id="corp-tie" x1="80" y1="36" x2="80" y2="96" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#58a6ff" />
+          <stop offset="100%" stopColor="#1f6feb" />
+        </linearGradient>
+      </defs>
+      <rect x="6" y="6" width="148" height="98" rx="18" fill="url(#corp-bg)" />
+      {/* marynarka i koszula */}
+      <path d="M44 104c2-22 14-34 36-34s34 12 36 34H44Z" fill="#21262d" stroke="#4493f8" strokeOpacity="0.45" strokeWidth="1.5" />
+      <path d="M64 70l16 26 16-26H64Z" fill="#e6edf3" />
+      {/* krawat */}
+      <path d="M76 70h8l-1.5 6 4 16-6.5 8-6.5-8 4-16L76 70Z" fill="url(#corp-tie)" />
+      {/* głowa z okularami */}
+      <circle cx="80" cy="44" r="19" fill="#30363d" stroke="#58a6ff" strokeOpacity="0.5" strokeWidth="1.5" />
+      <rect x="65" y="38" width="12" height="8" rx="3" fill="#0d1117" stroke="#58a6ff" strokeWidth="1.8" />
+      <rect x="83" y="38" width="12" height="8" rx="3" fill="#0d1117" stroke="#58a6ff" strokeWidth="1.8" />
+      <path d="M77 42h6" stroke="#58a6ff" strokeWidth="1.8" />
+      <path d="M74 52c3 2.5 9 2.5 12 0" stroke="#e6edf3" strokeWidth="2" strokeLinecap="round" />
+      {/* kubek kawy po lewej */}
+      <rect x="20" y="68" width="18" height="20" rx="4" fill="#30363d" stroke="#8b949e" strokeWidth="1.5" />
+      <path d="M38 73h3a4 4 0 0 1 0 8h-3" stroke="#8b949e" strokeWidth="1.5" />
+      <path d="M26 63c0-3 3-3 3-6M32 63c0-3 3-3 3-6" stroke="#8b949e" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
+      {/* tarcza / check HR-approved po prawej */}
+      <circle cx="130" cy="34" r="14" fill="#238636" />
+      <path d="M123.5 34.5l4.2 4.2 8.8-9" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Ilustracja Sarcastic Mode: uśmiechnięta złośliwa maskotka w okularach z różkami, płomieniem i błyskawicą. */
+export function SarcasticArt({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 110" width="160" height="110" fill="none" aria-hidden className={className}>
+      <defs>
+        <linearGradient id="sarc-bg" x1="0" y1="0" x2="160" y2="110" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fe2c55" stopOpacity="0.28" />
+          <stop offset="50%" stopColor="#d62976" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#fa7e1e" stopOpacity="0.24" />
+        </linearGradient>
+        <linearGradient id="sarc-face" x1="50" y1="22" x2="110" y2="92" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fa7e1e" />
+          <stop offset="55%" stopColor="#fe2c55" />
+          <stop offset="100%" stopColor="#962fbf" />
+        </linearGradient>
+        <linearGradient id="sarc-bolt" x1="126" y1="16" x2="144" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#feda75" />
+          <stop offset="100%" stopColor="#fa7e1e" />
+        </linearGradient>
+      </defs>
+      <rect x="6" y="6" width="148" height="98" rx="18" fill="url(#sarc-bg)" />
+      {/* różki */}
+      <path d="M56 36c-8-10-10-19-4-23 5 3 11 8 15 16" fill="#fe2c55" />
+      <path d="M104 36c8-10 10-19 4-23-5 3-11 8-15 16" fill="#fa7e1e" />
+      {/* buźka z gradientem */}
+      <circle cx="80" cy="59" r="32" fill="url(#sarc-face)" />
+      {/* ciemne okulary przeciwsłoneczne z błyskiem */}
+      <path d="M52 49h24c2 0 3 1.5 2.5 3.5l-2 8.5c-.8 3.2-3.5 5-7 5h-9c-4 0-7-2.8-7.5-7l-1-6.5c-.3-2 1-3.5 3-3.5Z" fill="#0d1117" />
+      <path d="M84 49h24c2 0 3.3 1.5 3 3.5l-1 6.5c-.5 4.2-3.5 7-7.5 7h-9c-3.5 0-6.2-1.8-7-5l-2-8.5c-.5-2 .5-3.5 2.5-3.5Z" fill="#0d1117" />
+      <path d="M76 53h8" stroke="#0d1117" strokeWidth="3.5" />
+      <path d="M57 53l6 9M89 53l6 9" stroke="#25f4ee" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+      {/* cwaniacki uśmieszek */}
+      <path d="M66 74c7 6 20 5 28-4" stroke="#0d1117" strokeWidth="3.6" strokeLinecap="round" />
+      <path d="M90 70l6-3" stroke="#0d1117" strokeWidth="2.8" strokeLinecap="round" />
+      {/* błyskawica po prawej */}
+      <path d="M134 16l-11 18h8l-4 17 14-21h-8l1-14Z" fill="url(#sarc-bolt)" />
+      {/* ognik / iskra po lewej */}
+      <path d="M26 76c-6-5-7-13-2-19 1 4 4 5 5 2 1-4 3-7 6-9 0 6 5 9 5 16 0 7-5 12-10 12-2 0-3-.7-4-2Z" fill="#fa7e1e" />
+      <path d="M29 76c-2-2-2-6 1-9 1 3 4 4 4 7 0 2-1.5 4-3 4-1 0-1.6-.8-2-2Z" fill="#feda75" />
+    </svg>
+  );
+}
+
 export function PrIcon({ size = 16, className }: P) {
   return (
     <svg viewBox="0 0 16 16" width={size} height={size} fill="currentColor" aria-hidden className={className}>

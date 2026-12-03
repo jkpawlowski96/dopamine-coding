@@ -4,6 +4,7 @@ import type {
   ProvidersResponse,
   PublishPreview,
   Reel,
+  ReviewTone,
   Session,
   SessionSummary,
   UiLang,
@@ -91,9 +92,10 @@ function recompute(s: Session): Session {
 
 function buildSession(
   id: string,
-  opts: { skipTests: boolean; intro: boolean; provider?: AiProvider; model?: string; lang: UiLang },
+  opts: { skipTests: boolean; intro: boolean; provider?: AiProvider; model?: string; lang: UiLang; tone?: ReviewTone },
 ): Session {
-  const pack = getDemoPack(opts.lang);
+  const tone: ReviewTone = opts.tone ?? 'corporate';
+  const pack = getDemoPack(opts.lang, tone);
   const reels: Reel[] = [...(opts.intro ? clone(pack.intro) : []), ...clone(pack.round1)];
   const session: Session = {
     id,
@@ -104,6 +106,7 @@ function buildSession(
       provider: opts.provider ?? 'claude',
       model: opts.model || undefined,
       lang: opts.lang,
+      tone,
     },
     status: 'ready',
     prMap: clone(pack.prMap),
@@ -142,7 +145,7 @@ function must(id: string): Session {
 export function setDemoSessionLang(id: string, lang: UiLang): void {
   const s = store.get(id);
   if (!s || s.options.lang === lang) return;
-  const pack = getDemoPack(lang);
+  const pack = getDemoPack(lang, s.options.tone ?? 'corporate');
   const byId = new Map<string, Reel>();
   for (const r of [...pack.intro, ...pack.round1, ...pack.round2, ...Object.values(pack.skipTake), ...Object.values(pack.unsureTake)]) {
     byId.set(r.id, r);
@@ -299,9 +302,10 @@ export const demoApi = {
     model: string | undefined,
     intro: boolean,
     lang: UiLang = 'en',
+    tone: ReviewTone = 'corporate',
   ): Promise<Session> => {
     const id = 'demo-pr-1';
-    const session = buildSession(id, { skipTests, intro, provider, model, lang });
+    const session = buildSession(id, { skipTests, intro, provider, model, lang, tone });
     store.set(id, session);
     emit(id);
     return clone(session);
@@ -332,7 +336,7 @@ export const demoApi = {
     emit(id);
     return clone(s);
   },
-  reset: async (id: string, overrides?: { provider?: AiProvider; model?: string; skipTests?: boolean; lang?: UiLang }): Promise<Session> => {
+  reset: async (id: string, overrides?: { provider?: AiProvider; model?: string; skipTests?: boolean; lang?: UiLang; tone?: ReviewTone }): Promise<Session> => {
     const old = must(id);
     const fresh = buildSession(id, {
       skipTests: overrides?.skipTests ?? old.options.skipTests,
@@ -340,6 +344,7 @@ export const demoApi = {
       provider: overrides?.provider ?? old.options.provider,
       model: overrides?.model ?? old.options.model,
       lang: overrides?.lang ?? old.options.lang ?? 'en',
+      tone: overrides?.tone ?? old.options.tone ?? 'corporate',
     });
     fresh.generation = old.generation + 1;
     store.set(id, fresh);
@@ -425,7 +430,7 @@ export const demoApi = {
     setTimeout(() => {
       const cur = store.get(id);
       if (!cur) return;
-      const pack = getDemoPack(cur.options.lang ?? 'en');
+      const pack = getDemoPack(cur.options.lang ?? 'en', cur.options.tone ?? 'corporate');
       cur.reels.push(...clone(pack.round2));
       cur.currentRound = nextR;
       cur.generatingRound = null;

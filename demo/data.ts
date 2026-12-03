@@ -1,4 +1,4 @@
-import type { PrInfo, PrMap, Reel, Segment, UiLang } from '@dr/shared';
+import type { PrInfo, PrMap, Reel, ReviewTone, Segment, StorySlide, UiLang } from '@dr/shared';
 
 export const DEMO_PR_URL = 'https://github.com/jkpawlowski96/DopamineCodeReview/pull/1';
 
@@ -1476,6 +1476,408 @@ const PACKS: Record<UiLang, DemoPack> = {
   },
 };
 
-export function getDemoPack(lang: UiLang = 'en'): DemoPack {
-  return PACKS[lang] ?? PACKS.en;
+interface SarcasticReelOverride {
+  title?: string;
+  intro?: Partial<Reel['intro']>;
+  story?: Partial<StorySlide>;
+  notes?: Record<string, { title?: string; body?: string }>;
+  suggestions?: Record<string, { title?: string; detail?: string }>;
+}
+
+const SARCASTIC_OVERRIDES: Record<UiLang, Record<string, SarcasticReelOverride>> = {
+  en: {
+    'demo-i0': {
+      title: '🌶️ PR at a glance (buckle up)',
+      story: {
+        emoji: '🔥',
+        headline: 'Retry everything, cache for 60s, zero tests — pure adrenaline',
+        body: 'Because why handle errors thoughtfully when you can slap a 3x retry loop on every shell command and hope the internet apologizes?',
+      },
+    },
+    'demo-i1': {
+      story: {
+        emoji: '🎰',
+        headline: 'First the memory lottery, then the retry slot machine',
+        body: 'Every lookup hits a forever-growing Map before playing 3 rounds of Russian roulette with gh and git.',
+      },
+    },
+    'demo-i2': {
+      story: {
+        emoji: '🍿',
+        headline: 'From instant crash to politely delayed chaos',
+        body: 'Progress! Instead of failing once, now we can fail three times with dramatic pauses.',
+        before: 'One GitHub 503 killed your review session on the spot like a Victorian cold.',
+        after: 'Now it bravely retries 3 times, even on local git commands that really did not ask for an encore.',
+      },
+    },
+    'demo-i3': {
+      story: {
+        emoji: '🎲',
+        headline: 'Three magic numbers pulled straight from the vibes dimension',
+        body: 'Hardcoded like ancient commandments carved in TypeScript.',
+      },
+    },
+    'demo-r1-1': {
+      title: 'Error matching by pure horoscope',
+      intro: {
+        what: 'Checks if an error is "transient" by scanning the message for five lucky strings like a fortune teller.',
+        why: 'Meant to skip permanent errors — assuming nobody on Earth ever opens PR #503.',
+        watch: 'Matching bare "502"/"503" is like pulling the fire alarm every time someone mentions apartment 503.',
+      },
+      notes: {
+        note0: {
+          title: 'PR #503 is cursed forever',
+          body: 'Any stderr mentioning `pull/503` now earns 3 glorious retries on a dead 404. Thoughts and prayers.',
+        },
+      },
+      suggestions: {
+        's-r1-1a': {
+          title: 'Bare "502"/"503" will ambush PR #503',
+          detail: 'includes("503") treats a PR number like an HTTP outage — match actual status phrases before PR #503 becomes haunted.',
+        },
+        's-r1-1b': {
+          title: 'execFile hides the juicy errors in err.stderr',
+          detail: 'Only reading err.message is like reading the movie poster and skipping the plot; check err.stderr too.',
+        },
+      },
+    },
+    'demo-r1-2': {
+      title: 'Synchronized DDoS & fearless git encores',
+      intro: {
+        what: 'Wraps every single gh and git call inside sh() with a jitter-free exponential backoff loop.',
+        why: 'Network blips happen, so we decided to retry literally everything — even commands that mutate the filesystem.',
+        watch: 'No jitter means parallel callers retry in military formation, and git worktree add hates being asked twice.',
+      },
+      suggestions: {
+        's-r1-2a': {
+          title: 'Zero jitter = synchronized team DDoS',
+          detail: 'Without random jitter, 4 failing workers slam GitHub at the exact same millisecond like an angry flash mob.',
+        },
+        's-r1-2b': {
+          title: 'sh() retries git worktree add like it is harmless',
+          detail: 'If worktree creation dies halfway, retrying it is like trying to park a second car on top of the first one.',
+        },
+        's-r1-2c': {
+          title: 'attempts = 0 throws literal undefined',
+          detail: 'Passing attempts: 0 throws undefined — the JavaScript equivalent of ghosting your own stack trace.',
+        },
+      },
+    },
+    'demo-r1-3': {
+      title: 'A 60-second time machine nobody ordered',
+      intro: {
+        what: 'Stashes PR metadata in an immortal module-level Map for 60 seconds with no escape hatch.',
+        why: 'Saves a gh pr view call, at the tiny cost of gaslighting anyone who just pushed a fix and hit Reset.',
+        watch: 'For 60 seconds after a push, Reset will smile and hand you the old commit SHA anyway.',
+      },
+      notes: {
+        note0: {
+          title: 'Reset button: decorative for 60s',
+          body: '`SessionManager.reset()` promises fresh commits, while `prCache` serves lukewarm leftovers from a minute ago.',
+        },
+      },
+      suggestions: {
+        's-r1-3a': {
+          title: 'Reset gets gaslit by a 60s stale SHA',
+          detail: 'Give fetchPrInfo a bypassCache flag so Reset actually resets instead of playing last minute’s greatest hits.',
+        },
+        's-r1-3b': {
+          title: '0 tests — living dangerously in production',
+          detail: 'Shipping retry timing and TTL caching with zero tests is basically tightrope walking without a net or shoes.',
+        },
+      },
+    },
+    'demo-r2-1': {
+      title: 'Reset walks straight into the cache trap',
+      intro: {
+        what: 'Unchanged SessionManager.reset() innocently calls fetchPrInfo(), blissfully unaware of the 60s memory wall.',
+        why: 'Nothing sparks joy like pushing a hotfix, smashing Reset, and staring at the exact same broken diff.',
+        watch: 'Wire a { fresh: true } bypass before reviewers start questioning their own sanity.',
+      },
+    },
+    'demo-r2-2': {
+      title: 'Should sh() really retry filesystem surgery?',
+      intro: {
+        what: 'ensureWorktree() runs clone and worktree creation through the exact same sh() we just taught to retry blindly.',
+        why: 'Retrying a GET is smart; retrying "create this directory" is just asking for a fight with the OS.',
+        watch: 'Make retries opt-in for read-only network calls so local git commands stay single-shot.',
+      },
+    },
+  },
+
+  pl: {
+    'demo-i0': {
+      title: '🌶️ PR w skrócie (zapnij pasy)',
+      story: {
+        emoji: '🔥',
+        headline: 'Retry na wszystko, cache 60s, zero testów — czysta jazda bez trzymanki',
+        body: 'Bo po co subtelna obsługa błędów, skoro można owinąć każdą komendę w 3 próby i liczyć, że internet się ogarnie?',
+      },
+    },
+    'demo-i1': {
+      story: {
+        emoji: '🎰',
+        headline: 'Najpierw loteria z Mapą, potem jednoręki bandyta retry',
+        body: 'Każdy lookup zagląda do wiecznie żywej Mapy, a potem gra 3 rundy rosyjskiej ruletki z gh i git.',
+      },
+    },
+    'demo-i2': {
+      story: {
+        emoji: '🍿',
+        headline: 'Od natychmiastowego dzwonu do elegancko opóźnionego chaosu',
+        body: 'Postęp! Zamiast wybuchnąć raz, teraz możemy wybuchnąć trzy razy z dramatyczną pauzą.',
+        before: 'Jedno 503 z GitHuba kładło całą sesję review szybciej niż katar w XIX wieku.',
+        after: 'Teraz dzielnie ponawia 3 razy — nawet lokalne komendy git, które wcale nie prosiły o bis.',
+      },
+    },
+    'demo-i3': {
+      story: {
+        emoji: '🎲',
+        headline: 'Trzy magiczne liczby wyjęte prosto z intuicji',
+        body: 'Zahardcodowane na twardo jak tablice Mojżeszowe w TypeScripcie.',
+      },
+    },
+    'demo-r1-1': {
+      title: 'Wykrywanie błędów metodą horoskopu',
+      intro: {
+        what: 'Sprawdza, czy błąd jest „chwilowy”, wróżąc z pięciu gołych podciągów w komunikacie jak z fusów.',
+        why: 'Miało omijać błędy stałe — przy śmiałym założeniu, że nikt nigdy nie otworzy PR-a numer #503.',
+        watch: 'Szukanie gołego "502"/"503" to jak włączanie alarmu pożarowego za każdym razem, gdy ktoś powie „pokój 503”.',
+      },
+      notes: {
+        note0: {
+          title: 'PR #503 jest przeklęty na wieki',
+          body: 'Każdy stderr z `pull/503` dostanie 3 honorowe powtórki nawet na martwym 404. Szacunek za upór.',
+        },
+      },
+      suggestions: {
+        's-r1-1a': {
+          title: 'Gołe "502"/"503" zrobią zasadzkę na PR #503',
+          detail: 'includes("503") traktuje numer PR jak awarię serwera — dopasuj wzorzec kodu HTTP, zanim PR #503 stanie się nawiedzony.',
+        },
+        's-r1-1b': {
+          title: 'execFile chowa mięso błędów w err.stderr',
+          detail: 'Czytanie samego err.message to jak ocenianie filmu po plakacie — zajrzyj też do err.stderr.',
+        },
+      },
+    },
+    'demo-r1-2': {
+      title: 'Zsynchronizowany DDoS i bezstraszne bisy gita',
+      intro: {
+        what: 'Owija każde wywołanie gh i git w sh() pętlą backoff bez krzty jittera.',
+        why: 'Sieć bywa kapryśna, więc ponawiamy absolutnie wszystko — nawet operacje modyfikujące dysk.',
+        watch: 'Brak jittera ustawia równoległe wątki w szyku bojowym na GitHuba, a git worktree add nie znosi powtórek.',
+      },
+      suggestions: {
+        's-r1-2a': {
+          title: 'Zero jittera = zespołowy flash mob DDoS',
+          detail: 'Bez losowego rozrzutu 4 workery uderzą w GitHuba w tej samej milisekundzie jak synchroniczne pływanie.',
+        },
+        's-r1-2b': {
+          title: 'sh() ponawia git worktree add jakby to był niewinny GET',
+          detail: 'Jeśli worktree padnie w połowie, retry to jak próba zaparkowania drugiego auta na dachu pierwszego.',
+        },
+        's-r1-2c': {
+          title: 'attempts = 0 rzuci gołe undefined',
+          detail: 'Przekazanie attempts: 0 rzuci undefined — JavaScriptowy odpowiednik zostawienia stack trace’a na przeczytane.',
+        },
+      },
+    },
+    'demo-r1-3': {
+      title: '60-sekundowy wehikuł czasu, o który nikt nie prosił',
+      intro: {
+        what: 'Chowa metadane PR w nieśmiertelnej Mapie na 60 sekund bez żadnego przycisku ewakuacyjnego.',
+        why: 'Oszczędza jedno wywołanie gh pr view, kosztem gaslightingu każdego, kto właśnie wypchnął poprawkę i kliknął Reset.',
+        watch: 'Przez minutę po pushu przycisk Reset uśmiechnie się szeroko i odda Ci stary commit SHA.',
+      },
+      notes: {
+        note0: {
+          title: 'Przycisk Reset: ozdobny przez 60s',
+          body: '`SessionManager.reset()` obiecuje świeże commity, a `prCache` serwuje odgrzewanego kotleta sprzed minuty.',
+        },
+      },
+      suggestions: {
+        's-r1-3a': {
+          title: 'Reset dostaje przez 60s przeterminowane SHA',
+          detail: 'Dodaj flagę bypassCache do fetchPrInfo, żeby Reset faktycznie resetował zamiast puszczać powtórki z rozrywki.',
+        },
+        's-r1-3b': {
+          title: '0 testów — życie na krawędzi w pełnej krasie',
+          detail: 'Wrzucanie pętli retry i TTL cache bez jednego testu to chodzenie po linie bez siatki i z zawiązanymi oczami.',
+        },
+      },
+    },
+    'demo-r2-1': {
+      title: 'Reset wchodzi prosto na minę cache 60s',
+      intro: {
+        what: 'Niezmienione SessionManager.reset() niewinnie woła fetchPrInfo(), nie wiedząc o nowej ścianie pamięci.',
+        why: 'Nic tak nie budzi z rana jak wypchnięcie poprawki, kliknięcie Reset i zobaczenie dokładnie tego samego starego diffu.',
+        watch: 'Przekaż { fresh: true }, zanim reviewerzy zaczną sprawdzać, czy na pewno zrobili git push.',
+      },
+    },
+    'demo-r2-2': {
+      title: 'Czy sh() na pewno powinno powtarzać chirurgię na dysku?',
+      intro: {
+        what: 'ensureWorktree() robi clone i worktree add przez dokładnie to samo sh(), które teraz ślepo ponawia wszystko.',
+        why: 'Ponowić zapytanie HTTP to rozsądek; ponowić „utwórz katalog” to proszenie się o kłótnię z systemem plików.',
+        watch: 'Włączaj retry jawnie tylko dla komend sieciowych read-only.',
+      },
+    },
+  },
+
+  es: {
+    'demo-i0': {
+      title: '🌶️ PR de un vistazo (abróchate el cinturón)',
+      story: {
+        emoji: '🔥',
+        headline: 'Reintentar todo, caché de 60s, cero tests — pura adrenalina',
+        body: '¿Para qué manejar errores con bisturí cuando puedes envolver cada comando en 3 reintentos y rezarle al Wi-Fi?',
+      },
+    },
+    'demo-i1': {
+      story: {
+        emoji: '🎰',
+        headline: 'Primero la lotería del Map, luego la tragaperras del retry',
+        body: 'Cada consulta prueba suerte en un Map inmortal antes de jugar 3 rondas de ruleta rusa con gh y git.',
+      },
+    },
+    'demo-i2': {
+      story: {
+        emoji: '🍿',
+        headline: 'De fallo instantáneo a caos elegantemente pospuesto',
+        body: '¡Progreso! En vez de fallar una vez, ahora fallamos tres veces con pausas dramáticas.',
+        before: 'Un solo 503 de GitHub tumbaba la sesión más rápido que un resfriado del siglo XIX.',
+        after: 'Ahora reintenta con valentía 3 veces, incluso comandos locales de git que nadie pidió repetir.',
+      },
+    },
+    'demo-i3': {
+      story: {
+        emoji: '🎲',
+        headline: 'Tres números mágicos traídos directo del plano astral',
+        body: 'Grabados en piedra dentro de TypeScript como si fueran leyes físicas.',
+      },
+    },
+    'demo-r1-1': {
+      title: 'Clasificación de errores por horóscopo',
+      intro: {
+        what: 'Decide si un fallo es temporal buscando cinco palabras sueltas como si leyera posos de café.',
+        why: 'Quería evitar errores permanentes — asumiendo con fe ciega que nadie abrirá jamás el PR #503.',
+        watch: 'Buscar "502"/"503" sueltos es como activar la alarma de incendios cada vez que alguien dice "piso 503".',
+      },
+      notes: {
+        note0: {
+          title: 'El PR #503 está maldito para siempre',
+          body: 'Cualquier stderr con `pull/503` ganará 3 gloriosos reintentos incluso en un 404 muerto.',
+        },
+      },
+      suggestions: {
+        's-r1-1a': {
+          title: '"502"/"503" sueltos emboscarán al PR #503',
+          detail: 'includes("503") confunde un número de PR con una caída HTTP; usa un patrón de código HTTP real.',
+        },
+        's-r1-1b': {
+          title: 'execFile esconde el chisme en err.stderr',
+          detail: 'Leer solo err.message es como leer la portada y saltarse el libro; revisa también err.stderr.',
+        },
+      },
+    },
+    'demo-r1-2': {
+      title: 'DDoS sincronizado y bises sin miedo en git',
+      intro: {
+        what: 'Envuelve cada llamada a gh y git dentro de sh() con backoff exponencial sin una pizca de jitter.',
+        why: 'La red falla, así que reintentamos absolutamente todo — hasta mutaciones del disco duro.',
+        watch: 'Sin jitter, los workers atacan GitHub al unísono, y git worktree add odia que le pidan otra ronda.',
+      },
+      suggestions: {
+        's-r1-2a': {
+          title: 'Cero jitter = flash mob DDoS contra GitHub',
+          detail: 'Sin aleatoriedad, 4 workers golpearán la API en el mismo milisegundo como natación sincronizada.',
+        },
+        's-r1-2b': {
+          title: 'sh() reintenta git worktree add como si fuera inofensivo',
+          detail: 'Reintentar un worktree a medias es como intentar aparcar un segundo coche encima del primero.',
+        },
+        's-r1-2c': {
+          title: 'attempts = 0 lanza un undefined salvaje',
+          detail: 'Pasar attempts: 0 lanza undefined — el equivalente en JavaScript a dejar en visto tu propio stack trace.',
+        },
+      },
+    },
+    'demo-r1-3': {
+      title: 'Una máquina del tiempo de 60s que nadie pidió',
+      intro: {
+        what: 'Guarda los metadatos del PR en un Map inmortal durante 60 segundos sin salida de emergencia.',
+        why: 'Ahorra un gh pr view, a cambio de hacerle gaslighting a cualquiera que suba un fix y pulse Reiniciar.',
+        watch: 'Durante un minuto tras un push, Reiniciar te sonreirá y te devolverá el SHA viejo igualmente.',
+      },
+      notes: {
+        note0: {
+          title: 'Botón Reiniciar: decorativo por 60s',
+          body: '`SessionManager.reset()` promete commits frescos mientras `prCache` sirve sobras de hace un minuto.',
+        },
+      },
+      suggestions: {
+        's-r1-3a': {
+          title: 'Reiniciar recibe un SHA caducado durante 60s',
+          detail: 'Añade bypassCache a fetchPrInfo para que Reiniciar realmente reinicie en vez de poner repeticiones.',
+        },
+        's-r1-3b': {
+          title: '0 tests — viviendo al límite en producción',
+          detail: 'Desplegar reintentos y caché TTL sin un solo test es caminar por la cuerda floja sin red ni zapatos.',
+        },
+      },
+    },
+    'demo-r2-1': {
+      title: 'Reiniciar cae directo en la trampa de la caché',
+      intro: {
+        what: 'SessionManager.reset() intacto llama a fetchPrInfo() sin sospechar del muro de 60 segundos.',
+        why: 'Nada despierta tanto como subir un hotfix, darle a Reiniciar y ver exactamente el mismo diff viejo.',
+        watch: 'Pasa { fresh: true } antes de que el equipo empiece a dudar de la realidad.',
+      },
+    },
+    'demo-r2-2': {
+      title: '¿De verdad sh() debe reintentar cirugía de disco?',
+      intro: {
+        what: 'ensureWorktree() ejecuta clone y worktree add pasando por el mismo sh() que ahora reintenta a ciegas.',
+        why: 'Reintentar un GET es listo; reintentar «crea esta carpeta» es buscar pelea con el sistema de archivos.',
+        watch: 'Activa los reintentos solo para comandos de red de solo lectura.',
+      },
+    },
+  },
+};
+
+function applySarcastic(reels: Reel[], map: Record<string, SarcasticReelOverride>): Reel[] {
+  return reels.map((r) => {
+    const ov = map[r.id];
+    if (!ov) return r;
+    const copy = structuredClone(r);
+    if (ov.title) copy.title = ov.title;
+    if (ov.intro) copy.intro = { ...copy.intro, ...ov.intro };
+    if (ov.story && copy.story) copy.story = { ...copy.story, ...ov.story };
+    if (ov.notes && copy.layout) {
+      copy.layout.blocks = copy.layout.blocks.map((b) => {
+        const nb = ov.notes?.[b.id];
+        return nb ? { ...b, ...nb } : b;
+      });
+    }
+    if (ov.suggestions) {
+      copy.suggestions = copy.suggestions.map((s) => {
+        const sb = ov.suggestions?.[s.id];
+        return sb ? { ...s, ...sb } : s;
+      });
+    }
+    return copy;
+  });
+}
+
+export function getDemoPack(lang: UiLang = 'en', tone: ReviewTone = 'corporate'): DemoPack {
+  const base = PACKS[lang] ?? PACKS.en;
+  if (tone !== 'sarcastic') return base;
+  const ov = SARCASTIC_OVERRIDES[lang] ?? SARCASTIC_OVERRIDES.en;
+  return {
+    ...base,
+    intro: applySarcastic(base.intro, ov),
+    round1: applySarcastic(base.round1, ov),
+    round2: applySarcastic(base.round2, ov),
+  };
 }

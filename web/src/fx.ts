@@ -8,6 +8,12 @@ export const SKIP_EMOJI = ['↷', '🎲', '🔄', '✨'];
 export const UNSURE_EMOJI = ['🤷', '❓', '🤔', '📚'];
 export const CONFETTI = ['🎉', '🏆', '✨', '💜', '🔥', '⭐', '🚀', '🎊', '💚'];
 
+export const SARCASTIC_OK_EMOJI = ['💅', '🍷', '🙏', '👑', '✨', '💸'];
+export const SARCASTIC_BAD_EMOJI = ['🔥', '💀', '🤡', '🧨', '🌶️', '💣', '😈'];
+export const SARCASTIC_SKIP_EMOJI = ['🙄', '💨', '🎪', '🃏'];
+export const SARCASTIC_UNSURE_EMOJI = ['🫠', '🤯', '🖍️', '😵‍💫'];
+export const SARCASTIC_CONFETTI = ['🔥', '💀', '🌶️', '💅', '👑', '🧨', '😈', '🍷', '🎪'];
+
 /** Wybuch emoji z punktu (x, y) w pikselach okna. */
 export function burst(x: number, y: number, emojis: string[], count = 14, spread = 140): void {
   if (reduced()) return;
@@ -30,12 +36,12 @@ export function burst(x: number, y: number, emojis: string[], count = 14, spread
 }
 
 /** Deszcz konfetti z góry ekranu. */
-export function confetti(count = 46): void {
+export function confetti(count = 46, pool: string[] = CONFETTI): void {
   if (reduced()) return;
   for (let i = 0; i < count; i++) {
     const el = document.createElement('span');
     el.className = 'fx-confetti';
-    el.textContent = CONFETTI[i % CONFETTI.length];
+    el.textContent = pool[i % pool.length];
     el.style.left = `${Math.random() * 100}vw`;
     el.style.fontSize = `${14 + Math.random() * 22}px`;
     el.style.animationDuration = `${1.8 + Math.random() * 1.6}s`;

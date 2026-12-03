@@ -1,7 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CustomComment, Reel, Session } from '@dr/shared';
 import { api } from './api';
-import { BAD_EMOJI, OK_EMOJI, SKIP_EMOJI, UNSURE_EMOJI, burst, centerOf, confetti, toast } from './fx';
+import {
+  BAD_EMOJI,
+  CONFETTI,
+  OK_EMOJI,
+  SARCASTIC_BAD_EMOJI,
+  SARCASTIC_CONFETTI,
+  SARCASTIC_OK_EMOJI,
+  SARCASTIC_SKIP_EMOJI,
+  SARCASTIC_UNSURE_EMOJI,
+  SKIP_EMOJI,
+  UNSURE_EMOJI,
+  burst,
+  centerOf,
+  confetti,
+  toast,
+} from './fx';
 import { useLang } from './i18n';
 import { ReelCard, type Draft } from './ReelCard';
 
@@ -24,7 +39,7 @@ const LEAVE_MS = 340;
  * Dwa tory: 📖 intro (czytanka z opisu PR) i 💻 kod. Swipe jak w Tinderze: → OK / Got it, ← Bad / wstecz.
  */
 export function ReelFeed({ session, onSession, onSummary }: Props) {
-  const { t } = useLang();
+  const { isSarcastic, t } = useLang();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [track, setTrack] = useState<Track>(session.options.intro ? 'intro' : 'code');
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -117,7 +132,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     prevReviewed.current = now;
     if (before === null || now <= before) return;
     if (now >= 1 && before < 1) {
-      confetti();
+      confetti(50, isSarcastic ? SARCASTIC_CONFETTI : CONFETTI);
       toast(t.toastAllReviewed, 'ok');
       return;
     }
@@ -130,7 +145,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     if (celebratedRound.current === session.currentRound) return;
     const firstLook = celebratedRound.current === null && prevReviewed.current === session.coverage.reviewed && session.coverage.reviewed >= 1;
     celebratedRound.current = session.currentRound;
-    if (!firstLook) setTimeout(() => confetti(60), 250);
+    if (!firstLook) setTimeout(() => confetti(60, isSarcastic ? SARCASTIC_CONFETTI : CONFETTI), 250);
   }, [codeAllDone, session.currentRound, session.generatingRound, session.coverage.reviewed, track]);
 
   useEffect(() => {
@@ -157,7 +172,9 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   const decide = (r: Reel, verdict: 'ok' | 'bad', opts: { swiped?: boolean } = {}) => {
     const d = draftOf(r);
     const first = Object.keys(session.decisions).length === 0;
-    fxAt(`.rail-btn.${verdict}`, verdict === 'ok' ? OK_EMOJI : BAD_EMOJI);
+    const okSet = isSarcastic ? SARCASTIC_OK_EMOJI : OK_EMOJI;
+    const badSet = isSarcastic ? SARCASTIC_BAD_EMOJI : BAD_EMOJI;
+    fxAt(`.rail-btn.${verdict}`, verdict === 'ok' ? okSet : badSet);
     setLocalDone((s) => new Set(s).add(r.id));
     const idx = list.findIndex((x) => x.id === r.id);
     go(idx + 1, verdict === 'ok' ? 'right' : 'left', !opts.swiped);
@@ -186,7 +203,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   };
 
   const skip = async (r: Reel) => {
-    fxAt('.rail-btn.skip', SKIP_EMOJI, 9);
+    fxAt('.rail-btn.skip', isSarcastic ? SARCASTIC_SKIP_EMOJI : SKIP_EMOJI, 9);
     try {
       onSession(await api.skip(session.id, r.id));
       setStreak(0);
@@ -200,7 +217,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
 
   // „Not sure": bez kary dla serii — szczerość się opłaca
   const unsure = async (r: Reel) => {
-    fxAt('.rail-btn.unsure', UNSURE_EMOJI, 9);
+    fxAt('.rail-btn.unsure', isSarcastic ? SARCASTIC_UNSURE_EMOJI : UNSURE_EMOJI, 9);
     setLeaving({ item: current, dir: 'down', key: Date.now() });
     setEnter('from-bottom');
     try {

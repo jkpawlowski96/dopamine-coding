@@ -32,6 +32,7 @@ app.setErrorHandler((err: unknown, _req, reply) => {
 
 const ProviderSchema = z.enum(['claude', 'agy']);
 const LangSchema = z.enum(['en', 'pl', 'es']);
+const ToneSchema = z.enum(['corporate', 'sarcastic']);
 
 app.get('/api/health', async () => ({ ok: true, engine: engineLabel }));
 app.get('/api/providers', async () => getProvidersInfo());
@@ -51,6 +52,7 @@ app.post('/api/sessions', async (req) => {
       provider: ProviderSchema.optional(),
       model: z.string().optional(),
       lang: LangSchema.optional(),
+      tone: ToneSchema.optional(),
     })
     .parse(req.body);
   try {
@@ -60,6 +62,7 @@ app.post('/api/sessions', async (req) => {
       provider: body.provider,
       model: body.model,
       lang: body.lang,
+      tone: body.tone,
     });
   } catch (e) {
     throw new HttpError(400, e instanceof Error ? e.message : String(e));
@@ -137,6 +140,7 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/reset', async (req) => {
       model: z.string().optional(),
       skipTests: z.boolean().optional(),
       lang: LangSchema.optional(),
+      tone: ToneSchema.optional(),
     })
     .parse(req.body ?? {});
   return sessions.reset(req.params.id, body);

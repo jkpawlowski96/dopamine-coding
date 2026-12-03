@@ -1,4 +1,4 @@
-import type { AiProvider, CustomComment, ProvidersResponse, PublishPreview, Session, SessionSummary, UiLang } from '@dr/shared';
+import type { AiProvider, CustomComment, ProvidersResponse, PublishPreview, ReviewTone, Session, SessionSummary, UiLang } from '@dr/shared';
 import { DEMO_PR_URL, demoApi, setDemoSessionLang, subscribeDemo } from './demoApi';
 
 export const IS_DEMO = import.meta.env.VITE_DEMO === '1';
@@ -38,7 +38,8 @@ const httpApi = {
     model: string | undefined,
     intro: boolean,
     lang?: UiLang,
-  ) => req<Session>('POST', '/api/sessions', { url, skipTests, intro, provider, model: model || undefined, lang }),
+    tone?: ReviewTone,
+  ) => req<Session>('POST', '/api/sessions', { url, skipTests, intro, provider, model: model || undefined, lang, tone }),
   faster: (id: string) => req<Session>('POST', `/api/sessions/${id}/faster`),
   unsure: (id: string, reelId: string) => req<Session>('POST', `/api/sessions/${id}/reels/${reelId}/unsure`),
   get: (id: string) => req<Session>('GET', `/api/sessions/${id}`),
@@ -46,7 +47,7 @@ const httpApi = {
   decide: (id: string, reelId: string, verdict: 'ok' | 'bad', chosenSuggestionIds: string[], customComments: CustomComment[]) =>
     req<Session>('PUT', `/api/sessions/${id}/decisions/${reelId}`, { verdict, chosenSuggestionIds, customComments }),
   undo: (id: string, reelId: string) => req<Session>('DELETE', `/api/sessions/${id}/decisions/${reelId}`),
-  reset: (id: string, overrides?: { provider?: AiProvider; model?: string; skipTests?: boolean; lang?: UiLang }) =>
+  reset: (id: string, overrides?: { provider?: AiProvider; model?: string; skipTests?: boolean; lang?: UiLang; tone?: ReviewTone }) =>
     req<Session>('POST', `/api/sessions/${id}/reset`, overrides ?? {}),
   skip: (id: string, reelId: string) => req<Session>('POST', `/api/sessions/${id}/reels/${reelId}/skip`),
   nextRound: (id: string) => req<Session>('POST', `/api/sessions/${id}/rounds/next`),

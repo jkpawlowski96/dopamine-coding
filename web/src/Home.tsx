@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { AiModelOption, AiProvider, AiProviderInfo, SessionSummary } from '@dr/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { AiModelOption, AiProvider, AiProviderInfo, ReviewTone, SessionSummary } from '@dr/shared';
 import { api, DEMO_PR_URL, IS_DEMO } from './api';
-import { ArrowRight, CheckIcon, Logo, PrIcon, ProviderIcon } from './icons';
+import { ArrowRight, CheckIcon, CorporateArt, Logo, PrIcon, ProviderIcon, SarcasticArt } from './icons';
 import { burst, centerOf, toast } from './fx';
 import { LangToggle, useLang } from './i18n';
 import { ThemeToggle } from './theme';
@@ -29,6 +29,8 @@ const FALLBACK_PROVIDERS: AiProviderInfo[] = [
       { id: '', label: 'Default', emoji: '✨' },
       { id: 'gemini-4-carbon-low', label: 'Gemini 4 Carbon (Low)', emoji: '⚡', group: 'Gemini 4 Carbon' },
       { id: 'gemini-4-carbon-medium', label: 'Gemini 4 Carbon (Medium)', emoji: '🎯', group: 'Gemini 4 Carbon' },
+      { id: 'gemini-4-carbon-high', label: 'Gemini 4 Carbon (High)', emoji: '🧠', group: 'Gemini 4 Carbon' },
+      { id: 'gemini-4-neon-medium', label: 'Gemini 4 Neon (Medium)', emoji: '🎯', group: 'Gemini 4 Neon' },
       { id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)', emoji: '🧠', group: 'Gemini 4 Neon' },
       { id: 'claude-sonnet-5-5-high', label: 'Claude Sonnet 5.5 (High)', emoji: '🧠', group: 'Claude (via Antigravity)' },
     ],
@@ -52,19 +54,6 @@ function writeSaved(key: string, value: string): void {
   }
 }
 
-function groupModels(models: AiModelOption[]): { defaultOpt?: AiModelOption; groups: [string, AiModelOption[]][] } {
-  const defaultOpt = models.find((m) => m.id === '');
-  const map = new Map<string, AiModelOption[]>();
-  for (const m of models) {
-    if (m.id === '') continue;
-    const g = m.group ?? 'Models';
-    const arr = map.get(g) ?? [];
-    arr.push(m);
-    map.set(g, arr);
-  }
-  return { defaultOpt, groups: [...map.entries()] };
-}
-
 function parsePr(url: string) {
   const m = url.trim().match(/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/);
   return m ? { repo: `${m[1]}/${m[2]}`, number: m[3] } : null;
@@ -73,7 +62,13 @@ function parsePr(url: string) {
 export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const { lang, t } = useLang();
   const savedProvider = readSaved('dr.provider');
+  const hadPreviousChoice = readSaved('dr.hasChoice') === '1';
   const initialProvider: AiProvider = savedProvider === 'agy' || savedProvider === 'claude' ? savedProvider : 'claude';
+  const initialModel = readSaved(`dr.model.${initialProvider}`);
+  const savedTone = readSaved('dr.tone');
+  const initialTone: ReviewTone = savedTone === 'sarcastic' ? 'sarcastic' : 'corporate';
+
+  const [step, setStep] = useState<'url' | 'setup' | 'tone'>('url');
   const [url, setUrl] = useState(IS_DEMO ? DEMO_PR_URL : '');
   const [skipTests, setSkipTests] = useState(true);
   const [intro, setIntro] = useState(true);
@@ -83,6 +78,8 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     claude: readSaved('dr.model.claude'),
     agy: readSaved('dr.model.agy'),
   });
+  const [tone, setTone] = useState<ReviewTone>(initialTone);
+  const [modelGroup, setModelGroup] = useState<string>('ALL');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
@@ -90,19 +87,39 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const [resetOpen, setResetOpen] = useState(false);
   const [wipeCache, setWipeCache] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const parsed = parsePr(url);
+  const setupNextRef = useRef<HTMLButtonElement>(null);
+  const startBtnRef = useRef<HTMLButtonElement>(null);
 
+  const parsed = parsePr(url);
   const activeProvider = providers.find((p) => p.id === provider) ?? providers[0];
   const model = modelsByProvider[provider] ?? '';
+  const selectedModelOpt = activeProvider.models.find((m) => m.id === model) ?? activeProvider.models[0];
+
+  const groups = useMemo(() => {
+    const names = new Set<string>();
+    for (const m of activeProvider.models) if (m.group) names.add(m.group);
+    return [...names];
+  }, [activeProvider.models]);
+
+  const visibleModels: AiModelOption[] = useMemo(() => {
+    if (modelGroup === 'ALL' || !groups.includes(modelGroup)) return activeProvider.models;
+    return activeProvider.models.filter((m) => m.id === '' || m.group === modelGroup);
+  }, [activeProvider.models, modelGroup, groups]);
 
   const selectProvider = (next: AiProvider) => {
     setProvider(next);
+    setModelGroup('ALL');
     writeSaved('dr.provider', next);
   };
 
   const selectModel = (next: string) => {
     setModelsByProvider((prev) => ({ ...prev, [provider]: next }));
     writeSaved(`dr.model.${provider}`, next);
+  };
+
+  const selectTone = (next: ReviewTone) => {
+    setTone(next);
+    writeSaved('dr.tone', next);
   };
 
   useEffect(() => {
@@ -117,8 +134,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           const preferred: AiProvider = saved === 'agy' || saved === 'claude' ? saved : info.defaultProvider;
           const found = info.providers.find((p) => p.id === preferred);
           if (found && (found.available || info.fakeMode)) return found.id;
-          const fallback = info.providers.find((p) => p.available)?.id ?? info.defaultProvider ?? cur;
-          return fallback;
+          return info.providers.find((p) => p.available)?.id ?? info.defaultProvider ?? cur;
         });
         setModelsByProvider((prev) => {
           const next = { ...prev };
@@ -130,6 +146,22 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
       })
       .catch(() => undefined);
   }, []);
+
+  // Fokus na przycisku dalej/start, żeby przy kolejnym PR dało się szybko przeklikać Enterem
+  useEffect(() => {
+    if (step === 'setup') setupNextRef.current?.focus();
+    else if (step === 'tone') startBtnRef.current?.focus();
+  }, [step]);
+
+  // Escape cofa krok
+  useEffect(() => {
+    if (step === 'url') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) setStep(step === 'tone' ? 'setup' : 'url');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [step, busy]);
 
   const resetAll = async (e: React.MouseEvent) => {
     const p = centerOf(e.currentTarget);
@@ -148,13 +180,32 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     }
   };
 
-  const start = async (e: React.FormEvent) => {
+  const goToSetup = (e: React.FormEvent) => {
     e.preventDefault();
     if (!parsed) return;
+    setErr('');
+    setModelGroup('ALL');
+    setStep('setup');
+  };
+
+  const goToTone = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!parsed) return;
+    setErr('');
+    setStep('tone');
+  };
+
+  const launch = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!parsed || busy) return;
     setBusy(true);
     setErr('');
+    writeSaved('dr.hasChoice', '1');
+    writeSaved('dr.provider', provider);
+    writeSaved(`dr.model.${provider}`, model);
+    writeSaved('dr.tone', tone);
     try {
-      onOpen((await api.create(url, skipTests, provider, model, intro, lang)).id);
+      onOpen((await api.create(url, skipTests, provider, model, intro, lang, tone)).id);
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : String(ex));
       setBusy(false);
@@ -172,7 +223,16 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
       <Floaters />
 
       <nav className="landing-nav">
-        <a className="nav-brand" href="#">
+        <a
+          className="nav-brand"
+          href="#"
+          onClick={(e) => {
+            if (step !== 'url') {
+              e.preventDefault();
+              setStep('url');
+            }
+          }}
+        >
           <Logo size={30} />
           <span>
             dopamine<b>.review</b>
@@ -189,7 +249,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             {t.fakePill}
           </span>
         )}
-        {sessions.length > 0 && (
+        {step === 'url' && sessions.length > 0 && (
           <a className="nav-link" href="#recent">
             🍿 {t.continueWatching}
           </a>
@@ -219,104 +279,321 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
         <ThemeToggle />
       </nav>
 
-      <main className="hero">
-        <section className="hero-left">
-          <div className="eyebrow">
-            <span className="live-dot" /> {IS_DEMO ? t.demoBanner : t.eyebrow}
-          </div>
+      {step === 'url' ? (
+        <>
+          <main className="hero">
+            <section className="hero-left">
+              <div className="eyebrow">
+                <span className="live-dot" /> {IS_DEMO ? t.demoBanner : t.eyebrow}
+              </div>
 
-          <h1 className="brand">
-            <span className="brand-dopa">dopamine</span>
-            <span className="brand-dot">.</span>
-            <span className="brand-review">review</span>
-            <span className="caret" />
-          </h1>
+              <h1 className="brand">
+                <span className="brand-dopa">dopamine</span>
+                <span className="brand-dot">.</span>
+                <span className="brand-review">review</span>
+                <span className="caret" />
+              </h1>
 
-          <p className="tagline">
-            {t.taglinePrefix} <RotatingWord />
-          </p>
-          <p className="sub">
-            {t.subIntro} <b className="t-ok">{t.subTap}</b> {t.subOr} <b className="t-bad">✗</b>. {t.subTail}
-          </p>
+              <p className="tagline">
+                {t.taglinePrefix} <RotatingWord />
+              </p>
+              <p className="sub">
+                {t.subIntro} <b className="t-ok">{t.subTap}</b> {t.subOr} <b className="t-bad">✗</b>. {t.subTail}
+              </p>
 
-          <form className="launch" onSubmit={start}>
-            <div className={`launch-box ${parsed ? 'valid' : ''}`}>
-              <PrIcon size={18} className="launch-icon" />
-              <input
-                autoFocus
-                aria-label={t.prUrlLabel}
-                placeholder="https://github.com/owner/repo/pull/123"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-              />
+              <form className="launch" onSubmit={goToSetup}>
+                <div className={`launch-box ${parsed ? 'valid' : ''}`}>
+                  <PrIcon size={18} className="launch-icon" />
+                  <input
+                    autoFocus
+                    aria-label={t.prUrlLabel}
+                    placeholder="https://github.com/owner/repo/pull/123"
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                  />
+                  {parsed && (
+                    <span className="parsed-pill" key={parsed.repo + parsed.number}>
+                      <CheckIcon size={12} /> {parsed.repo} <b>#{parsed.number}</b>
+                    </span>
+                  )}
+                </div>
+
+                <div className="launch-row">
+                  <button
+                    type="button"
+                    className={`chip ${intro ? 'on' : ''}`}
+                    onClick={() => setIntro((v) => !v)}
+                    aria-pressed={intro}
+                    title={t.introReelsTitle}
+                  >
+                    🎬 {intro ? t.introReelsOn : t.introReelsOff}
+                  </button>
+                  <button type="button" className={`chip ${skipTests ? 'on' : ''}`} onClick={() => setSkipTests((v) => !v)} aria-pressed={skipTests}>
+                    🧪 {skipTests ? t.skipTestsOn : t.skipTestsOff}
+                  </button>
+                  <button className="cta" disabled={!parsed}>
+                    {IS_DEMO ? t.tryDemoCta : t.continueToAi} <ArrowRight />
+                  </button>
+                </div>
+              </form>
+              {err && <div className="launch-error">😬 {err}</div>}
+
+              <ul className="features">
+                {t.features.map(([e, text], i) => (
+                  <li key={text} style={{ animationDelay: `${0.15 * i}s` }}>
+                    <span>{e}</span> {text}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="hero-right" aria-hidden>
+              <PhoneMock />
+            </section>
+          </main>
+
+          {sessions.length > 0 && <Stories sessions={sessions} />}
+        </>
+      ) : step === 'setup' ? (
+        <main className="setup-stage">
+          <form className="setup-shell" onSubmit={goToTone}>
+            <div className="setup-topbar">
+              <button type="button" className="ghost" onClick={() => setStep('url')} disabled={busy}>
+                ← {t.setupBack}
+              </button>
               {parsed && (
-                <span className="parsed-pill" key={parsed.repo + parsed.number}>
-                  <CheckIcon size={12} /> {parsed.repo} <b>#{parsed.number}</b>
+                <span className="parsed-pill">
+                  <PrIcon size={12} /> {parsed.repo} <b>#{parsed.number}</b>
                 </span>
               )}
             </div>
 
-            <div className="launch-row">
-              <div className="chip-group" role="radiogroup" aria-label={t.aiProviderLabel}>
-                {providers.map((p) => {
-                  const unavailable = !p.available && engine !== 'fake' && !IS_DEMO;
-                  return (
+            <div className="setup-head">
+              <h2>{t.setupTitle}</h2>
+              <p className="muted">{t.setupSubtitle}</p>
+            </div>
+
+            {hadPreviousChoice && provider === initialProvider && model === initialModel && (
+              <div className="remembered-banner">
+                <ProviderIcon provider={provider} size={18} />
+                <span>
+                  <b>{t.setupLastUsed(activeProvider.label, selectedModelOpt?.label ?? t.setupDefaultDesc)}</b>
+                  <span className="muted"> · {t.setupEnterHint}</span>
+                </span>
+              </div>
+            )}
+
+            {/* 2 duże karty dostawców AI obok siebie z dużymi logami */}
+            <div className="provider-cards" role="radiogroup" aria-label={t.aiProviderLabel}>
+              {providers.map((p) => {
+                const unavailable = !p.available && engine !== 'fake' && !IS_DEMO;
+                const selected = provider === p.id;
+                const desc = p.id === 'agy' ? t.setupProviderAgyDesc : t.setupProviderClaudeDesc;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={unavailable || busy}
+                    className={`provider-card ${p.id} ${selected ? 'selected' : ''}`}
+                    onClick={() => selectProvider(p.id)}
+                  >
+                    <div className="provider-emblem">
+                      <ProviderIcon provider={p.id} size={48} />
+                    </div>
+                    <div className="provider-info">
+                      <div className="provider-title-row">
+                        <span className="provider-name">{p.label}</span>
+                        {selected && (
+                          <span className="provider-check">
+                            <CheckIcon size={12} />
+                          </span>
+                        )}
+                        {unavailable && <span className="badge warn">{t.setupNotInstalled}</span>}
+                      </div>
+                      <span className="provider-desc">{desc}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Wygodny wizualny wybór modelu w ramach wybranego dostawcy na tej samej stronie */}
+            <section className="model-picker">
+              <div className="model-picker-head">
+                <h3>{t.setupModelHeading(activeProvider.label)}</h3>
+                {groups.length > 1 && (
+                  <div className="model-filter-row" role="tablist">
                     <button
                       type="button"
-                      key={p.id}
-                      role="radio"
-                      aria-checked={provider === p.id}
-                      disabled={unavailable}
-                      title={unavailable ? t.providerUnavailable(p.label) : t.providerTooltip(p.label)}
-                      className={`chip ${provider === p.id ? 'on' : ''}`}
-                      onClick={() => selectProvider(p.id)}
+                      role="tab"
+                      aria-selected={modelGroup === 'ALL'}
+                      className={`chip ${modelGroup === 'ALL' ? 'on' : ''}`}
+                      onClick={() => setModelGroup('ALL')}
                     >
-                      <ProviderIcon provider={p.id} size={14} /> {p.label}
+                      {t.setupAllModels}
+                    </button>
+                    {groups.map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        role="tab"
+                        aria-selected={modelGroup === g}
+                        className={`chip ${modelGroup === g ? 'on' : ''}`}
+                        onClick={() => setModelGroup(g)}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="model-grid" role="radiogroup" aria-label={t.modelLabel(activeProvider.label)}>
+                {visibleModels.map((m) => {
+                  const selected = model === m.id;
+                  return (
+                    <button
+                      key={m.id || 'default'}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={busy}
+                      className={`model-tile ${selected ? 'selected' : ''}`}
+                      onClick={() => selectModel(m.id)}
+                    >
+                      <span className="model-tile-top">
+                        <span className="model-tile-emoji">{m.emoji ?? '✨'}</span>
+                        <span className="model-tile-label">{m.label}</span>
+                        {selected && (
+                          <span className="model-tile-check">
+                            <CheckIcon size={12} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="model-tile-id">{m.id || t.setupDefaultDesc}</span>
                     </button>
                   );
                 })}
               </div>
+            </section>
 
-              {activeProvider.id !== 'agy' && activeProvider.models.length <= 5 ? (
-                <div className="chip-group" role="radiogroup" aria-label={t.modelLabel(activeProvider.label)}>
-                  {activeProvider.models.map((m) => (
-                    <button
-                      type="button"
-                      key={m.id || 'default'}
-                      role="radio"
-                      aria-checked={model === m.id}
-                      className={`chip ${model === m.id ? 'on' : ''}`}
-                      onClick={() => selectModel(m.id)}
-                    >
-                      {m.emoji ? `${m.emoji} ` : ''}
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <ModelSelect
-                  providerLabel={activeProvider.label}
-                  models={activeProvider.models}
-                  value={model}
-                  onChange={selectModel}
-                />
-              )}
+            {err && <div className="launch-error">😬 {err}</div>}
+
+            <div className="setup-footer">
+              <div className="setup-summary-pill">
+                <ProviderIcon provider={provider} size={16} />
+                <b>{activeProvider.label}</b>
+                <span className="muted">·</span>
+                <span>{selectedModelOpt?.label ?? t.setupDefaultDesc}</span>
+              </div>
+              <button ref={setupNextRef} type="submit" className="cta" disabled={!parsed}>
+                {t.continueToTone} <ArrowRight />
+              </button>
+            </div>
+          </form>
+        </main>
+      ) : (
+        <main className="setup-stage">
+          <form className="setup-shell" onSubmit={launch}>
+            <div className="setup-topbar">
+              <button type="button" className="ghost" onClick={() => setStep('setup')} disabled={busy}>
+                ← {t.toneBack}
+              </button>
+              <div className="setup-topbar-pills">
+                <span className="setup-summary-pill compact">
+                  <ProviderIcon provider={provider} size={14} />
+                  <b>{activeProvider.label}</b>
+                  <span className="muted">·</span>
+                  <span>{selectedModelOpt?.label ?? t.setupDefaultDesc}</span>
+                </span>
+                {parsed && (
+                  <span className="parsed-pill">
+                    <PrIcon size={12} /> {parsed.repo} <b>#{parsed.number}</b>
+                  </span>
+                )}
+              </div>
             </div>
 
-            <div className="launch-row">
+            <div className="setup-head">
+              <h2>{t.toneTitle}</h2>
+              <p className="muted">{t.toneSubtitle}</p>
+            </div>
+
+            {hadPreviousChoice && tone === initialTone && (
+              <div className="remembered-banner">
+                <span>{tone === 'sarcastic' ? '🌶️' : '👔'}</span>
+                <span>
+                  <b>{t.toneRemembered(tone === 'sarcastic' ? t.sarcasticName : t.corporateName)}</b>
+                  <span className="muted"> · {t.setupEnterHint}</span>
+                </span>
+              </div>
+            )}
+
+            {/* 2 duże karty obok siebie: po lewej Corporate Mode, po prawej Sarcastic Mode */}
+            <div className="tone-cards" role="radiogroup" aria-label={t.toneTitle}>
               <button
                 type="button"
-                className={`chip ${intro ? 'on' : ''}`}
-                onClick={() => setIntro((v) => !v)}
-                aria-pressed={intro}
-                title={t.introReelsTitle}
+                role="radio"
+                aria-checked={tone === 'corporate'}
+                disabled={busy}
+                className={`tone-card corporate ${tone === 'corporate' ? 'selected' : ''}`}
+                onClick={() => selectTone('corporate')}
               >
-                🎬 {intro ? t.introReelsOn : t.introReelsOff}
+                <div className="tone-art-wrap">
+                  <CorporateArt className="tone-art" />
+                </div>
+                <div className="tone-card-body">
+                  <div className="provider-title-row">
+                    <span className="provider-name">{t.corporateName}</span>
+                    {tone === 'corporate' && (
+                      <span className="provider-check">
+                        <CheckIcon size={12} />
+                      </span>
+                    )}
+                  </div>
+                  <span className="tone-tag">{t.corporateTag}</span>
+                  <p className="tone-desc">{t.corporateDesc}</p>
+                  <blockquote className="tone-sample">{t.corporateSample}</blockquote>
+                </div>
               </button>
-              <button type="button" className={`chip ${skipTests ? 'on' : ''}`} onClick={() => setSkipTests((v) => !v)} aria-pressed={skipTests}>
-                🧪 {skipTests ? t.skipTestsOn : t.skipTestsOff}
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={tone === 'sarcastic'}
+                disabled={busy}
+                className={`tone-card sarcastic ${tone === 'sarcastic' ? 'selected' : ''}`}
+                onClick={() => selectTone('sarcastic')}
+              >
+                <div className="tone-art-wrap">
+                  <SarcasticArt className="tone-art" />
+                </div>
+                <div className="tone-card-body">
+                  <div className="provider-title-row">
+                    <span className="provider-name">{t.sarcasticName}</span>
+                    {tone === 'sarcastic' && (
+                      <span className="provider-check">
+                        <CheckIcon size={12} />
+                      </span>
+                    )}
+                  </div>
+                  <span className="tone-tag spicy">{t.sarcasticTag}</span>
+                  <p className="tone-desc">{t.sarcasticDesc}</p>
+                  <blockquote className="tone-sample">{t.sarcasticSample}</blockquote>
+                </div>
               </button>
-              <button className="cta" disabled={busy || !parsed}>
+            </div>
+
+            {err && <div className="launch-error">😬 {err}</div>}
+
+            <div className="setup-footer">
+              <div className="setup-summary-pill">
+                <span>{tone === 'sarcastic' ? '🌶️' : '👔'}</span>
+                <b>{tone === 'sarcastic' ? t.sarcasticName : t.corporateName}</b>
+              </div>
+              <button ref={startBtnRef} type="submit" className="cta" disabled={busy || !parsed}>
                 {busy ? (
                   <>
                     {t.summoningReels}
@@ -324,70 +601,15 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
                   </>
                 ) : (
                   <>
-                    {IS_DEMO ? t.tryDemoCta : t.startFeed} <ArrowRight />
+                    {t.startFeed} <ArrowRight />
                   </>
                 )}
               </button>
             </div>
           </form>
-          {err && <div className="launch-error">😬 {err}</div>}
-
-          <ul className="features">
-            {t.features.map(([e, text], i) => (
-              <li key={text} style={{ animationDelay: `${0.15 * i}s` }}>
-                <span>{e}</span> {text}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="hero-right" aria-hidden>
-          <PhoneMock />
-        </section>
-      </main>
-
-      {sessions.length > 0 && <Stories sessions={sessions} />}
+        </main>
+      )}
     </div>
-  );
-}
-
-function ModelSelect({
-  providerLabel,
-  models,
-  value,
-  onChange,
-}: {
-  providerLabel: string;
-  models: AiModelOption[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  const { t } = useLang();
-  const { defaultOpt, groups } = useMemo(() => groupModels(models), [models]);
-  const selected = models.find((m) => m.id === value) ?? defaultOpt ?? models[0];
-  return (
-    <label className="chip-select-wrap" title={t.chooseModelTitle(providerLabel)}>
-      <span className="chip-select-icon" aria-hidden>
-        {selected?.emoji ?? '✨'}
-      </span>
-      <select
-        className="chip-select"
-        aria-label={t.modelLabel(providerLabel)}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {defaultOpt && <option value="">{t.defaultModel(providerLabel)}</option>}
-        {groups.map(([group, items]) => (
-          <optgroup key={group} label={group}>
-            {items.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-    </label>
   );
 }
 

@@ -96,7 +96,7 @@ export function ReelCard({
   progress,
   hud,
 }: Props) {
-  const { t } = useLang();
+  const { isSarcastic, t } = useLang();
   const [editing, setEditing] = useState<{ file: string; line: number; side: 'L' | 'R' } | null>(null);
   const [text, setText] = useState('');
   const [hoverLinkId, setHoverLinkId] = useState<string | null>(null);
@@ -297,13 +297,13 @@ export function ReelCard({
           </div>
           <div className="rail">
             <button className="rail-btn ok" onClick={() => onDecide('ok')} title={t.gotItTitle}>
-              <span className="rb-icon">👍</span>
+              <span className="rb-icon">{isSarcastic ? '💅' : '👍'}</span>
               <span className="rb-label">{t.gotIt}</span>
               <kbd>↵</kbd>
             </button>
             {onSkipIntro && (
               <button className="rail-btn skip" onClick={onSkipIntro} title={t.toCodeTitle}>
-                <span className="rb-icon">⏭</span>
+                <span className="rb-icon">{isSarcastic ? '🔥' : '⏭'}</span>
                 <span className="rb-label">{t.toCode}</span>
                 <kbd>c</kbd>
               </button>
@@ -358,7 +358,7 @@ export function ReelCard({
           {reel.intro.watch && (
             <div className="watch-callout">
               <span className="watch-icon" aria-hidden>
-                👀
+                {isSarcastic ? '🌶️' : '👀'}
               </span>
               <span className="watch-text">
                 <Inline text={reel.intro.watch} />
@@ -528,25 +528,25 @@ export function ReelCard({
 
         <div className="rail">
           <button className="rail-btn ok" onClick={() => onDecide('ok')} title={t.okTitle}>
-            <span className="rb-icon">✓</span>
+            <span className="rb-icon">{isSarcastic ? '💅' : '✓'}</span>
             <span className="rb-label">{t.ok}</span>
             <kbd>o</kbd>
           </button>
           <button className="rail-btn bad" onClick={() => onDecide('bad')} title={t.badTitle}>
-            <span className="rb-icon">✗</span>
+            <span className="rb-icon">{isSarcastic ? '🔥' : '✗'}</span>
             <span className="rb-label">{t.bad}</span>
             <kbd>x</kbd>
           </button>
           {!decision && (
             <button className="rail-btn unsure" onClick={onUnsure} title={t.notSureTitle}>
-              <span className="rb-icon">🤷</span>
+              <span className="rb-icon">{isSarcastic ? '🫠' : '🤷'}</span>
               <span className="rb-label">{t.notSure}</span>
               <kbd>n</kbd>
             </button>
           )}
           {!decision ? (
             <button className="rail-btn skip" onClick={onSkip} title={t.skipTitle}>
-              <span className="rb-icon">↷</span>
+              <span className="rb-icon">{isSarcastic ? '🙄' : '↷'}</span>
               <span className="rb-label">{t.skip}</span>
               <kbd>s</kbd>
             </button>
@@ -557,7 +557,7 @@ export function ReelCard({
             </button>
           )}
           <div className="rail-stat" title={t.commentsStatTitle}>
-            <span className="rb-icon">💬</span>
+            <span className="rb-icon">{isSarcastic ? '🗣️' : '💬'}</span>
             <span className="rb-label">{draft.comments.length}</span>
           </div>
         </div>
@@ -608,7 +608,7 @@ function SegmentView(props: {
   onRemove: (id: string) => void;
 }) {
   const { seg, segIdx, comments, editing, lineTags, hoverLinkId } = props;
-  const { t } = useLang();
+  const { isSarcastic, t } = useLang();
   return (
     <div className={`code-card segment ${seg.changed ? '' : 'unchanged'}`}>
       <div className="seg-head" title={seg.file}>
@@ -733,7 +733,7 @@ function CountUp({ value }: { value: string }) {
 
 /** Treść slajdu intro — każdy styl ma inny układ: hasło, cytat, lista, liczby, przed/po, diagram, pytanie. */
 function StoryBody({ st, index }: { st: StorySlide; index: number }) {
-  const { t } = useLang();
+  const { isSarcastic, t } = useLang();
   const style = st.style ?? 'statement';
   const head = (
     <>

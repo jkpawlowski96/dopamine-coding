@@ -261,6 +261,8 @@ describe('callAgy and providers', () => {
   it('forwards chosen language (en/pl/es) to prompts, glance slide and engine context', async () => {
     const files = parseDiff(DIFF);
     expect(mapPrPrompt(pr, files, 'pl')).toContain('Polish');
+    expect(mapPrPrompt(pr, files, 'pl', 'sarcastic')).toContain('SARCASTIC MODE');
+    expect(introPrompt(pr, files, 'es', 'corporate')).toContain('CORPORATE MODE');
     expect(introPrompt(pr, files, 'es')).toContain('Spanish');
     expect(batchPrompt(pr, undefined, [], 'en')).toContain('English');
     expect(glanceReel(pr, files, 'g1', 'pl').title).toContain('w skrócie');

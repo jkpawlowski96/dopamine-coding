@@ -10,7 +10,7 @@ import { Logo, ProviderIcon } from './icons';
 import { ThemeToggle } from './theme';
 
 export function SessionView({ id, onHome }: { id: string; onHome: () => void }) {
-  const { lang, t } = useLang();
+  const { lang, setUiTone, t } = useLang();
   const [session, setSession] = useState<Session | null>(null);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState<'feed' | 'summary'>('feed');
@@ -28,6 +28,12 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
     refresh();
     return subscribe(id, refresh);
   }, [id, refresh]);
+
+  useEffect(() => {
+    setUiTone(session?.options.tone ?? 'corporate');
+  }, [session?.options.tone, setUiTone]);
+
+  useEffect(() => () => setUiTone('corporate'), [setUiTone]);
 
   // W trybie demo zmiana języka natychmiast tłumaczy też treść rolek AI
   useEffect(() => {
@@ -89,6 +95,11 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
               {activeProvider === 'agy' ? 'Antigravity' : 'Claude'}
               {session.options.model ? ` · ${session.options.model}` : ''}
             </span>
+          </span>
+        )}
+        {session.options.tone === 'sarcastic' && (
+          <span className="badge intro tone-badge" title={t.sarcasticDesc}>
+            {t.sarcasticBadge}
           </span>
         )}
         <ProgressBar session={session} />

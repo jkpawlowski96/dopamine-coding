@@ -1,4 +1,4 @@
-import type { AiProvider, FileDiff, InlineCommentSnippetLine, PrInfo, PrMap, Reel, UiLang } from '@dr/shared';
+import type { AiProvider, FileDiff, InlineCommentSnippetLine, PrInfo, PrMap, Reel, ReviewTone, UiLang } from '@dr/shared';
 import type { Piece } from '../render.js';
 import type { DraftComments, IntroSlide, RawReel } from './schemas.js';
 
@@ -10,6 +10,7 @@ export interface EngineContext {
   provider?: AiProvider;
   model?: string;
   lang?: UiLang;
+  tone?: ReviewTone;
   prMap?: PrMap;
 }
 

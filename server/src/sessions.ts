@@ -157,6 +157,7 @@ export class SessionManager {
       provider: s.options.provider,
       model: s.options.model,
       lang: s.options.lang,
+      tone: s.options.tone,
       prMap: s.prMap,
     };
   }
