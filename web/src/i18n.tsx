@@ -270,6 +270,19 @@ export interface Messages {
   hubFooterAbout: string;
   hubFooterProfile: string;
   hubFooterStarRepo: string;
+  verCheckTitle: string;
+  verUpToDate: string;
+  verUpdateBtn: (behind: number) => string;
+  verUpdateTitle: (sha: string, subject: string) => string;
+  verBlockedDirty: string;
+  verBlockedDiverged: string;
+  verPulling: string;
+  verInstalling: string;
+  verBuilding: string;
+  verRestarting: string;
+  verUpdatedToast: (sha: string) => string;
+  verUpToDateToast: string;
+  verErrorToast: (msg: string) => string;
   myPrsTitle: string;
   myPrsSubtitle: string;
   myPrsRefresh: string;
@@ -645,6 +658,19 @@ const EN: Messages = {
   hubFooterAbout: 'Software engineer crafting fast, local-first dev tools that turn daily code reviews and PR management into dopamine-fueled flow.',
   hubFooterProfile: 'GitHub Profile',
   hubFooterStarRepo: 'Source on GitHub',
+  verCheckTitle: 'Check GitHub for updates',
+  verUpToDate: 'Up to date',
+  verUpdateBtn: (n) => (n > 1 ? `Update (+${n})` : 'Update'),
+  verUpdateTitle: (sha, subject) => `New version on GitHub (${sha})${subject ? `: ${subject}` : ''} — click to pull, rebuild & restart`,
+  verBlockedDirty: 'Update available, but auto-update is blocked by uncommitted local changes.',
+  verBlockedDiverged: 'Update available, but your local branch has unpushed commits ahead of origin.',
+  verPulling: 'Pulling…',
+  verInstalling: 'Installing…',
+  verBuilding: 'Building…',
+  verRestarting: 'Restarting…',
+  verUpdatedToast: (sha) => `Updated to ${sha}! Reloading…`,
+  verUpToDateToast: 'Already on the latest version',
+  verErrorToast: (msg) => `Update failed: ${msg}`,
   myPrsTitle: 'My Pull Requests',
   myPrsSubtitle: 'Status board of pull requests authored by you across every repository you can access — outside the review flow.',
   myPrsRefresh: 'Refresh',
@@ -1034,6 +1060,19 @@ const PL: Messages = {
   hubFooterAbout: 'Programista budujący szybkie, lokalne narzędzia bez zbędnego tarcia, które zamieniają codzienną pracę z kodem i PR-ami w przyjemny flow.',
   hubFooterProfile: 'Profil GitHub',
   hubFooterStarRepo: 'Kod na GitHubie',
+  verCheckTitle: 'Sprawdź aktualizacje na GitHubie',
+  verUpToDate: 'Aktualna wersja',
+  verUpdateBtn: (n) => (n > 1 ? `Update (+${n})` : 'Update'),
+  verUpdateTitle: (sha, subject) => `Nowa wersja na GitHubie (${sha})${subject ? `: ${subject}` : ''} — kliknij, aby pobrać, przebudować i odświeżyć`,
+  verBlockedDirty: 'Jest nowa wersja, ale auto-update jest zablokowany przez niecommitowane zmiany w repo.',
+  verBlockedDiverged: 'Jest nowa wersja, ale lokalny branch ma własne niepushowane commity.',
+  verPulling: 'Pobieram…',
+  verInstalling: 'Instaluję…',
+  verBuilding: 'Buduję…',
+  verRestarting: 'Restartuję…',
+  verUpdatedToast: (sha) => `Zaktualizowano do ${sha}! Przeładowuję…`,
+  verUpToDateToast: 'Masz już najnowszą wersję',
+  verErrorToast: (msg) => `Błąd aktualizacji: ${msg}`,
   myPrsTitle: 'Moje Pull Requesty',
   myPrsSubtitle: 'Tablica statusów PR-ów, których jesteś autorem, ze wszystkich dostępnych repozytoriów — niezależnie od review.',
   myPrsRefresh: 'Odśwież',
@@ -1423,6 +1462,19 @@ const ES: Messages = {
   hubFooterAbout: 'Ingeniero de software construyendo herramientas locales y rápidas que convierten las revisiones y PRs diarios en puro flow.',
   hubFooterProfile: 'Perfil GitHub',
   hubFooterStarRepo: 'Código en GitHub',
+  verCheckTitle: 'Buscar actualizaciones en GitHub',
+  verUpToDate: 'Actualizado',
+  verUpdateBtn: (n) => (n > 1 ? `Actualizar (+${n})` : 'Actualizar'),
+  verUpdateTitle: (sha, subject) => `Nueva versión en GitHub (${sha})${subject ? `: ${subject}` : ''} — haz clic para actualizar y reconstruir`,
+  verBlockedDirty: 'Hay una actualización disponible, pero tienes cambios locales sin commit.',
+  verBlockedDiverged: 'Hay una actualización disponible, pero tu rama local tiene commits sin subir.',
+  verPulling: 'Descargando…',
+  verInstalling: 'Instalando…',
+  verBuilding: 'Compilando…',
+  verRestarting: 'Reiniciando…',
+  verUpdatedToast: (sha) => `¡Actualizado a ${sha}! Recargando…`,
+  verUpToDateToast: 'Ya tienes la última versión',
+  verErrorToast: (msg) => `Error al actualizar: ${msg}`,
   myPrsTitle: 'Mis Pull Requests',
   myPrsSubtitle: 'Tablero de estado de los PR creados por ti en todos los repositorios accesibles — fuera del flujo de review.',
   myPrsRefresh: 'Actualizar',

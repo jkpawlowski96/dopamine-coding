@@ -276,3 +276,16 @@
   border: 1px solid var(--accent-border);
   border-radius: 5px;
 }
+
+[data-vibe='hacker'] .version-pill.has-update {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 14px rgba(0, 255, 102, 0.25);
+}
+[data-vibe='hacker'] .version-update-btn {
+  background: var(--accent-emph);
+  color: #021206;
+  border-color: var(--accent);
+}
+[data-vibe='hacker'][data-theme='light'] .version-update-btn {
+  color: #ffffff;
+}

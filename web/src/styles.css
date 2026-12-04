@@ -393,7 +393,7 @@ header nav { margin-left: auto; flex: none; display: flex; gap: 6px; align-items
 
 /* pasek akcji = stopka formularza review */
 .actions {
-  flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 16px 10px 152px;
+  flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 190px 10px 152px;
   background: var(--panel); border-top: 1px solid var(--border);
 }
 @media (max-width: 720px) {

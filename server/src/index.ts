@@ -10,6 +10,7 @@ import { fetchMyPrs } from './myPrs.js';
 import { buildPreview, publishPending, toMarkdown } from './publish.js';
 import { HttpError, SessionManager } from './sessions.js';
 import { Store } from './store.js';
+import { AppUpdater } from './updater.js';
 
 const PORT = Number(process.env.DR_PORT ?? 4317);
 
@@ -20,6 +21,7 @@ const engine = isFake
   ? new FakeEngine()
   : new RouterEngine({ claude: new ClaudeCliEngine(), agy: new AgyCliEngine() }, defaultProvider);
 const sessions = new SessionManager(new Store(), engine);
+const updater = new AppUpdater();
 
 const app = Fastify({ logger: { level: 'warn' } });
 await app.register(cors, { origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/] });
@@ -38,6 +40,21 @@ const ToneSchema = z.enum(['corporate', 'sarcastic']);
 
 app.get('/api/health', async () => ({ ok: true, engine: engineLabel }));
 app.get('/api/providers', async () => getProvidersInfo());
+app.get('/api/version', async (req) => {
+  const query = z
+    .object({ refresh: z.enum(['0', '1', 'true', 'false']).optional() })
+    .parse(req.query ?? {});
+  const forceRefresh = query.refresh === '1' || query.refresh === 'true';
+  return updater.checkVersion(forceRefresh);
+});
+app.get('/api/update/status', async () => updater.getUpdateStatus());
+app.post('/api/update', async () => {
+  try {
+    return await updater.startUpdate();
+  } catch (e) {
+    throw new HttpError(409, e instanceof Error ? e.message : String(e));
+  }
+});
 app.get('/api/sessions', async () => sessions.list());
 
 app.get('/api/github/my-prs', async (req) => {

@@ -388,4 +388,40 @@ export interface LaunchTerminalResponse {
   cwd: string;
 }
 
+export interface AppVersionInfo {
+  version: string;
+  branch: string | null;
+  currentSha: string | null;
+  currentShortSha: string | null;
+  currentDate: string | null;
+  currentSubject: string | null;
+  upstream: string | null;
+  remoteSha: string | null;
+  remoteShortSha: string | null;
+  remoteDate: string | null;
+  remoteSubject: string | null;
+  commitsBehind: number;
+  commitsAhead: number;
+  dirty: boolean;
+  updateAvailable: boolean;
+  canUpdate: boolean;
+  blockedReason?: 'dirty' | 'diverged' | 'no-upstream' | 'demo';
+  repoUrl?: string;
+  managedService?: string | null;
+  checkedAt: string;
+  checkError?: string;
+}
+
+export type UpdatePhase = 'idle' | 'pulling' | 'installing' | 'building' | 'restarting' | 'done' | 'error';
+
+export interface AppUpdateStatus {
+  state: UpdatePhase;
+  startedAt?: string;
+  finishedAt?: string;
+  fromSha?: string;
+  toSha?: string;
+  restarted?: boolean;
+  error?: string;
+}
+
 export { GRID, defaultLayout } from './layout';

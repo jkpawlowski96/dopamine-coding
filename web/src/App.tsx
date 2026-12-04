@@ -5,6 +5,7 @@ import { Home } from './Home';
 import { LangProvider } from './i18n';
 import { SessionView } from './SessionView';
 import { VibeProvider } from './theme';
+import { VersionBar } from './VersionBar';
 
 function useHashId(): [string | null, (id: string | null) => void] {
   const read = () => location.hash.match(/^#\/s\/(.+)$/)?.[1] ?? null;
@@ -24,6 +25,7 @@ export function App() {
       <LangProvider>
         {id ? <SessionView id={id} onHome={() => setId(null)} /> : <Home onOpen={setId} />}
         <DopamineButton />
+        <VersionBar />
         <ConfirmHost />
       </LangProvider>
     </VibeProvider>

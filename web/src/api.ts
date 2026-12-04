@@ -1,5 +1,7 @@
 import type {
   AiProvider,
+  AppUpdateStatus,
+  AppVersionInfo,
   CustomComment,
   LaunchTerminalRequest,
   LaunchTerminalResponse,
@@ -43,6 +45,9 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 const httpApi = {
   health: () => req<{ ok: boolean; engine: 'fake' | 'claude-cli' | 'agy-cli' }>('GET', '/api/health'),
   providers: () => req<ProvidersResponse>('GET', '/api/providers'),
+  version: (refresh = false) => req<AppVersionInfo>('GET', `/api/version${refresh ? '?refresh=1' : ''}`),
+  updateStatus: () => req<AppUpdateStatus>('GET', '/api/update/status'),
+  startUpdate: () => req<AppUpdateStatus>('POST', '/api/update'),
   myPrs: (state: MyPrStateFilter = 'open', refresh = false) =>
     req<MyPrsResponse>('GET', `/api/github/my-prs?state=${encodeURIComponent(state)}${refresh ? '&refresh=1' : ''}`),
   resolveLocalEnv: (repos: string[]) => req<LocalEnvInfo>('POST', '/api/local/resolve-repos', { repos }),

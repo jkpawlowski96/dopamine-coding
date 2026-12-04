@@ -1,5 +1,7 @@
 import type {
   AiProvider,
+  AppUpdateStatus,
+  AppVersionInfo,
   CustomComment,
   LaunchTerminalRequest,
   LaunchTerminalResponse,
@@ -523,6 +525,30 @@ const DEMO_MY_PRS: MyPrItem[] = [
 export const demoApi = {
   health: async () => ({ ok: true, engine: 'claude-cli' as const }),
   providers: async () => clone(DEMO_PROVIDERS),
+  version: async (_refresh = false): Promise<AppVersionInfo> => ({
+    version: '0.1.0',
+    branch: 'demo',
+    currentSha: null,
+    currentShortSha: 'demo',
+    currentDate: null,
+    currentSubject: 'Interactive static demo',
+    upstream: null,
+    remoteSha: null,
+    remoteShortSha: null,
+    remoteDate: null,
+    remoteSubject: null,
+    commitsBehind: 0,
+    commitsAhead: 0,
+    dirty: false,
+    updateAvailable: false,
+    canUpdate: false,
+    blockedReason: 'demo',
+    repoUrl: 'https://github.com/jkpawlowski96/DopamineCodeReview',
+    managedService: null,
+    checkedAt: new Date().toISOString(),
+  }),
+  updateStatus: async (): Promise<AppUpdateStatus> => ({ state: 'idle' }),
+  startUpdate: async (): Promise<AppUpdateStatus> => ({ state: 'idle' }),
   myPrs: async (state: MyPrStateFilter = 'open', _refresh = false): Promise<MyPrsResponse> => {
     const filtered = DEMO_MY_PRS.filter((p) => {
       if (state === 'open') return p.state === 'OPEN';
