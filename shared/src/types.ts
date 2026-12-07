@@ -93,7 +93,58 @@ export interface ReelLayout {
   links: LayoutLink[];
 }
 
-export type StoryStyle = 'glance' | 'statement' | 'quote' | 'list' | 'stat' | 'compare' | 'flow' | 'question';
+export type StoryStyle =
+  | 'glance'
+  | 'statement'
+  | 'quote'
+  | 'list'
+  | 'stat'
+  | 'compare'
+  | 'flow'
+  | 'question'
+  | 'risks'
+  | 'scope'
+  | 'timeline';
+
+export type AiStoryStyle = Exclude<StoryStyle, 'glance'>;
+
+/** 10 wariantów rolki z kodem: każdy ma inny układ, akcent kolorystyczny i dedykowany komponent pomocniczy. */
+export type ReelStyle =
+  | 'spotlight'
+  | 'bug_hunt'
+  | 'before_after'
+  | 'flow_trace'
+  | 'contract_check'
+  | 'blast_radius'
+  | 'edge_cases'
+  | 'security_guard'
+  | 'perf_cost'
+  | 'tradeoff';
+
+export interface ReelWidget {
+  /** bug_hunt: poziom ryzyka i kiedy wybucha */
+  risk?: 'low' | 'med' | 'high' | 'critical';
+  trigger?: string;
+  /** before_after: kontrast zachowania przed vs po */
+  before?: string;
+  after?: string;
+  /** flow_trace: 2–5 kroków przepływu danych / wywołań */
+  steps?: { emoji?: string; label: string }[];
+  /** contract_check: wejścia, wyjścia, niezmienniki, breaking changes */
+  contract?: { kind: 'in' | 'out' | 'invariant' | 'breaking'; text: string }[];
+  /** blast_radius: na jakie miejsca / moduły wpływa ta zmiana */
+  impacts?: { target: string; note: string; level?: 'low' | 'med' | 'high' }[];
+  /** edge_cases: macierz przypadków brzegowych */
+  cases?: { scenario: string; status: 'ok' | 'warn' | 'missing'; note?: string }[];
+  /** security_guard: lista kontrolna bezpieczeństwa / granic zaufania */
+  checks?: { label: string; status: 'pass' | 'check' | 'risk'; note?: string }[];
+  /** perf_cost: 1–3 metryki wydajności / zasobów / złożoności */
+  metrics?: { value: string; label: string }[];
+  /** tradeoff: plusy, minusy i opcjonalna alternatywa */
+  pros?: string[];
+  cons?: string[];
+  alternative?: string;
+}
 
 /** Slajd-czytanka (rolki intro): porcja kontekstu z opisu PR, bez oceniania. Styl decyduje o wyglądzie. */
 export interface StorySlide {
@@ -110,6 +161,13 @@ export interface StorySlide {
   after?: string;
   /** flow: 2–6 kroków diagramu (emoji jako rysunek) */
   steps?: { emoji?: string; label: string }[];
+  /** risks: 2–4 ostrzeżenia / flagi wdrożenia z opisu PR */
+  risks?: { level: 'high' | 'med' | 'low'; label: string; detail?: string }[];
+  /** scope: co wchodzi w PR vs co jest celowo poza zakresem */
+  inScope?: string[];
+  outOfScope?: string[];
+  /** timeline: 2–4 kroki wdrożenia / migracji / planu testów */
+  milestones?: { tag: string; label: string; detail?: string }[];
   /** 1–3 słowa z treści do wyróżnienia */
   highlight?: string;
   /** krótkie chipy z faktami (np. statystyki zmian) */
@@ -127,6 +185,10 @@ export interface Reel {
   id: string;
   round: number;
   kind: ReelKind;
+  /** Wybrany przez AI styl wizualny i układ rolki (1 z 10 w katalogu). */
+  style?: ReelStyle;
+  /** Dane dla dedykowanego komponentu wybranego stylu (opcjonalne). */
+  widget?: ReelWidget;
   title: string;
   intro: ReelIntro;
   segments: Segment[];
@@ -137,7 +199,7 @@ export interface Reel {
   fallback?: boolean;
   /** rolka intro jako slajd do przeczytania (zamiast kodu i oceniania) */
   story?: StorySlide;
-  /** układ komponentów na ekranie wymyślony przez AI (zwalidowany); brak = domyślny */
+  /** układ komponentów na ekranie (deterministycznie złożony lub legacy od AI); brak = domyślny */
   layout?: ReelLayout;
   /** placeholder po Skip: AI przygotowuje nowe ujęcie w tym samym miejscu kolejki */
   pending?: boolean;
@@ -367,6 +429,82 @@ export interface MyPrsResponse {
   prs: MyPrItem[];
 }
 
+export type ReviewRadarStatus =
+  | 're_review_needed'
+  | 'review_requested'
+  | 'reply_needed'
+  | 'team_review'
+  | 'waiting_author'
+  | 'done'
+  | 'draft'
+  | 'merged'
+  | 'closed';
+
+export type ReviewReasonKind =
+  | 're_requested'
+  | 'new_commits'
+  | 'author_replied'
+  | 'direct_request'
+  | 'team_request'
+  | 'waiting_changes'
+  | 'ci_failing'
+  | 'draft'
+  | 'approved_by_you'
+  | 'already_approved'
+  | 'merged'
+  | 'closed';
+
+export interface ReviewPrReason {
+  kind: ReviewReasonKind;
+  count?: number;
+  teamName?: string;
+}
+
+export type MyReviewState = 'NONE' | 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED';
+
+export interface GitHubTeamInfo {
+  /** Pełny identyfikator org/slug używany w team-review-requested */
+  combinedSlug: string;
+  org: string;
+  slug: string;
+  name: string;
+}
+
+export interface ReviewPrItem extends MyPrItem {
+  author: {
+    login: string;
+    avatarUrl?: string;
+  };
+  headSha: string;
+  radarStatus: ReviewRadarStatus;
+  radarReason: ReviewPrReason;
+  needsMyAttention: boolean;
+  isDirectlyRequested: boolean;
+  requestedTeams: string[];
+  matchedTeams: string[];
+  myLastReviewState: MyReviewState;
+  myLastReviewAt?: string;
+  commitsSinceMyReview: number;
+  myUnresolvedThreads: number;
+  threadsAwaitingMyReply: number;
+}
+
+export interface ReviewPrsResponse {
+  viewer: {
+    login: string;
+    name?: string;
+    avatarUrl?: string;
+  };
+  state: MyPrStateFilter;
+  selectedTeams: string[];
+  myTeams: GitHubTeamInfo[];
+  teamsError?: string;
+  totalCount: number;
+  attentionCount: number;
+  fetchedAt: string;
+  prs: ReviewPrItem[];
+}
+
 export type TerminalApp = 'terminal' | 'iterm';
 
 export interface LocalEnvInfo {
@@ -425,3 +563,15 @@ export interface AppUpdateStatus {
 }
 
 export { GRID, defaultLayout } from './layout';
+export {
+  AI_STORY_STYLES,
+  REEL_STYLES,
+  STORY_SLIDE_CATALOG,
+  REEL_STYLE_CATALOG,
+  STORY_SLIDE_BY_ID,
+  REEL_STYLE_BY_ID,
+  formatStoryCatalogForAi,
+  formatReelCatalogForAi,
+  type StorySlideSpec,
+  type ReelStyleSpec,
+} from './catalog';

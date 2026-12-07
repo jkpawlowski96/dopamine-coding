@@ -1395,3 +1395,273 @@
   transform: translateY(-1px);
   filter: brightness(1.08);
 }
+
+/* --- Przełącznik trybu w nagłówku Boardu (Moje PR-y vs Review Radar) --- */
+.board-scope-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.board-scope-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.board-scope-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--btn-hover);
+}
+
+.board-scope-btn.on {
+  color: var(--text);
+  background: var(--bg);
+  border-color: var(--border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.board-scope-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--panel2);
+}
+
+.board-scope-count.urgent {
+  color: var(--bad);
+  background: var(--bad-subtle);
+  border: 1px solid var(--bad-border);
+}
+
+/* --- Review Radar: statusy, powód, autor, Twoje review, wyciszenie --- */
+.radar-status-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.radar-reason {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.radar-reason.hot {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.board-pill.st-rr-re_review_needed,
+.board-pill.st-rr-review_requested {
+  color: var(--bad);
+  background: var(--bad-subtle);
+  border-color: var(--bad-border);
+}
+
+.board-pill.st-rr-reply_needed {
+  color: var(--warn);
+  background: var(--warn-subtle);
+  border-color: var(--warn-border);
+}
+
+.board-pill.st-rr-team_review {
+  color: var(--accent);
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+}
+
+.board-pill.st-rr-waiting_author,
+.board-pill.st-rr-draft {
+  color: var(--muted);
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+.board-pill.st-rr-done {
+  color: var(--ok);
+  background: var(--ok-subtle);
+  border-color: var(--ok-border);
+}
+
+.board-pill.st-rr-merged {
+  color: var(--done);
+  background: var(--done-subtle);
+  border-color: var(--done-border);
+}
+
+.board-pill.st-rr-closed {
+  color: var(--muted);
+  background: var(--panel2);
+  border-color: var(--border);
+}
+
+.radar-row.needs-me {
+  background: color-mix(in srgb, var(--bad-subtle) 35%, transparent);
+}
+
+.radar-row.needs-me:hover {
+  background: color-mix(in srgb, var(--bad-subtle) 55%, transparent);
+}
+
+.radar-row.is-snoozed {
+  opacity: 0.56;
+}
+
+.pr-author-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px 1px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.my-rev-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  width: fit-content;
+}
+
+.my-rev-pill.mrs-approved {
+  color: var(--ok);
+  background: var(--ok-subtle);
+  border-color: var(--ok-border);
+}
+
+.my-rev-pill.mrs-changes_requested {
+  color: var(--bad);
+  background: var(--bad-subtle);
+  border-color: var(--bad-border);
+}
+
+.my-rev-pill.mrs-commented {
+  color: var(--accent);
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+}
+
+.my-rev-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+
+.thread-pill.reply-hot {
+  color: var(--warn);
+  background: var(--warn-subtle);
+  border-color: var(--warn-border);
+  font-weight: 700;
+}
+
+.fix-trigger-btn.resume-btn {
+  color: var(--ok);
+  background: var(--ok-subtle);
+  border-color: var(--ok-border);
+}
+
+.fix-trigger-btn.resume-btn:hover:not(:disabled) {
+  background: var(--ok-emph);
+  border-color: var(--ok-emph);
+  color: #fff;
+}
+
+.snooze-btn.on {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+}
+
+.snooze-toggle-chip {
+  font-size: 12px;
+}
+
+/* --- Multi-select teamów z GitHuba --- */
+.team-popover {
+  min-width: 320px;
+  max-width: 380px;
+}
+
+.team-popover-hint {
+  padding: 2px 2px 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border-muted);
+  margin-bottom: 4px;
+}
+
+.team-opt-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.team-opt-slug {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-opt-sub {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-popover-error {
+  padding: 10px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--warn);
+  background: var(--warn-subtle);
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
+}
+
+.active-repo-chip.team-chip {
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+  color: var(--accent);
+}

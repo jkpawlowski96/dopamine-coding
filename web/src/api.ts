@@ -10,6 +10,7 @@ import type {
   MyPrsResponse,
   ProvidersResponse,
   PublishPreview,
+  ReviewPrsResponse,
   ReviewTone,
   Session,
   SessionSummary,
@@ -50,6 +51,12 @@ const httpApi = {
   startUpdate: () => req<AppUpdateStatus>('POST', '/api/update'),
   myPrs: (state: MyPrStateFilter = 'open', refresh = false) =>
     req<MyPrsResponse>('GET', `/api/github/my-prs?state=${encodeURIComponent(state)}${refresh ? '&refresh=1' : ''}`),
+  reviewPrs: (state: MyPrStateFilter = 'open', refresh = false, teams: string[] = []) => {
+    const params = new URLSearchParams({ state });
+    if (refresh) params.set('refresh', '1');
+    if (teams.length > 0) params.set('teams', teams.join(','));
+    return req<ReviewPrsResponse>('GET', `/api/github/review-prs?${params.toString()}`);
+  },
   resolveLocalEnv: (repos: string[]) => req<LocalEnvInfo>('POST', '/api/local/resolve-repos', { repos }),
   launchTerminal: (payload: LaunchTerminalRequest) => req<LaunchTerminalResponse>('POST', '/api/local/terminal', payload),
   resetAll: (includeCache: boolean) => req<{ sessions: number }>('POST', '/api/data/reset', { confirm: true, includeCache }),

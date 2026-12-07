@@ -1,7 +1,18 @@
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import type { FileDiff, LineId, Reel, Segment } from '@dr/shared';
-import type { RawReel, RawRef } from './engine/schemas.js';
+import {
+  defaultLayout,
+  type FileDiff,
+  type LayoutBlock,
+  type LayoutLink,
+  type LineId,
+  type Reel,
+  type ReelLayout,
+  type ReelStyle,
+  type ReelWidget,
+  type Segment,
+} from '@dr/shared';
+import type { RawLightLink, RawLightNote, RawReel, RawReelWidget, RawRef } from './engine/schemas.js';
 import { trimContext } from './diff.js';
 import { normalizeLayout } from './layout.js';
 
@@ -9,6 +20,174 @@ import { normalizeLayout } from './layout.js';
 export const MAX_REEL_LINES = 14;
 const MAX_REFS = 3;
 const MAX_SUGGESTIONS = 3;
+
+const clip = (s: string | undefined, n: number) => (s && s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s ?? '');
+
+/**
+ * Normalizuje wybrany przez AI styl rolki (1 z 10) i dane jej dedykowanego komponentu (`widget`).
+ * Jeśli AI podało styl bez jego wymaganych danych (np. `before_after` bez `before`/`after`),
+ * styl spada bezpiecznie do `'spotlight'`, żeby karta nigdy nie pokazała pustego widgetu.
+ */
+export function normalizeReelStyleAndWidget(
+  rawStyle: ReelStyle | undefined,
+  rawWidget: RawReelWidget | undefined,
+): { style: ReelStyle; widget?: ReelWidget } {
+  const style: ReelStyle = rawStyle ?? 'spotlight';
+  if (style === 'spotlight' || !rawWidget) return { style: 'spotlight' };
+
+  switch (style) {
+    case 'bug_hunt': {
+      const trigger = clip(rawWidget.trigger?.trim(), 160);
+      if (!trigger && !rawWidget.risk) return { style: 'spotlight' };
+      return {
+        style,
+        widget: {
+          risk: rawWidget.risk ?? 'med',
+          ...(trigger ? { trigger } : {}),
+        },
+      };
+    }
+    case 'before_after': {
+      const before = clip(rawWidget.before?.trim(), 160);
+      const after = clip(rawWidget.after?.trim(), 160);
+      if (!before || !after) return { style: 'spotlight' };
+      return { style, widget: { before, after } };
+    }
+    case 'flow_trace': {
+      const steps = (rawWidget.steps ?? [])
+        .filter((s) => s.label?.trim())
+        .slice(0, 5)
+        .map((s) => ({ ...(s.emoji?.trim() ? { emoji: s.emoji.trim() } : {}), label: clip(s.label.trim(), 36) }));
+      if (steps.length < 2) return { style: 'spotlight' };
+      return { style, widget: { steps } };
+    }
+    case 'contract_check': {
+      const contract = (rawWidget.contract ?? [])
+        .filter((c) => c.text?.trim())
+        .slice(0, 4)
+        .map((c) => ({ kind: c.kind, text: clip(c.text.trim(), 96) }));
+      if (contract.length < 1) return { style: 'spotlight' };
+      return { style, widget: { contract } };
+    }
+    case 'blast_radius': {
+      const impacts = (rawWidget.impacts ?? [])
+        .filter((x) => x.target?.trim() && x.note?.trim())
+        .slice(0, 4)
+        .map((x) => ({
+          target: clip(x.target.trim(), 48),
+          note: clip(x.note.trim(), 96),
+          ...(x.level ? { level: x.level } : {}),
+        }));
+      if (impacts.length < 1) return { style: 'spotlight' };
+      return { style, widget: { impacts } };
+    }
+    case 'edge_cases': {
+      const cases = (rawWidget.cases ?? [])
+        .filter((c) => c.scenario?.trim())
+        .slice(0, 4)
+        .map((c) => ({
+          scenario: clip(c.scenario.trim(), 72),
+          status: c.status,
+          ...(c.note?.trim() ? { note: clip(c.note.trim(), 84) } : {}),
+        }));
+      if (cases.length < 1) return { style: 'spotlight' };
+      return { style, widget: { cases } };
+    }
+    case 'security_guard': {
+      const checks = (rawWidget.checks ?? [])
+        .filter((c) => c.label?.trim())
+        .slice(0, 4)
+        .map((c) => ({
+          label: clip(c.label.trim(), 48),
+          status: c.status,
+          ...(c.note?.trim() ? { note: clip(c.note.trim(), 88) } : {}),
+        }));
+      if (checks.length < 1) return { style: 'spotlight' };
+      return { style, widget: { checks } };
+    }
+    case 'perf_cost': {
+      const metrics = (rawWidget.metrics ?? [])
+        .filter((m) => m.value?.trim() && m.label?.trim())
+        .slice(0, 3)
+        .map((m) => ({
+          value: clip(m.value.trim(), 22),
+          label: clip(m.label.trim(), 44),
+        }));
+      if (metrics.length < 1) return { style: 'spotlight' };
+      return { style, widget: { metrics } };
+    }
+    case 'tradeoff': {
+      const pros = (rawWidget.pros ?? []).map((p) => clip(p.trim(), 90)).filter(Boolean).slice(0, 3);
+      const cons = (rawWidget.cons ?? []).map((c) => clip(c.trim(), 90)).filter(Boolean).slice(0, 3);
+      const alternative = clip(rawWidget.alternative?.trim(), 140);
+      if (pros.length === 0 && cons.length === 0) return { style: 'spotlight' };
+      return {
+        style,
+        widget: {
+          ...(pros.length ? { pros } : {}),
+          ...(cons.length ? { cons } : {}),
+          ...(alternative ? { alternative } : {}),
+        },
+      };
+    }
+    default:
+      return { style: 'spotlight' };
+  }
+}
+
+/**
+ * Zamienia lekkie notatki i powiązania od AI (bez współrzędnych siatki 12x8) na poprawny `ReelLayout`,
+ * dzięki czemu wszystkie pigułki powiązań i podświetlanie linii w `ReelCard` działają tanio i niezawodnie.
+ */
+export function synthesizeLayoutFromLight(
+  notes: RawLightNote[] | undefined,
+  links: RawLightLink[] | undefined,
+  refToSeg: Map<number, number>,
+  segCount: number,
+  hasSuggestions: boolean,
+): ReelLayout {
+  const base = defaultLayout(segCount, hasSuggestions);
+  const blocks: LayoutBlock[] = [...base.blocks];
+  const outLinks: LayoutLink[] = [];
+
+  const validNotes = (notes ?? []).filter((n) => n.body?.trim()).slice(0, 3);
+  validNotes.forEach((n, idx) => {
+    const id = `note${idx}`;
+    blocks.push({
+      id,
+      type: 'note',
+      title: clip(n.title?.trim(), 36) || undefined,
+      body: clip(n.body.trim(), 160),
+      tone: n.tone ?? 'info',
+      col: 9,
+      row: Math.min(8, 4 + idx),
+      w: 4,
+      h: 1,
+    });
+    const seg = n.ref === undefined ? undefined : refToSeg.get(n.ref);
+    if (seg !== undefined) {
+      outLinks.push({
+        from: { block: `code${seg}`, line: n.line, side: n.side },
+        to: { block: id },
+        kind: n.tone === 'warn' ? 'conflict' : 'relates',
+      });
+    }
+  });
+
+  for (const l of (links ?? []).slice(0, 5)) {
+    const fromSeg = refToSeg.get(l.fromRef);
+    const toSeg = refToSeg.get(l.toRef);
+    if (fromSeg === undefined || toSeg === undefined || fromSeg === toSeg) continue;
+    outLinks.push({
+      from: { block: `code${fromSeg}`, line: l.fromLine, side: l.fromSide },
+      to: { block: `code${toSeg}`, line: l.toLine, side: l.toSide },
+      kind: l.kind,
+      label: clip(l.label?.trim(), 24) || undefined,
+    });
+  }
+
+  return { blocks, links: outLinks };
+}
 
 interface Resolved {
   segment: Segment;
@@ -29,7 +208,6 @@ export function resolveRef(files: FileDiff[], ref: RawRef, worktree: string | un
       if (ref.side === 'L' && l.kind === 'del' && l.no >= start && l.no <= end) hit.push(i);
     });
     if (hit.length) {
-      // zakres indeksów włącznie z liniami usuniętymi wewnątrz
       const slice = trimContext(flat.slice(hit[0], hit[hit.length - 1] + 1), 1).slice(0, maxLines);
       const covers = slice.filter((l) => l.kind !== 'ctx').map((l) => l.id);
       const rLines = slice.filter((l) => l.side === 'R');
@@ -52,7 +230,7 @@ export function resolveRef(files: FileDiff[], ref: RawRef, worktree: string | un
   // niezmieniony kod z checkoutu PR
   if (!worktree) return null;
   const abs = path.resolve(worktree, ref.file);
-  if (!abs.startsWith(path.resolve(worktree) + path.sep) || !existsSync(abs)) return null; // path traversal / brak pliku
+  if (!abs.startsWith(path.resolve(worktree) + path.sep) || !existsSync(abs)) return null;
   let text: string;
   try {
     text = readFileSync(abs, 'utf8');
@@ -148,20 +326,27 @@ export function buildReels(
       segments.push(r.segment);
       r.covers.forEach((id) => covers.add(id));
     }
-    // rolka kod-owa bez żadnego rozwiązanego fragmentu nie ma sensu; "decision" może być bez kodu
     if (!segments.length && raw.kind !== 'decision' && raw.kind !== 'intro') continue;
     const id = `r${round}-${n++}`;
     const suggestions = raw.suggestions.slice(0, MAX_SUGGESTIONS).map((s, i) => ({ id: `${id}-s${i}`, ...s }));
+    const { style, widget } = normalizeReelStyleAndWidget(raw.style, raw.widget);
+
+    const hasLight = Boolean((raw.notes && raw.notes.length > 0) || (raw.links && raw.links.length > 0));
+    const layout = hasLight
+      ? synthesizeLayoutFromLight(raw.notes, raw.links, refToSeg, segments.length, suggestions.length > 0)
+      : normalizeLayout(dropped ? undefined : raw.layout, refToSeg, segments.length, suggestions.length > 0);
+
     out.push({
       id,
       round,
       kind: raw.kind,
+      style,
+      ...(widget ? { widget } : {}),
       title: raw.title,
       intro: raw.intro,
       segments,
       suggestions,
-      // po odrzuceniu fragmentu układ AI miałby dziury — wtedy układ domyślny
-      layout: normalizeLayout(dropped ? undefined : raw.layout, refToSeg, segments.length, suggestions.length > 0),
+      layout,
       coversLineIds: [...covers],
     });
   }

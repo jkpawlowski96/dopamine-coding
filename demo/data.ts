@@ -301,6 +301,14 @@ const PACKS: Record<UiLang, DemoPack> = {
         id: 'demo-r1-1',
         round: 1,
         kind: 'hunk',
+        style: 'edge_cases',
+        widget: {
+          cases: [
+            { scenario: 'HTTP 502 / 503 / ECONNRESET', status: 'ok', note: 'Matched case-insensitively' },
+            { scenario: 'PR URL containing "503" on 404', status: 'warn', note: 'Bare substring false-positive' },
+            { scenario: 'Code only in err.stderr', status: 'missing', note: 'Only checks err.message' },
+          ],
+        },
         title: 'Transient error pattern matcher',
         intro: {
           what: 'Defines RetryOptions and matches transient CLI errors by case-insensitive substrings.',
@@ -339,6 +347,11 @@ const PACKS: Record<UiLang, DemoPack> = {
         id: 'demo-r1-2',
         round: 1,
         kind: 'hunk',
+        style: 'bug_hunt',
+        widget: {
+          risk: 'high',
+          trigger: 'When `git worktree add` fails partway, global retry in `sh()` replays a non-idempotent command.',
+        },
         title: 'Exponential backoff wired into sh()',
         intro: {
           what: 'Adds withRetry() exponential backoff and wraps every gh/git invocation in sh().',

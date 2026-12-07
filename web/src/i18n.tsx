@@ -1,5 +1,16 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { LinkKind, PrBoardStatus, PrReviewDecision, ReelKind, ReviewTone, UiLang } from '@dr/shared';
+import type {
+  LinkKind,
+  MyReviewState,
+  PrBoardStatus,
+  PrReviewDecision,
+  ReelKind,
+  ReelStyle,
+  ReviewPrReason,
+  ReviewRadarStatus,
+  ReviewTone,
+  UiLang,
+} from '@dr/shared';
 
 const KEY = 'dr-lang';
 
@@ -119,7 +130,19 @@ export interface Messages {
 
   // ReelCard
   kindLabel: Record<ReelKind, string>;
+  reelStyleLabel: Record<ReelStyle, string>;
   linkName: Record<LinkKind, string>;
+  slideInScope: string;
+  slideOutOfScope: string;
+  widgetRiskLabel: Record<'low' | 'med' | 'high' | 'critical', string>;
+  widgetTrigger: string;
+  widgetContractTitle: string;
+  widgetBlastTitle: string;
+  widgetEdgeCasesTitle: string;
+  widgetSecurityTitle: string;
+  widgetPros: string;
+  widgetCons: string;
+  widgetAlternative: string;
   explainingSimpler: string;
   explainingSimplerSub: string;
   cookingFresh: string;
@@ -238,6 +261,7 @@ export interface Messages {
   // My PRs Board
   codeReviewNav: string;
   myPrsNav: string;
+  reviewRadarNav: string;
   backToMainMenu: string;
 
   // General Home Hub (Dopamine Coding)
@@ -376,6 +400,45 @@ export interface Messages {
   fixCopiedToast: string;
   fixLaunchedToast: (term: string, prRef: string) => string;
   fixDemoNotice: string;
+
+  // Review Radar (PRs where I'm a reviewer / was a reviewer)
+  hubCtaReviewRadar: string;
+  rrTitle: string;
+  rrSubtitle: string;
+  rrSearchPlaceholder: string;
+  rrKpiTotal: string;
+  rrKpiAttention: string;
+  rrKpiTeam: string;
+  rrKpiTeamNone: string;
+  rrKpiWaiting: string;
+  rrKpiDone: string;
+  rrTeamsTitle: string;
+  rrTeamsOnlyMe: (n: number) => string;
+  rrSelectedTeams: (n: number, total: number) => string;
+  rrTeamsSearch: string;
+  rrTeamsResetOnlyMe: string;
+  rrTeamsPopoverHint: string;
+  rrTeamsPickHint: string;
+  rrTeamsEmpty: string;
+  rrColStatus: string;
+  rrColMyReview: string;
+  rrStatus: Record<ReviewRadarStatus, string>;
+  rrMyReviewState: Record<MyReviewState, string>;
+  rrReason: (reason: ReviewPrReason) => string;
+  rrReplyWaiting: (n: number) => string;
+  rrYourThreads: (n: number) => string;
+  rrReviewBtn: string;
+  rrResumeBtn: string;
+  rrSnoozeBtn: string;
+  rrSnoozeTitle: string;
+  rrUnsnoozeBtn: string;
+  rrUnsnoozeTitle: string;
+  rrSnoozedToggle: (n: number) => string;
+  rrSnoozedToast: (prRef: string) => string;
+  rrUnsnoozedToast: (prRef: string) => string;
+  rrEmpty: string;
+  rrQuickHeading: string;
+  rrQuickSeeAll: string;
 }
 
 const EN: Messages = {
@@ -481,7 +544,30 @@ const EN: Messages = {
     `${rev}% code reviewed · ${done}/${total} reels · round ${round}${working ? ' · ✨ AI working…' : ''}`,
 
   kindLabel: { intro: 'intro', hunk: 'fragment', cross: 'cross', context: 'with context', decision: 'decision' },
+  reelStyleLabel: {
+    spotlight: 'Spotlight',
+    bug_hunt: 'Bug Hunt',
+    before_after: 'Before / After',
+    flow_trace: 'Flow Trace',
+    contract_check: 'Contract & API',
+    blast_radius: 'Blast Radius',
+    edge_cases: 'Edge Cases',
+    security_guard: 'Security',
+    perf_cost: 'Perf & Cost',
+    tradeoff: 'Trade-off',
+  },
   linkName: { calls: 'calls', data: 'data flow', depends: 'depends on', conflict: 'conflicts', relates: 'related', tests: 'tested by' },
+  slideInScope: 'In scope',
+  slideOutOfScope: 'Out of scope',
+  widgetRiskLabel: { low: 'Low risk', med: 'Medium risk', high: 'High risk', critical: 'Critical risk' },
+  widgetTrigger: 'When it breaks',
+  widgetContractTitle: 'Contract & invariants',
+  widgetBlastTitle: 'Blast radius',
+  widgetEdgeCasesTitle: 'Edge cases',
+  widgetSecurityTitle: 'Security audit',
+  widgetPros: 'Pros',
+  widgetCons: 'Cons',
+  widgetAlternative: 'Alternative',
   explainingSimpler: 'Explaining it simpler…',
   explainingSimplerSub: 'Smaller steps and the code around it. Almost ready.',
   cookingFresh: 'Cooking a fresh take…',
@@ -607,6 +693,7 @@ const EN: Messages = {
 
   codeReviewNav: 'Code Review',
   myPrsNav: 'My PRs',
+  reviewRadarNav: 'To Review',
   backToMainMenu: 'Main menu',
 
   hubEyebrow: 'Dev productivity cockpit · 100% local · pure dopamine hype',
@@ -778,6 +865,87 @@ const EN: Messages = {
   fixCopiedToast: '📋 Command copied to clipboard',
   fixLaunchedToast: (term, prRef) => `🖥️ Opened ${term} for ${prRef}`,
   fixDemoNotice: 'Demo mode: command copied to clipboard (cannot open local terminal from static demo).',
+
+  hubCtaReviewRadar: 'Review Radar',
+  rrTitle: 'Review Radar',
+  rrSubtitle: 'PRs where your user is specifically requested or already reviewed — plus optional GitHub teams you choose to track.',
+  rrSearchPlaceholder: 'Filter by title, #number, repo, @author, branch or label…',
+  rrKpiTotal: 'Total',
+  rrKpiAttention: 'Needs you',
+  rrKpiTeam: 'Selected teams',
+  rrKpiTeamNone: 'Teams (pick…)',
+  rrKpiWaiting: 'Waiting on author',
+  rrKpiDone: 'Done / Not needed',
+  rrTeamsTitle: 'GitHub teams',
+  rrTeamsOnlyMe: (n) => (n > 0 ? `Teams: only me (${n})` : 'Teams: only me'),
+  rrSelectedTeams: (n, total) => `Teams: ${n}/${total}`,
+  rrTeamsSearch: 'Filter your GitHub teams…',
+  rrTeamsResetOnlyMe: 'Only me',
+  rrTeamsPopoverHint: 'By default only your user is tracked. Check specific teams to include their review requests too.',
+  rrTeamsPickHint: 'Click to pick GitHub teams whose review requests you want to track',
+  rrTeamsEmpty: 'No GitHub teams found for your account',
+  rrColStatus: 'Your turn?',
+  rrColMyReview: 'Your review',
+  rrStatus: {
+    re_review_needed: 'Re-review needed',
+    review_requested: 'To review',
+    reply_needed: 'Reply needed',
+    team_review: 'Team review',
+    waiting_author: 'Waiting on author',
+    done: 'Not needed',
+    draft: 'Draft',
+    merged: 'Merged',
+    closed: 'Closed',
+  },
+  rrMyReviewState: {
+    NONE: 'Not reviewed yet',
+    APPROVED: 'Approved',
+    CHANGES_REQUESTED: 'Changes req.',
+    COMMENTED: 'Commented',
+    DISMISSED: 'Dismissed',
+  },
+  rrReason: (r) => {
+    switch (r.kind) {
+      case 're_requested':
+        return r.count ? `Re-requested (+${r.count} commit${r.count === 1 ? '' : 's'})` : 'Re-requested by author';
+      case 'new_commits':
+        return `+${r.count ?? 1} commit${r.count === 1 ? '' : 's'} since your review`;
+      case 'author_replied':
+        return `New reply in ${r.count ?? 1} thread${r.count === 1 ? '' : 's'}`;
+      case 'direct_request':
+        return 'Directly requested';
+      case 'team_request':
+        return r.teamName ? `Team @${r.teamName}` : 'Team requested';
+      case 'waiting_changes':
+        return 'No new commits or replies yet';
+      case 'ci_failing':
+        return 'CI failing — author still fixing';
+      case 'draft':
+        return 'PR is a draft';
+      case 'approved_by_you':
+        return 'Approved by you';
+      case 'already_approved':
+        return 'Already approved';
+      case 'merged':
+        return 'Merged';
+      case 'closed':
+        return 'Closed';
+    }
+  },
+  rrReplyWaiting: (n) => `${n} awaiting your reply`,
+  rrYourThreads: (n) => `${n} yours open`,
+  rrReviewBtn: 'Review',
+  rrResumeBtn: 'Resume',
+  rrSnoozeBtn: 'Mute',
+  rrSnoozeTitle: 'Hide until this PR gets a new commit or update',
+  rrUnsnoozeBtn: 'Unmute',
+  rrUnsnoozeTitle: 'Restore this PR to your active radar',
+  rrSnoozedToggle: (n) => `Muted (${n})`,
+  rrSnoozedToast: (ref) => `🙈 Muted ${ref} until new activity`,
+  rrUnsnoozedToast: (ref) => `🔔 Restored ${ref} to Review Radar`,
+  rrEmpty: 'No review requests or reviewed PRs here — you are completely free!',
+  rrQuickHeading: 'Needs your review right now',
+  rrQuickSeeAll: 'Open Review Radar',
 };
 
 const PL: Messages = {
@@ -883,7 +1051,30 @@ const PL: Messages = {
     `${rev}% kodu sprawdzone · ${done}/${total} rolek · runda ${round}${working ? ' · ✨ AI pracuje…' : ''}`,
 
   kindLabel: { intro: 'intro', hunk: 'fragment', cross: 'krzyżowa', context: 'z kontekstem', decision: 'decyzja' },
+  reelStyleLabel: {
+    spotlight: 'Spotlight',
+    bug_hunt: 'Polowanie na buga',
+    before_after: 'Przed / Po',
+    flow_trace: 'Przepływ',
+    contract_check: 'Kontrakt i API',
+    blast_radius: 'Zasięg zmian',
+    edge_cases: 'Edge case’y',
+    security_guard: 'Bezpieczeństwo',
+    perf_cost: 'Wydajność',
+    tradeoff: 'Kompromis',
+  },
   linkName: { calls: 'wywołuje', data: 'przepływ danych', depends: 'zależy od', conflict: 'konflikt', relates: 'powiązane', tests: 'testowane przez' },
+  slideInScope: 'W zakresie PR',
+  slideOutOfScope: 'Poza zakresem',
+  widgetRiskLabel: { low: 'Niskie ryzyko', med: 'Średnie ryzyko', high: 'Wysokie ryzyko', critical: 'Krytyczne ryzyko' },
+  widgetTrigger: 'Kiedy się wywali',
+  widgetContractTitle: 'Kontrakt i niezmienniki',
+  widgetBlastTitle: 'Zasięg wpływu',
+  widgetEdgeCasesTitle: 'Przypadki brzegowe',
+  widgetSecurityTitle: 'Audyt bezpieczeństwa',
+  widgetPros: 'Plusy',
+  widgetCons: 'Minusy',
+  widgetAlternative: 'Alternatywa',
   explainingSimpler: 'Tłumaczę prościej…',
   explainingSimplerSub: 'Mniejsze kroki i otaczający kod. Już prawie gotowe.',
   cookingFresh: 'Przygotowuję nowe ujęcie…',
@@ -1009,6 +1200,7 @@ const PL: Messages = {
 
   codeReviewNav: 'Code Review',
   myPrsNav: 'Moje PR',
+  reviewRadarNav: 'Do review',
   backToMainMenu: 'Główne menu',
 
   hubEyebrow: 'Kokpit produktywności dla devów · 100% lokalnie · dopaminowy hype',
@@ -1180,6 +1372,87 @@ const PL: Messages = {
   fixCopiedToast: '📋 Skopiowano komendę do schowka',
   fixLaunchedToast: (term, prRef) => `🖥️ Otwarto ${term} dla ${prRef}`,
   fixDemoNotice: 'Tryb demo: komenda skopiowana do schowka (statyczne demo nie otwiera lokalnego terminala).',
+
+  hubCtaReviewRadar: 'Do review',
+  rrTitle: 'Review Radar',
+  rrSubtitle: 'PR-y, w których konkretnie Twój user jest wymagany lub już robił review — z opcjonalnym wyborem Twoich teamów z GitHuba.',
+  rrSearchPlaceholder: 'Filtruj po tytule, #numerze, repo, @autorze, branchu lub labelce…',
+  rrKpiTotal: 'Wszystkie',
+  rrKpiAttention: 'Wymagają Ciebie',
+  rrKpiTeam: 'Wybrane teamy',
+  rrKpiTeamNone: 'Teamy (wybierz…)',
+  rrKpiWaiting: 'Piłka u autora',
+  rrKpiDone: 'Z głowy',
+  rrTeamsTitle: 'Twoje teamy na GitHubie',
+  rrTeamsOnlyMe: (n) => (n > 0 ? `Teamy: tylko ja (${n})` : 'Teamy: tylko ja'),
+  rrSelectedTeams: (n, total) => `Teamy: ${n}/${total}`,
+  rrTeamsSearch: 'Szukaj wśród Twoich teamów…',
+  rrTeamsResetOnlyMe: 'Tylko ja',
+  rrTeamsPopoverHint: 'Domyślnie śledzimy tylko Twój user. Zaznacz konkretne teamy, aby doliczyć też PR-y przypisane do nich.',
+  rrTeamsPickHint: 'Kliknij, aby wybrać teamy z GitHuba, które chcesz śledzić',
+  rrTeamsEmpty: 'Nie znaleziono żadnych teamów GitHuba dla tego konta',
+  rrColStatus: 'Twoja kolej?',
+  rrColMyReview: 'Twoje review',
+  rrStatus: {
+    re_review_needed: 'Potrzebny re-review',
+    review_requested: 'Do review',
+    reply_needed: 'Odpowiedz',
+    team_review: 'Team review',
+    waiting_author: 'Piłka u autora',
+    done: 'Niepotrzebny',
+    draft: 'Szkic',
+    merged: 'Zmergowany',
+    closed: 'Zamknięty',
+  },
+  rrMyReviewState: {
+    NONE: 'Jeszcze bez review',
+    APPROVED: 'Zatwierdzone',
+    CHANGES_REQUESTED: 'Wymagano zmian',
+    COMMENTED: 'Skomentowane',
+    DISMISSED: 'Odrzucone',
+  },
+  rrReason: (r) => {
+    switch (r.kind) {
+      case 're_requested':
+        return r.count ? `Ponowna prośba (+${r.count} ${r.count === 1 ? 'commit' : 'commity'})` : 'Autor poprosił o re-review';
+      case 'new_commits':
+        return `+${r.count ?? 1} ${r.count === 1 ? 'nowy commit' : 'nowe commity'} po review`;
+      case 'author_replied':
+        return `Nowa odpowiedź w ${r.count ?? 1} ${r.count === 1 ? 'wątku' : 'wątkach'}`;
+      case 'direct_request':
+        return 'Bezpośrednia prośba';
+      case 'team_request':
+        return r.teamName ? `Team @${r.teamName}` : 'Prośba dla zespołu';
+      case 'waiting_changes':
+        return 'Brak nowych commitów i odpowiedzi';
+      case 'ci_failing':
+        return 'CI nie przechodzi — autor poprawia';
+      case 'draft':
+        return 'PR jest w trybie Draft';
+      case 'approved_by_you':
+        return 'Zatwierdzone przez Ciebie';
+      case 'already_approved':
+        return 'Ma już wymagane approve';
+      case 'merged':
+        return 'Zmergowany';
+      case 'closed':
+        return 'Zamknięty';
+    }
+  },
+  rrReplyWaiting: (n) => `${n} czeka na odp.`,
+  rrYourThreads: (n) => `${n} Twoje otwarte`,
+  rrReviewBtn: 'Review',
+  rrResumeBtn: 'Wznów',
+  rrSnoozeBtn: 'Wycisz',
+  rrSnoozeTitle: 'Ukryj ten PR, dopóki nie pojawi się nowy commit lub aktywność',
+  rrUnsnoozeBtn: 'Przywróć',
+  rrUnsnoozeTitle: 'Przywróć ten PR na aktywną listę',
+  rrSnoozedToggle: (n) => `Wyciszone (${n})`,
+  rrSnoozedToast: (ref) => `🙈 Wyciszono ${ref} do nowej aktywności`,
+  rrUnsnoozedToast: (ref) => `🔔 Przywrócono ${ref} na Review Radar`,
+  rrEmpty: 'Brak PR-ów czekających na Twoje review — czysto!',
+  rrQuickHeading: 'Czekają teraz na Twoje review',
+  rrQuickSeeAll: 'Otwórz Review Radar',
 };
 
 const ES: Messages = {
@@ -1285,7 +1558,30 @@ const ES: Messages = {
     `${rev}% código revisado · ${done}/${total} reels · ronda ${round}${working ? ' · ✨ IA trabajando…' : ''}`,
 
   kindLabel: { intro: 'intro', hunk: 'fragmento', cross: 'cruzado', context: 'con contexto', decision: 'decisión' },
+  reelStyleLabel: {
+    spotlight: 'Enfoque',
+    bug_hunt: 'Caza de bugs',
+    before_after: 'Antes / Después',
+    flow_trace: 'Flujo',
+    contract_check: 'Contrato y API',
+    blast_radius: 'Radio de impacto',
+    edge_cases: 'Casos límite',
+    security_guard: 'Seguridad',
+    perf_cost: 'Rendimiento',
+    tradeoff: 'Trade-off',
+  },
   linkName: { calls: 'llama a', data: 'flujo de datos', depends: 'depende de', conflict: 'conflicto', relates: 'relacionado', tests: 'probado por' },
+  slideInScope: 'En alcance',
+  slideOutOfScope: 'Fuera de alcance',
+  widgetRiskLabel: { low: 'Riesgo bajo', med: 'Riesgo medio', high: 'Riesgo alto', critical: 'Riesgo crítico' },
+  widgetTrigger: 'Cuándo falla',
+  widgetContractTitle: 'Contrato e invariantes',
+  widgetBlastTitle: 'Radio de impacto',
+  widgetEdgeCasesTitle: 'Casos límite',
+  widgetSecurityTitle: 'Auditoría de seguridad',
+  widgetPros: 'Pros',
+  widgetCons: 'Contras',
+  widgetAlternative: 'Alternativa',
   explainingSimpler: 'Explicándolo más simple…',
   explainingSimplerSub: 'Pasos más pequeños y el código alrededor. Casi listo.',
   cookingFresh: 'Preparando un nuevo enfoque…',
@@ -1411,6 +1707,7 @@ const ES: Messages = {
 
   codeReviewNav: 'Code Review',
   myPrsNav: 'Mis PRs',
+  reviewRadarNav: 'Para revisar',
   backToMainMenu: 'Menú principal',
 
   hubEyebrow: 'Cabina de productividad dev · 100% local · puro hype dopamínico',
@@ -1582,6 +1879,87 @@ const ES: Messages = {
   fixCopiedToast: '📋 Comando copiado al portapapeles',
   fixLaunchedToast: (term, prRef) => `🖥️ Abierto ${term} para ${prRef}`,
   fixDemoNotice: 'Modo demo: comando copiado al portapapeles (la demo estática no abre el terminal local).',
+
+  hubCtaReviewRadar: 'Para revisar',
+  rrTitle: 'Review Radar',
+  rrSubtitle: 'PRs donde se solicita directamente a tu usuario o ya revisaste — más equipos de GitHub opcionales que elijas seguir.',
+  rrSearchPlaceholder: 'Filtrar por título, #número, repo, @autor, rama o etiqueta…',
+  rrKpiTotal: 'Todos',
+  rrKpiAttention: 'Te necesitan',
+  rrKpiTeam: 'Equipos elegidos',
+  rrKpiTeamNone: 'Equipos (elegir…)',
+  rrKpiWaiting: 'Esperando autor',
+  rrKpiDone: 'Listo / No hace falta',
+  rrTeamsTitle: 'Tus equipos de GitHub',
+  rrTeamsOnlyMe: (n) => (n > 0 ? `Equipos: solo yo (${n})` : 'Equipos: solo yo'),
+  rrSelectedTeams: (n, total) => `Equipos: ${n}/${total}`,
+  rrTeamsSearch: 'Filtrar tus equipos…',
+  rrTeamsResetOnlyMe: 'Solo yo',
+  rrTeamsPopoverHint: 'Por defecto solo seguimos a tu usuario. Marca equipos concretos para incluir también sus solicitudes de revisión.',
+  rrTeamsPickHint: 'Haz clic para elegir qué equipos de GitHub quieres seguir',
+  rrTeamsEmpty: 'No se encontraron equipos de GitHub para tu cuenta',
+  rrColStatus: '¿Tu turno?',
+  rrColMyReview: 'Tu revisión',
+  rrStatus: {
+    re_review_needed: 'Re-review',
+    review_requested: 'Para revisar',
+    reply_needed: 'Responder',
+    team_review: 'Equipo',
+    waiting_author: 'Esperando autor',
+    done: 'No hace falta',
+    draft: 'Borrador',
+    merged: 'Fusionado',
+    closed: 'Cerrado',
+  },
+  rrMyReviewState: {
+    NONE: 'Sin revisar aún',
+    APPROVED: 'Aprobado',
+    CHANGES_REQUESTED: 'Cambios ped.',
+    COMMENTED: 'Comentado',
+    DISMISSED: 'Descartado',
+  },
+  rrReason: (r) => {
+    switch (r.kind) {
+      case 're_requested':
+        return r.count ? `Re-solicitado (+${r.count} commit${r.count === 1 ? '' : 's'})` : 'Autor pidió re-review';
+      case 'new_commits':
+        return `+${r.count ?? 1} commit${r.count === 1 ? '' : 's'} tras tu review`;
+      case 'author_replied':
+        return `Nueva respuesta en ${r.count ?? 1} hilo${r.count === 1 ? '' : 's'}`;
+      case 'direct_request':
+        return 'Solicitud directa';
+      case 'team_request':
+        return r.teamName ? `Equipo @${r.teamName}` : 'Solicitud de equipo';
+      case 'waiting_changes':
+        return 'Sin nuevos commits ni respuestas';
+      case 'ci_failing':
+        return 'CI fallando — autor corrigiendo';
+      case 'draft':
+        return 'El PR es un borrador';
+      case 'approved_by_you':
+        return 'Aprobado por ti';
+      case 'already_approved':
+        return 'Ya está aprobado';
+      case 'merged':
+        return 'Fusionado';
+      case 'closed':
+        return 'Cerrado';
+    }
+  },
+  rrReplyWaiting: (n) => `${n} esperan tu resp.`,
+  rrYourThreads: (n) => `${n} tuyos abiertos`,
+  rrReviewBtn: 'Revisar',
+  rrResumeBtn: 'Seguir',
+  rrSnoozeBtn: 'Silenciar',
+  rrSnoozeTitle: 'Ocultar hasta que haya un nuevo commit o actualización',
+  rrUnsnoozeBtn: 'Restaurar',
+  rrUnsnoozeTitle: 'Volver a mostrar este PR en tu radar',
+  rrSnoozedToggle: (n) => `Silenciados (${n})`,
+  rrSnoozedToast: (ref) => `🙈 Silenciado ${ref} hasta nueva actividad`,
+  rrUnsnoozedToast: (ref) => `🔔 Restaurado ${ref} en Review Radar`,
+  rrEmpty: 'No hay PRs esperando tu revisión — ¡bandeja limpia!',
+  rrQuickHeading: 'Esperan tu revisión ahora',
+  rrQuickSeeAll: 'Abrir Review Radar',
 };
 
 const DICT: Record<UiLang, Messages> = { en: EN, pl: PL, es: ES };

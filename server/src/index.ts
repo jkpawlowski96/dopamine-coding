@@ -7,6 +7,7 @@ import { FakeEngine } from './engine/fakeEngine.js';
 import { getProvidersInfo, resolveDefaultProvider, RouterEngine } from './engine/providers.js';
 import { launchInTerminal, resolveLocalEnv } from './localAction.js';
 import { fetchMyPrs } from './myPrs.js';
+import { fetchReviewPrs } from './reviewPrs.js';
 import { buildPreview, publishPending, toMarkdown } from './publish.js';
 import { HttpError, SessionManager } from './sessions.js';
 import { Store } from './store.js';
@@ -67,6 +68,28 @@ app.get('/api/github/my-prs', async (req) => {
   const forceRefresh = query.refresh === '1' || query.refresh === 'true';
   try {
     return await fetchMyPrs(query.state, forceRefresh);
+  } catch (e) {
+    throw new HttpError(502, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.get('/api/github/review-prs', async (req) => {
+  const query = z
+    .object({
+      state: z.enum(['open', 'merged', 'closed', 'all']).default('open'),
+      refresh: z.enum(['0', '1', 'true', 'false']).optional(),
+      teams: z.string().optional(),
+    })
+    .parse(req.query ?? {});
+  const forceRefresh = query.refresh === '1' || query.refresh === 'true';
+  const selectedTeams = query.teams
+    ? query.teams
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  try {
+    return await fetchReviewPrs(query.state, forceRefresh, selectedTeams);
   } catch (e) {
     throw new HttpError(502, e instanceof Error ? e.message : String(e));
   }

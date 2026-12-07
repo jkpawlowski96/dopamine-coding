@@ -187,9 +187,18 @@ export interface MyPrsBoardProps {
   onToggleFocus: () => void;
   onCountChange?: (openCount: number | null) => void;
   onPickForReview?: (url: string) => void;
+  reviewAttentionCount?: number | null;
+  onSwitchToReviews?: () => void;
 }
 
-export function MyPrsBoard({ focused, onToggleFocus, onCountChange, onPickForReview }: MyPrsBoardProps) {
+export function MyPrsBoard({
+  focused,
+  onToggleFocus,
+  onCountChange,
+  onPickForReview,
+  reviewAttentionCount,
+  onSwitchToReviews,
+}: MyPrsBoardProps) {
   const { lang, t } = useLang();
   const [stateFilter, setStateFilter] = useState<MyPrStateFilter>('open');
   const [data, setData] = useState<MyPrsResponse | null>(null);
@@ -507,6 +516,22 @@ export function MyPrsBoard({ focused, onToggleFocus, onCountChange, onPickForRev
                 </span>
                 {t.myPrsTitle}
               </h2>
+              {onSwitchToReviews && (
+                <div className="board-scope-switch" role="tablist">
+                  <button type="button" role="tab" aria-selected={true} className="board-scope-btn on">
+                    📋 {t.myPrsNav}
+                    {data && <span className="board-scope-count">{data.totalCount}</span>}
+                  </button>
+                  <button type="button" role="tab" aria-selected={false} className="board-scope-btn" onClick={onSwitchToReviews}>
+                    👀 {t.reviewRadarNav}
+                    {reviewAttentionCount !== null && reviewAttentionCount !== undefined && (
+                      <span className={`board-scope-count ${reviewAttentionCount > 0 ? 'urgent' : ''}`}>
+                        {reviewAttentionCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
               {data?.viewer && (
                 <span className="viewer-pill" title={data.viewer.name ?? data.viewer.login}>
                   {data.viewer.avatarUrl && <img src={data.viewer.avatarUrl} alt="" className="viewer-avatar" />}

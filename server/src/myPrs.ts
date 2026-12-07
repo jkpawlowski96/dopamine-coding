@@ -120,7 +120,7 @@ query($ids: [ID!]!) {
 
 export type GhGraphqlExecutor = (query: string, variables: Record<string, unknown>) => Promise<unknown>;
 
-function runGhGraphql(query: string, variables: Record<string, unknown>): Promise<unknown> {
+export function runGhGraphql(query: string, variables: Record<string, unknown>): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const child = spawn('gh', ['api', 'graphql', '--input', '-'], { stdio: ['pipe', 'pipe', 'pipe'] });
     const stdoutChunks: Buffer[] = [];

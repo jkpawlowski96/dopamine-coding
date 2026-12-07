@@ -26,8 +26,25 @@ export class FakeEngine implements ReviewEngine {
       for (const h of hunks) {
         const nos = h.lines.map((l) => l.no);
         const first = h.lines.find((l) => l.kind !== 'ctx') ?? h.lines[0];
+        const idx = out.length;
+        const styleCycle = ['bug_hunt', 'before_after', 'edge_cases', 'perf_cost', 'contract_check', 'spotlight'] as const;
+        const style = styleCycle[idx % styleCycle.length];
+        const widget =
+          style === 'bug_hunt'
+            ? { risk: 'high' as const, trigger: '[fake] Fails silently when upstream times out.' }
+            : style === 'before_after'
+              ? { before: '[fake] Fails on first blip.', after: '[fake] Retries 3 times with backoff.' }
+              : style === 'edge_cases'
+                ? { cases: [{ scenario: 'Null input', status: 'warn' as const, note: 'Check guard' }, { scenario: 'Happy path', status: 'ok' as const }] }
+                : style === 'perf_cost'
+                  ? { metrics: [{ value: '60s', label: 'Cache TTL' }, { value: '3x', label: 'Max attempts' }] }
+                  : style === 'contract_check'
+                    ? { contract: [{ kind: 'in' as const, text: 'Accepts optional retry config' }, { kind: 'invariant' as const, text: 'Throws original error on last try' }] }
+                    : undefined;
         out.push({
           kind: 'hunk',
+          style,
+          widget,
           title: `${p.file.file}: ${h.header.replace(/^@@.*?@@ ?/, '') || 'zmiana'}`,
           intro: { what: '[fake] Sample fragment.', why: '[fake] Changes behaviour.', watch: '[fake] Error handling.' },
           refs: [{ file: p.file.file, side: 'R', start: Math.min(...nos), end: Math.max(...nos) }],
@@ -35,16 +52,7 @@ export class FakeEngine implements ReviewEngine {
             { title: 'Brak obsługi błędu', detail: 'Wynik wywołania nie jest sprawdzany.', severity: 'major' },
             { title: 'Niejasna nazwa', detail: 'Nazwa nie oddaje intencji.', severity: 'minor' },
           ],
-          // przykładowy układ: kod po lewej, intro + notatka + sugestie po prawej, strzałka linia -> notatka
-          layout: {
-            blocks: [
-              { id: 'code', type: 'code', ref: 0, col: 1, row: 1, w: 7, h: 8 },
-              { id: 'intro', type: 'intro', col: 8, row: 1, w: 5, h: 3 },
-              { id: 'ctx', type: 'note', title: 'Context', body: '[fake] What the unchanged caller expects from this line.', tone: 'info', col: 8, row: 4, w: 5, h: 2 },
-              { id: 'sugg', type: 'suggestions', col: 8, row: 6, w: 5, h: 3 },
-            ],
-            links: [{ from: { block: 'code', line: first.no, side: first.side }, to: { block: 'ctx' }, kind: 'depends', label: 'expects' }],
-          },
+          notes: [{ title: 'Context', body: '[fake] What the unchanged caller expects from this line.', tone: 'info', ref: 0, line: first.no, side: first.side }],
         });
       }
     }
@@ -71,6 +79,9 @@ export class FakeEngine implements ReviewEngine {
       { style: 'flow', emoji: '🔀', headline: '[fake] How it flows', body: '[fake] From request to status.', steps: [{ emoji: '📨', label: 'Request' }, { emoji: '⏳', label: 'Wait' }, { emoji: '✅', label: 'Status' }] },
       { style: 'compare', emoji: '⚖️', headline: '[fake] Before vs after', body: '[fake] One rule changes.', before: '[fake] Stays open forever.', after: '[fake] Moves to no response.' },
       { style: 'stat', emoji: '📊', headline: '[fake] By the numbers', body: '[fake] Expected impact.', stats: [{ value: '54', label: 'SSRs move' }] },
+      { style: 'risks', emoji: '🚨', headline: '[fake] Watch-outs', body: '[fake] Things mentioned in PR description.', risks: [{ level: 'high', label: 'Backwards compat', detail: 'Old payloads still arrive during deploy.' }] },
+      { style: 'scope', emoji: '🧭', headline: '[fake] PR boundaries', body: '[fake] Focused change.', inScope: ['Retry helper', 'Metadata cache'], outOfScope: ['Disk persistence'] },
+      { style: 'timeline', emoji: '🗺️', headline: '[fake] Rollout plan', body: '[fake] Safe step-by-step release.', milestones: [{ tag: 'Step 1', label: 'Deploy behind flag' }, { tag: 'Step 2', label: 'Enable for 100%' }] },
       { style: 'flow', emoji: '❌', headline: '[fake] Broken flow', body: '[fake] No steps → statement.', steps: [] },
     ];
   }

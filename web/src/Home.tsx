@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { AiModelOption, AiProvider, AiProviderInfo, ReviewTone, SessionSummary } from '@dr/shared';
+import type { AiModelOption, AiProvider, AiProviderInfo, ReviewPrItem, ReviewTone, SessionSummary } from '@dr/shared';
 import { api, DEMO_PR_URL, IS_DEMO } from './api';
 import { ArrowRight, CheckIcon, CorporateArt, Logo, PrIcon, ProviderIcon, SarcasticArt } from './icons';
 import { burst, centerOf, toast } from './fx';
 import { LangToggle, useLang } from './i18n';
 import { HomeHub } from './HomeHub';
 import { MyPrsBoard, prefetchMyPrsOpen } from './MyPrsBoard';
+import { prefetchReviewPrsOpen, ReviewRadarBoard, type ReviewPrefetchSummary } from './ReviewRadarBoard';
 import { ThemeToggle, useVibe, VibeToggle } from './theme';
 import './home.css';
 
@@ -91,8 +92,9 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const [resetOpen, setResetOpen] = useState(false);
   const [wipeCache, setWipeCache] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [homeView, setHomeView] = useState<'home' | 'review' | 'prs' | 'recent'>('home');
+  const [homeView, setHomeView] = useState<'home' | 'review' | 'prs' | 'reviews' | 'recent'>('home');
   const [myPrsCount, setMyPrsCount] = useState<number | null>(null);
+  const [reviewSummary, setReviewSummary] = useState<ReviewPrefetchSummary | null>(null);
   const urlInputRef = useRef<HTMLInputElement>(null);
   const setupNextRef = useRef<HTMLButtonElement>(null);
   const startBtnRef = useRef<HTMLButtonElement>(null);
@@ -134,6 +136,9 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     api.health().then((h) => setEngine(h.engine)).catch(() => undefined);
     prefetchMyPrsOpen().then((n) => {
       if (n !== null) setMyPrsCount(n);
+    });
+    prefetchReviewPrsOpen().then((summary) => {
+      if (summary !== null) setReviewSummary(summary);
     });
     api
       .providers()
@@ -223,13 +228,24 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     }
   };
 
-  const switchHomeView = (next: 'home' | 'review' | 'prs' | 'recent') => {
+  const switchHomeView = (next: 'home' | 'review' | 'prs' | 'reviews' | 'recent') => {
     setStep('url');
     setHomeView(next);
     requestAnimationFrame(() => {
       document.querySelector('.landing')?.scrollTo({ top: 0, behavior: 'auto' });
     });
   };
+
+  const sessionByUrl = useMemo(() => {
+    const m = new Map<string, SessionSummary>();
+    for (const s of sessions) {
+      if (s.url) m.set(s.url.trim().replace(/\/+$/, '').toLowerCase(), s);
+    }
+    return m;
+  }, [sessions]);
+
+  const urgentReviewPrs: ReviewPrItem[] = reviewSummary?.urgentPrs ?? [];
+  const reviewAttentionCount = reviewSummary ? reviewSummary.attentionCount : null;
 
   const pickForReview = (prUrl: string) => {
     setUrl(prUrl);
@@ -305,6 +321,21 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             {t.myPrsNav}
             {myPrsCount !== null && <span className="nav-prs-badge">{myPrsCount}</span>}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={homeView === 'reviews'}
+            className={`nav-mode-btn ${homeView === 'reviews' ? 'on' : ''}`}
+            onClick={() => switchHomeView('reviews')}
+          >
+            {isHacker ? '[RV] ' : '👀 '}
+            {t.reviewRadarNav}
+            {reviewAttentionCount !== null && (
+              <span className={`nav-prs-badge ${reviewAttentionCount > 0 ? 'urgent' : 'subtle'}`}>
+                {reviewAttentionCount}
+              </span>
+            )}
+          </button>
           {sessions.length > 0 && (
             <button
               type="button"
@@ -350,10 +381,12 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
         homeView === 'home' ? (
           <HomeHub
             myPrsCount={myPrsCount}
+            reviewAttentionCount={reviewAttentionCount}
             sessionsCount={sessions.length}
             phonePreview={<PhoneMock />}
             onOpenReview={() => switchHomeView('review')}
             onOpenBoard={() => switchHomeView('prs')}
+            onOpenReviews={() => switchHomeView('reviews')}
             onOpenRecent={() => switchHomeView('recent')}
           />
         ) : homeView === 'prs' ? (
@@ -362,6 +395,18 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             onToggleFocus={() => switchHomeView('home')}
             onCountChange={setMyPrsCount}
             onPickForReview={pickForReview}
+            reviewAttentionCount={reviewAttentionCount}
+            onSwitchToReviews={() => switchHomeView('reviews')}
+          />
+        ) : homeView === 'reviews' ? (
+          <ReviewRadarBoard
+            focused
+            sessions={sessions}
+            myPrsCount={myPrsCount}
+            onSummaryChange={setReviewSummary}
+            onPickForReview={pickForReview}
+            onOpenSession={onOpen}
+            onSwitchToMyPrs={() => switchHomeView('prs')}
           />
         ) : homeView === 'recent' ? (
           <Stories sessions={sessions} focused />
@@ -423,6 +468,55 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
                 </div>
               </form>
               {err && <div className="launch-error">😬 {err}</div>}
+
+              {urgentReviewPrs.length > 0 && (
+                <div className="rr-quick-strip">
+                  <div className="rr-quick-head">
+                    <span>
+                      {isHacker ? '[RV] ' : '🔥 '}
+                      {t.rrQuickHeading} ({reviewAttentionCount})
+                    </span>
+                    <button type="button" className="ghost rr-quick-all" onClick={() => switchHomeView('reviews')}>
+                      {t.rrQuickSeeAll} →
+                    </button>
+                  </div>
+                  <div className="rr-quick-list">
+                    {urgentReviewPrs.map((pr) => {
+                      const activeSess = sessionByUrl.get(pr.url.trim().replace(/\/+$/, '').toLowerCase());
+                      const icon =
+                        pr.radarStatus === 're_review_needed' ? '🔥' : pr.radarStatus === 'reply_needed' ? '💬' : '👀';
+                      return (
+                        <button
+                          key={pr.id}
+                          type="button"
+                          className={`rr-quick-item ${url.trim() === pr.url ? 'selected' : ''}`}
+                          onClick={() => {
+                            if (activeSess) {
+                              onOpen(activeSess.id);
+                            } else {
+                              setUrl(pr.url);
+                              setErr('');
+                              setModelGroup('ALL');
+                              setStep('setup');
+                            }
+                          }}
+                        >
+                          <span className="rr-quick-icon" aria-hidden>
+                            {activeSess ? '🍿' : icon}
+                          </span>
+                          <span className="rr-quick-main">
+                            <span className="rr-quick-top">
+                              <b>{pr.repoName}</b>#{pr.number} · <span className="muted">@{pr.author.login}</span>
+                            </span>
+                            <span className="rr-quick-title">{pr.title}</span>
+                          </span>
+                          <span className="rr-quick-reason">{activeSess ? t.rrResumeBtn : t.rrReason(pr.radarReason)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <ul className="features">
                 {t.features.map(([e, text], i) => (

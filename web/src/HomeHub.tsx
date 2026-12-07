@@ -68,19 +68,23 @@ const DUMMY_BOARD_ROWS: DummyRow[] = [
 
 export interface HomeHubProps {
   myPrsCount: number | null;
+  reviewAttentionCount: number | null;
   sessionsCount: number;
   phonePreview: ReactNode;
   onOpenReview: () => void;
   onOpenBoard: () => void;
+  onOpenReviews: () => void;
   onOpenRecent: () => void;
 }
 
 export function HomeHub({
   myPrsCount,
+  reviewAttentionCount,
   sessionsCount,
   phonePreview,
   onOpenReview,
   onOpenBoard,
+  onOpenReviews,
   onOpenRecent,
 }: HomeHubProps) {
   const { t } = useLang();
@@ -116,6 +120,16 @@ export function HomeHub({
             {isHacker ? '[PR] ' : '📋 '}
             {t.hubCtaBoard}
             {myPrsCount !== null && <span className="nav-prs-badge">{myPrsCount}</span>}
+            <ArrowRight />
+          </button>
+          <button type="button" className="hub-cta-secondary" onClick={onOpenReviews}>
+            {isHacker ? '[RV] ' : '👀 '}
+            {t.hubCtaReviewRadar}
+            {reviewAttentionCount !== null && (
+              <span className={`nav-prs-badge ${reviewAttentionCount > 0 ? 'urgent' : 'subtle'}`}>
+                {reviewAttentionCount}
+              </span>
+            )}
             <ArrowRight />
           </button>
           <a className="hub-cta-repo" href={REPO_URL} target="_blank" rel="noopener noreferrer">

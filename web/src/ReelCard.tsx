@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  REEL_STYLE_BY_ID,
   type CustomComment,
   type Decision,
   type LayoutBlock,
   type LayoutLink,
   type LinkKind,
   type Reel,
+  type ReelStyle,
+  type ReelWidget,
   type Segment,
   type StorySlide,
 } from '@dr/shared';
@@ -324,18 +327,25 @@ export function ReelCard({
   }
 
   const kindsUsed = [...new Set(links.map((l) => l.kind))];
+  const reelStyle: ReelStyle = reel.style && REEL_STYLE_BY_ID[reel.style] ? reel.style : 'spotlight';
+  const styleSpec = REEL_STYLE_BY_ID[reelStyle];
 
   return (
-    <article className={`card review-card ${active ? 'active' : ''} ${decision ? `decided ${decision.verdict}` : ''}`}>
+    <article
+      className={`card review-card reel-style-${reelStyle} ${active ? 'active' : ''} ${decision ? `decided ${decision.verdict}` : ''}`}
+    >
       <StoriesBar progress={progress} index={index} />
 
-      {/* Nagłówek edytorialny: zamiast oklepanego WHAT/WHY/CHECK — naturalny tytuł, krótki kontekst i wyróżniony punkt uwagi */}
+      {/* Nagłówek edytorialny: styl z 10-wariantowego katalogu, tytuł, kontekst i wyróżniony punkt uwagi */}
       <div className="card-head review-head">
         <div className="kicker">
           <span>
             {index + 1}/{total} · {t.round(reel.round)}
           </span>
           <span className={`badge ${reel.kind}`}>{t.kindLabel[reel.kind]}</span>
+          <span className={`badge style-badge st-${reelStyle}`}>
+            {styleSpec.emoji} {t.reelStyleLabel[reelStyle]}
+          </span>
           {reel.fallback && <span className="badge warn">{t.noAiDesc}</span>}
           {decision && <span className={`badge verdict ${decision.verdict}`}>{decision.verdict === 'ok' ? t.ok : t.bad}</span>}
           {active && hud && <span className="hud">{hud}</span>}
@@ -369,7 +379,10 @@ export function ReelCard({
       </div>
 
       <div className="card-body">
-        <div className={`review-workspace ${reel.segments.length === 0 ? 'no-code' : ''}`}>
+        <div className={`review-workspace layout-${styleSpec.layoutMode} ${reel.segments.length === 0 ? 'no-code' : ''}`}>
+          {/* Dedykowany górny widget dla stylów z banerem / przepływem / metrykami */}
+          {reel.widget && <ReelTopWidget style={reelStyle} widget={reel.widget} />}
+
           {/* Lewa strefa: fragmenty kodu + czyste mostki powiązań (nigdy na wierzchu kodu) */}
           {reel.segments.length > 0 && (
             <section
@@ -441,7 +454,7 @@ export function ReelCard({
             </section>
           )}
 
-          {/* Prawa strefa: notatki kontekstowe (z podświetlaniem powiązanej linii) + lista sugestii */}
+          {/* Prawa strefa: boczny widget stylu + notatki kontekstowe + lista sugestii */}
           <aside
             className="review-side"
             onWheel={(e) => {
@@ -449,6 +462,7 @@ export function ReelCard({
               if (el.scrollHeight > el.clientHeight) e.stopPropagation();
             }}
           >
+            {reel.widget && <ReelSideWidget style={reelStyle} widget={reel.widget} />}
             {notes.map((n) => {
               const attached = noteLinks.get(n.id) ?? [];
               const firstLink = attached[0];
@@ -848,6 +862,79 @@ function StoryBody({ st, index }: { st: StorySlide; index: number }) {
           </div>
         </div>
       );
+    case 'risks':
+      return (
+        <>
+          <h2 className="story-headline small">
+            {st.emoji} {st.headline}
+          </h2>
+          <div className="sb-risks">
+            {(st.risks ?? []).map((r, i) => (
+              <div key={i} className={`sb-risk lvl-${r.level}`} style={{ animationDelay: `${0.08 * i}s` }}>
+                <span className={`sb-risk-tag lvl-${r.level}`}>
+                  {r.level === 'high' ? '🔴 HIGH' : r.level === 'med' ? '🟡 MED' : '🔵 LOW'}
+                </span>
+                <div className="sb-risk-copy">
+                  <strong>{r.label}</strong>
+                  {r.detail && <p>{r.detail}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+          {st.body && <p className="story-caption">{st.body}</p>}
+        </>
+      );
+    case 'scope':
+      return (
+        <>
+          <h2 className="story-headline small">
+            {st.emoji} {st.headline}
+          </h2>
+          <div className="sb-scope">
+            <div className="sb-scope-col in">
+              <div className="sb-scope-head">✅ {t.slideInScope}</div>
+              <ul>
+                {(st.inScope ?? []).map((item, i) => (
+                  <li key={i} style={{ animationDelay: `${0.06 * i}s` }}>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="sb-scope-col out">
+              <div className="sb-scope-head">🚫 {t.slideOutOfScope}</div>
+              <ul>
+                {(st.outOfScope ?? []).map((item, i) => (
+                  <li key={i} style={{ animationDelay: `${0.06 * i}s` }}>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          {st.body && <p className="story-caption">{st.body}</p>}
+        </>
+      );
+    case 'timeline':
+      return (
+        <>
+          <h2 className="story-headline small">
+            {st.emoji} {st.headline}
+          </h2>
+          <ol className="sb-timeline">
+            {(st.milestones ?? []).map((m, i) => (
+              <li key={i} style={{ animationDelay: `${0.09 * i}s` }}>
+                <span className="sb-tl-tag">{m.tag}</span>
+                <div className="sb-tl-body">
+                  <strong>{m.label}</strong>
+                  {m.detail && <p>{m.detail}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {st.body && <p className="story-caption">{st.body}</p>}
+        </>
+      );
     case 'glance':
     case 'statement':
     default:
@@ -893,4 +980,217 @@ function Inline({ text }: { text: string }) {
       )}
     </>
   );
+}
+
+const RISK_LEVELS = ['low', 'med', 'high', 'critical'] as const;
+
+/** Górne, pełnoszerokościowe widgety dla stylów rolek z pasem kontekstu nad kodem. */
+function ReelTopWidget({ style, widget }: { style: ReelStyle; widget: ReelWidget }) {
+  const { t } = useLang();
+
+  switch (style) {
+    case 'bug_hunt': {
+      const risk = widget.risk ?? 'med';
+      const activeBars = RISK_LEVELS.indexOf(risk) + 1;
+      return (
+        <div className={`rw-top rw-bughunt risk-${risk}`}>
+          <div className="rw-risk-meter" aria-label={t.widgetRiskLabel[risk]}>
+            <span className="rw-risk-badge">🐛 {t.widgetRiskLabel[risk]}</span>
+            <span className="rw-risk-bars" aria-hidden>
+              {[1, 2, 3, 4].map((n) => (
+                <i key={n} className={n <= activeBars ? `on lvl-${risk}` : ''} />
+              ))}
+            </span>
+          </div>
+          {widget.trigger && (
+            <div className="rw-trigger">
+              <span className="rw-mini-label">{t.widgetTrigger}:</span>{' '}
+              <span>
+                <Inline text={widget.trigger} />
+              </span>
+            </div>
+          )}
+        </div>
+      );
+    }
+    case 'before_after':
+      if (!widget.before || !widget.after) return null;
+      return (
+        <div className="rw-top rw-delta">
+          <div className="rw-delta-side before">
+            <span className="rw-delta-tag">− {t.before}</span>
+            <p>
+              <Inline text={widget.before} />
+            </p>
+          </div>
+          <div className="rw-delta-arrow" aria-hidden>
+            →
+          </div>
+          <div className="rw-delta-side after">
+            <span className="rw-delta-tag">+ {t.after}</span>
+            <p>
+              <Inline text={widget.after} />
+            </p>
+          </div>
+        </div>
+      );
+    case 'flow_trace':
+      if (!widget.steps?.length) return null;
+      return (
+        <div className="rw-top rw-flow">
+          {widget.steps.map((step, i, all) => (
+            <Fragment key={i}>
+              <div className="rw-flow-step">
+                <span className="rw-flow-emoji">{step.emoji ?? i + 1}</span>
+                <span>{step.label}</span>
+              </div>
+              {i < all.length - 1 && (
+                <span className="rw-flow-sep" aria-hidden>
+                  →
+                </span>
+              )}
+            </Fragment>
+          ))}
+        </div>
+      );
+    case 'blast_radius':
+      if (!widget.impacts?.length) return null;
+      return (
+        <div className="rw-top rw-blast">
+          <span className="rw-strip-title">💥 {t.widgetBlastTitle}</span>
+          <div className="rw-blast-list">
+            {widget.impacts.map((imp, i) => (
+              <div key={i} className={`rw-blast-item lvl-${imp.level ?? 'med'}`}>
+                <code className="rw-blast-target">{imp.target}</code>
+                <span className="rw-blast-note">
+                  <Inline text={imp.note} />
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    case 'security_guard':
+      if (!widget.checks?.length) return null;
+      return (
+        <div className="rw-top rw-security">
+          <span className="rw-strip-title">🛡️ {t.widgetSecurityTitle}</span>
+          <div className="rw-sec-list">
+            {widget.checks.map((chk, i) => (
+              <div key={i} className={`rw-sec-pill st-${chk.status}`} title={chk.note}>
+                <span aria-hidden>{chk.status === 'pass' ? '✓' : chk.status === 'risk' ? '🚨' : '👀'}</span>
+                <b>{chk.label}</b>
+                {chk.note && (
+                  <span className="rw-sec-note">
+                    — <Inline text={chk.note} />
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    case 'perf_cost':
+      if (!widget.metrics?.length) return null;
+      return (
+        <div className="rw-top rw-perf">
+          {widget.metrics.map((m, i) => (
+            <div key={i} className="rw-perf-tile">
+              <span className="rw-perf-val">{m.value}</span>
+              <span className="rw-perf-lbl">{m.label}</span>
+            </div>
+          ))}
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+/** Boczne / dzielone widgety dla stylów kontraktowych, edge-case'ów i decyzji architektonicznych. */
+function ReelSideWidget({ style, widget }: { style: ReelStyle; widget: ReelWidget }) {
+  const { t } = useLang();
+
+  switch (style) {
+    case 'contract_check':
+      if (!widget.contract?.length) return null;
+      return (
+        <div className="rw-panel rw-contract">
+          <h4>📜 {t.widgetContractTitle}</h4>
+          <ul className="rw-contract-list">
+            {widget.contract.map((c, i) => (
+              <li key={i} className={`rw-contract-row kind-${c.kind}`}>
+                <span className={`rw-ctag kind-${c.kind}`}>{c.kind.toUpperCase()}</span>
+                <span>
+                  <Inline text={c.text} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    case 'edge_cases':
+      if (!widget.cases?.length) return null;
+      return (
+        <div className="rw-panel rw-cases">
+          <h4>🧪 {t.widgetEdgeCasesTitle}</h4>
+          <ul className="rw-cases-list">
+            {widget.cases.map((c, i) => (
+              <li key={i} className={`rw-case-row st-${c.status}`}>
+                <span className={`rw-case-dot st-${c.status}`} aria-hidden>
+                  {c.status === 'ok' ? '✓' : c.status === 'missing' ? '✗' : '!'}
+                </span>
+                <div className="rw-case-body">
+                  <b>{c.scenario}</b>
+                  {c.note && (
+                    <span className="muted">
+                      <Inline text={c.note} />
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    case 'tradeoff':
+      if (!widget.pros?.length && !widget.cons?.length) return null;
+      return (
+        <div className="rw-panel rw-tradeoff">
+          <div className="rw-to-grid">
+            {widget.pros && widget.pros.length > 0 && (
+              <div className="rw-to-col pros">
+                <div className="rw-to-head">👍 {t.widgetPros}</div>
+                <ul>
+                  {widget.pros.map((p, i) => (
+                    <li key={i}>
+                      <Inline text={p} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {widget.cons && widget.cons.length > 0 && (
+              <div className="rw-to-col cons">
+                <div className="rw-to-head">👎 {t.widgetCons}</div>
+                <ul>
+                  {widget.cons.map((c, i) => (
+                    <li key={i}>
+                      <Inline text={c} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          {widget.alternative && (
+            <div className="rw-to-alt">
+              <b>💡 {t.widgetAlternative}:</b> <Inline text={widget.alternative} />
+            </div>
+          )}
+        </div>
+      );
+    default:
+      return null;
+  }
 }

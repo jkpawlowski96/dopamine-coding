@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AI_STORY_STYLES, REEL_STYLES } from '@dr/shared';
 
 export const PrMapSchema = z.object({
   summary: z.string().describe('2-5 zdań: co PR robi i po co'),
@@ -57,8 +58,64 @@ const LayoutSchema = z.object({
   ),
 });
 
+const LightNoteSchema = z.object({
+  title: z.string().optional().describe('max 5 words'),
+  body: z.string().describe('ONE short sentence, max 22 words: hidden context/invariant/caller expectation'),
+  tone: z.enum(['info', 'warn', 'question']).optional(),
+  ref: z.number().int().optional().describe('optional index into refs that this note attaches to'),
+  line: z.number().int().optional().describe('optional line number inside that ref'),
+  side: z.enum(['L', 'R']).optional(),
+});
+
+const LightLinkSchema = z.object({
+  fromRef: z.number().int().describe('index into refs'),
+  fromLine: z.number().int().optional(),
+  fromSide: z.enum(['L', 'R']).optional(),
+  toRef: z.number().int().describe('index into refs'),
+  toLine: z.number().int().optional(),
+  toSide: z.enum(['L', 'R']).optional(),
+  kind: z.enum(['calls', 'data', 'depends', 'conflict', 'relates', 'tests']),
+  label: z.string().optional().describe('max 3 words'),
+});
+
+const ReelWidgetSchema = z.object({
+  risk: z.enum(['low', 'med', 'high', 'critical']).optional().describe('bug_hunt: risk severity'),
+  trigger: z.string().optional().describe('bug_hunt: 1 sentence when/how it fails'),
+  before: z.string().optional().describe('before_after: old behavior in 1 short sentence'),
+  after: z.string().optional().describe('before_after: new behavior in 1 short sentence'),
+  steps: z
+    .array(z.object({ emoji: z.string().optional(), label: z.string() }))
+    .optional()
+    .describe('flow_trace: 2-5 short steps'),
+  contract: z
+    .array(z.object({ kind: z.enum(['in', 'out', 'invariant', 'breaking']), text: z.string() }))
+    .optional()
+    .describe('contract_check: 2-4 contract facts'),
+  impacts: z
+    .array(z.object({ target: z.string(), note: z.string(), level: z.enum(['low', 'med', 'high']).optional() }))
+    .optional()
+    .describe('blast_radius: 2-4 impacted callers/modules'),
+  cases: z
+    .array(z.object({ scenario: z.string(), status: z.enum(['ok', 'warn', 'missing']), note: z.string().optional() }))
+    .optional()
+    .describe('edge_cases: 2-4 boundary scenarios'),
+  checks: z
+    .array(z.object({ label: z.string(), status: z.enum(['pass', 'check', 'risk']), note: z.string().optional() }))
+    .optional()
+    .describe('security_guard: 2-4 security/trust checks'),
+  metrics: z
+    .array(z.object({ value: z.string(), label: z.string() }))
+    .optional()
+    .describe('perf_cost: 1-3 compact numbers/costs'),
+  pros: z.array(z.string()).optional().describe('tradeoff: 1-3 pros'),
+  cons: z.array(z.string()).optional().describe('tradeoff: 1-3 cons'),
+  alternative: z.string().optional().describe('tradeoff: 1 short sentence describing the alternative'),
+});
+
 export const RawReelSchema = z.object({
   kind: z.enum(['intro', 'hunk', 'cross', 'context', 'decision']),
+  style: z.enum(REEL_STYLES).optional().describe('pick 1 of 10 reel styles from the catalog to match this change'),
+  widget: ReelWidgetSchema.optional().describe('only the fields matching the chosen style'),
   title: z.string().describe('max 8 words'),
   intro: z.object({
     what: z.string().describe('1 sentence, max 20 words: what this fragment is / does'),
@@ -67,6 +124,8 @@ export const RawReelSchema = z.object({
   }),
   refs: z.array(RefSchema),
   suggestions: z.array(SuggestionSchema),
+  notes: z.array(LightNoteSchema).optional().describe('0-2 short context notes (no coordinates needed)'),
+  links: z.array(LightLinkSchema).optional().describe('0-4 code-to-code links between refs (no coordinates needed)'),
   layout: LayoutSchema.optional(),
 });
 
@@ -75,11 +134,14 @@ export const ReelsResponseSchema = z.object({ reels: z.array(RawReelSchema) });
 export type RawReel = z.infer<typeof RawReelSchema>;
 export type RawRef = z.infer<typeof RefSchema>;
 export type RawLayout = z.infer<typeof LayoutSchema>;
+export type RawLightNote = z.infer<typeof LightNoteSchema>;
+export type RawLightLink = z.infer<typeof LightLinkSchema>;
+export type RawReelWidget = z.infer<typeof ReelWidgetSchema>;
 
 export const IntroSlidesSchema = z.object({
   slides: z.array(
     z.object({
-      style: z.enum(['statement', 'quote', 'list', 'stat', 'compare', 'flow', 'question']),
+      style: z.enum(AI_STORY_STYLES),
       emoji: z.string().describe('one fitting emoji'),
       headline: z.string().describe('max 8 words, catchy but factual'),
       body: z.string().describe('statement/quote/question: 2-4 short sentences, max 60 words; other styles: one short caption sentence'),
@@ -89,6 +151,16 @@ export const IntroSlidesSchema = z.object({
       before: z.string().optional().describe('compare: how it was, one sentence'),
       after: z.string().optional().describe('compare: how it is with this PR, one sentence'),
       steps: z.array(z.object({ emoji: z.string().optional(), label: z.string() })).optional().describe('flow: 2-6 steps, label max 5 words'),
+      risks: z
+        .array(z.object({ level: z.enum(['high', 'med', 'low']), label: z.string(), detail: z.string().optional() }))
+        .optional()
+        .describe('risks: 2-4 caveats/flags/migrations from PR description'),
+      inScope: z.array(z.string()).optional().describe('scope: 1-4 short items included in this PR'),
+      outOfScope: z.array(z.string()).optional().describe('scope: 1-4 short items explicitly out of scope'),
+      milestones: z
+        .array(z.object({ tag: z.string(), label: z.string(), detail: z.string().optional() }))
+        .optional()
+        .describe('timeline: 2-4 rollout/migration/test phases'),
     }),
   ),
 });

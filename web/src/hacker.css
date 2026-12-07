@@ -289,3 +289,11 @@
 [data-vibe='hacker'][data-theme='light'] .version-update-btn {
   color: #ffffff;
 }
+
+[data-vibe='hacker'] .rr-quick-strip {
+  border-color: var(--accent-border);
+}
+
+[data-vibe='hacker'] .rr-quick-item:hover:not(:disabled) {
+  box-shadow: 0 0 12px rgba(34, 229, 104, 0.16);
+}
