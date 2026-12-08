@@ -1,96 +1,177 @@
 <div align="center">
 
-# 🎰 Dopamine Coding
+<a href="https://jkpawlowski96.github.io/DopamineCodeReview/">
+  <img src="docs/assets/hero-banner.svg" alt="dopamine.coding — Code review as addictive as a feed, plus a local-first AI cockpit for GitHub PRs" width="100%" />
+</a>
 
-### Code review that's as addictive as a feed — plus a local-first AI command center for all your GitHub PRs.
+<br />
+<br />
 
-![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
-![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
-![AI](https://img.shields.io/badge/AI-Claude%20%7C%20Antigravity-D97757)
-![OS](https://img.shields.io/badge/OS-macOS%20%7C%20Linux-4B5563)
-![Local first](https://img.shields.io/badge/local--first-yes-2ea44f)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+[![Try Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Try%20Live%20Demo-Interactive%20App-d62976?style=for-the-badge)](https://jkpawlowski96.github.io/DopamineCodeReview/)
+[![AI 1-Prompt Install](https://img.shields.io/badge/%F0%9F%A4%96%20AI%20End--to--End-Install%20Prompts-7c4dff?style=for-the-badge)](docs/AI_INSTALL.md)
+[![macOS Guide](https://img.shields.io/badge/%F0%9F%8D%8E%20macOS-Install%20Guide-1f2937?style=for-the-badge)](docs/INSTALL_MACOS.md)
+[![Linux Guide](https://img.shields.io/badge/%F0%9F%90%A7%20Linux-Install%20Guide-1f2937?style=for-the-badge)](docs/INSTALL_LINUX.md)
 
-**Paste a PR link → AI slices the diff into short "reels" → you tap ✅ / 🐛 / 🤔 → comments go back to GitHub.**
+<br />
 
-[![🚀 Try Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Try%20Live%20Demo-Interactive%20PR%20%231-d62976?style=for-the-badge)](https://jkpawlowski96.github.io/DopamineCodeReview/)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Fastify](https://img.shields.io/badge/Fastify-5-000000?style=flat-square&logo=fastify&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white)
+![AI](https://img.shields.io/badge/AI-Claude%20%7C%20Antigravity-D97757?style=flat-square)
+![OS](https://img.shields.io/badge/OS-macOS%20%7C%20Linux-4B5563?style=flat-square)
+![Local First](https://img.shields.io/badge/Local--First-100%25-2ea44f?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)
 
-*One-click interactive demo built from [`demo/`](demo) with pre-generated AI review reels for [PR #1](https://github.com/jkpawlowski96/DopamineCodeReview/pull/1) in English, Polish & Spanish.*
+<br />
+
+[Product Tour](#-product-tour) ·
+[Dual Vibes](#-two-visual-vibes) ·
+[Why Dopamine](#-why-dopamine-coding) ·
+[AI Install](#-zero-effort-ai-install-from-repo-link-only) ·
+[Quick Start](#-quick-start-macos--linux) ·
+[Architecture](#-architecture) ·
+[Docs](#-documentation--guides)
+
+<p>
+  <strong>Paste a PR link → AI slices the diff into visual reels → tap ✅ / ❌ / 🤷 → polished comments go straight to GitHub.</strong><br />
+  <em>Plus a unified local command panel for My PRs, Review Radar, Watchlist, AI Briefings &amp; Voice Automations.</em>
+</p>
 
 </div>
 
 ---
 
-## 📚 Documentation & Guides
+## 🎬 Product Tour
 
-| Guide | What's inside |
-| --- | --- |
-| **[🤖 AI End-to-End Install Prompts](docs/AI_INSTALL.md)** | Copy-paste prompts & CLI one-liners (`claude`, `agy`, `codex`) that install, configure, and verify everything end-to-end **from just the repo URL** |
-| **[🍎 macOS Installation Guide](docs/INSTALL_MACOS.md)** | Homebrew prerequisites, `gh` & AI CLI setup, native `launchd` background service, `say` voice alerts, iTerm2/Terminal launcher, troubleshooting |
-| **[🐧 Linux Installation Guide](docs/INSTALL_LINUX.md)** | Ubuntu/Debian, Fedora, Arch prerequisites, `systemd --user` background service, SSH tunneling for headless servers, `inotify` & TTS tips |
-| **[📚 Features, Configuration & API](docs/FEATURES_AND_API.md)** | Deep dive into every board, all environment variables, local storage layout, and the complete REST + SSE API reference |
+### Swipeable AI Code Review Reels
+
+Instead of scrolling through a 2,000-line raw diff, **dopamine.coding** slices every PR onto a **12×8 visual grid** using a **10×10 AI slide & code reel catalog** — pairing code hunks with edge cases, false-positive warnings, relation links, and one-tap decisions (`O` OK · `X` Bad · `N` Not sure · `S` Skip).
+
+<p align="center">
+  <img src="docs/assets/screenshots/04-reel-code.png" alt="dopamine.coding — AI Code Review Reel with diff, edge cases, risk callout and one-tap review decisions" width="100%" />
+</p>
+
+### Visual Context Before Code & Unified Command Panel
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/03-reel-intro.png" alt="AI Intro Context Slide before diving into code" width="100%" />
+      <br /><br />
+      <strong>📖 Cinematic AI Intro Slides</strong><br />
+      Understand <em>what</em> changed and <em>why</em> before reading a single line of code. Tap <strong>Got it</strong>, <strong>Explain better</strong>, <strong>More slides</strong>, or jump straight <strong>To code</strong>.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/02-panel-dashboard.png" alt="Command Dashboard showing My PRs, To Review, Automations, and live event feed" width="100%" />
+      <br /><br />
+      <strong>🎛️ Command Dashboard (Panel)</strong><br />
+      Live PR KPIs, real-time status &amp; automation feed, one-click watcher toggles, and instant deep links into every PR or review session.
+    </td>
+  </tr>
+</table>
+
+### GitHub PR Boards — Zero Tab Chaos
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/05-prs-board.png" alt="My Pull Requests board with conflicts, CI status, AI Status and 1-Click Fix" width="100%" />
+      <br /><br />
+      <strong>📋 My Pull Requests + 1-Click Fix</strong><br />
+      All your PRs across every repo sorted by urgency (Conflicts, Changes requested, CI failing, Ready to merge) with instant <strong>AI Status</strong> and local repo <strong>Fix</strong> flow.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/05b-review-radar.png" alt="Review Radar showing PRs needing re-review, replies, and GitHub team filters" width="100%" />
+      <br /><br />
+      <strong>👀 Review Radar (User + GitHub Teams)</strong><br />
+      Tracks direct review requests, <strong>GitHub Team</strong> queues (<code>read:org</code>), re-reviews after new commits, and threads waiting for your reply — plus a <strong>PR Watchlist</strong> tab.
+    </td>
+  </tr>
+</table>
+
+### AI Command Hub & Spoken Background Automations
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/06-ai-hub.png" alt="AI Command Hub with Live GitHub PR Voice Briefing and Single PR AI Status Inspector" width="100%" />
+      <br /><br />
+      <strong>🤖 AI Command Hub</strong><br />
+      Run one-shot <strong>Live GitHub PR Voice Briefings</strong>, deep-inspect any PR URL (comments, CI, commits &amp; action needed), or schedule recurring <strong>Custom AI Tasks</strong>.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/07-automations.png" alt="Automations scheduler with voice alerts, Airport PA intro chime and background watchers" width="100%" />
+      <br /><br />
+      <strong>⚡ Automations &amp; Voice Alerts</strong><br />
+      Lightweight background watchers announce CI changes, approvals &amp; new reviews aloud with <strong>6 built-in intro chimes</strong> (Airport, Bell, Alarm, Sonar, Retro, Radio) or custom audio.
+    </td>
+  </tr>
+</table>
 
 ---
 
-## ✨ Why?
+## 🎨 Two Visual Vibes
 
-Reviewing a huge PR means 40 files, 2,000 lines, and a fading attention span. **Dopamine Coding** turns it into
-a series of small, self-contained cards — each with context, one question, and one decision to make — while giving you a local-first PR cockpit for tracking your own PRs, team review queues, watchlists, AI briefings, and spoken background automations.
+Switch instantly between **Dopamine** (vibrant candy gradients, micro-rewards & confetti) and **01 Hacker** (high-contrast emerald terminal cockpit) — both with **Dark / Light** themes, **EN / PL / ES** UI & AI output, and **Corporate vs Sarcastic** review tone.
 
-| 😵 Classic review | 🎰 Dopamine Coding |
-| --- | --- |
-| One giant diff | Short intro slides & 12×8 grid code reels |
-| You dig for context yourself | Every card explains *what*, *why*, *relations*, and *what to watch for* |
-| Scattered GitHub tabs | Unified **Panel**, **My PRs**, **Review Radar (user + teams)** & **Watchlist** |
-| Polling GitHub manually | **Automations** & **AI Hub** with scheduled watchers, briefings & voice alerts |
-| Comments written by hand | Decisions become AI-polished inline PR comments ready to publish |
-
-## 🎬 What a Reel Looks Like
-
-```text
-┌──────────────────────────────────────────────────────────┐
-│  ▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░  9 / 24            🌙 / ☀️    │
-├──────────────────────────────────────────────────────────┤
-│  📌 What: retry on 503 in the payments client            │
-│  🧭 Why:  without it a timeout kills the whole checkout  │
-│                                                          │
-│  ┌─ client.py ────────────────┐   calls    ┌─ retry.py ─┐│
-│  │ + resp = self._send(req)   │ ─────────▶ │ + backoff()││
-│  │ + if resp.status == 503:   │            │ + jitter   ││
-│  └────────────────────────────┘            └────────────┘│
-│  💡 Note: the retry is not idempotent for POST           │
-│                                                          │
-│     [ ✅ OK ]   [ 🐛 Problem ]   [ 🤔 Not sure ]   [ ↷ ]│
-└──────────────────────────────────────────────────────────┘
-```
-
-> The AI designs each card on a 12×8 grid using a **10×10 AI slide & code reel catalog**: caller & callee side by side, before/after views, context notes, and arrows between blocks.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <p align="center">
+        <img src="docs/assets/logo-dopamine.svg" alt="Dopamine Candy Logo" width="42" align="absmiddle" />&nbsp;&nbsp;<strong>Dopamine Vibe</strong>
+      </p>
+      <img src="docs/assets/screenshots/01-start-hero.png" alt="Dopamine Vibe — Starting page with candy logo and neon gradients" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <p align="center">
+        <img src="docs/assets/logo-hacker.svg" alt="Hacker Terminal Logo" width="42" align="absmiddle" />&nbsp;&nbsp;<strong>01 Hacker Vibe</strong>
+      </p>
+      <img src="docs/assets/screenshots/08-hacker-vibe.png" alt="01 Hacker Vibe — Emerald monospace Command Dashboard" width="100%" />
+    </td>
+  </tr>
+</table>
 
 ---
 
-## 🧩 Features
+## ✨ Why Dopamine Coding?
 
-- 🎞️ **Reels & Intro Slides instead of raw diffs.** AI maps the PR, creates visual context slides (**Explain better** / **More slides** / **To code**), and slices code into logical reels with relation arrows (`calls`, `data`, `depends`, `conflict`, `relates`, `tests`) and severity levels (`info`, `minor`, `major`, `blocker`).
-- 🎯 **Fast Decisions & Multi-Round Review.** Tap ✅ OK, 🐛 Problem, 🤷 Unsure, or ↷ Skip (with undo & **Faster** mode), revisit skipped/unsure cards in subsequent rounds, then generate AI-polished review comments, preview before publishing to GitHub, or export as Markdown.
-- 📊 **Panel Dashboard & PR Boards.**
-  - **My PRs:** track your open/merged/closed PRs, CI status, reviews, and launch local fixes in your repo clone.
-  - **Review Radar:** PRs waiting on you directly or via your **GitHub Teams** (`gh auth refresh -s read:org`), highlighting re-reviews and threads needing replies.
-  - **PR Watchlist:** pin any GitHub PR URL with custom notes.
-- 🧠 **AI Hub.** On-demand **AI PR Briefings**, deep **AI PR Status Inspector** (focus on action needed, discussion, CI/risks, or quick TL;DR), and **Custom Scheduled AI Tasks** with presets and optional local repo access.
-- ⚡ **Automations & Voice Alerts.** Background watchers (`my-prs-watch`, `review-radar-watch`) with real-time SSE events, AI change summaries, and spoken alerts with **6 built-in intro chimes** (`airport`, `bell`, `alarm`, `sonar`, `retro_arcade`, `radio_beep`) or custom uploaded audio — via native macOS `say` + `afplay` or Browser Web Speech API on Linux & macOS.
-- 🎨 **Themes, Vibes, Languages & Tone.** Switch between **Dopamine** & **Hacker** visual vibes, **Dark / Light** themes, **EN / PL / ES** UI & AI output, and **Corporate vs Sarcastic** review tone.
-- 🔄 **1-Click GUI Self-Updater.** Bottom-right version badge checks GitHub for newer commits; click **Update** to `git pull --ff-only`, reinstall deps if needed, rebuild, and restart the service automatically on macOS `launchd`.
-- 🔒 **Local-First & `fake` Mode.** Binds strictly to `127.0.0.1`; code stays local and only goes through the local `claude` or `agy` CLI you pick. Includes `DR_ENGINE=fake` for trying the full UI without any AI CLI.
+<table>
+  <tr>
+    <td width="25%" valign="top">
+      <h4>🍬 Dopamine UX</h4>
+      Streaks, tactile cards, emoji bursts, confetti &amp; crisp keyboard shortcuts turn postponed reviews into fast momentum.
+    </td>
+    <td width="25%" valign="top">
+      <h4>🔒 100% Local-First</h4>
+      Binds strictly to <code>127.0.0.1</code>. Code never leaves your machine except through your own local <code>claude</code> or <code>agy</code> CLI.
+    </td>
+    <td width="25%" valign="top">
+      <h4>⚡ 1-Click Fix &amp; Publish</h4>
+      Jump from a failing PR straight into your local clone, or turn reel decisions into AI-polished GitHub review comments.
+    </td>
+    <td width="25%" valign="top">
+      <h4>🔄 Self-Updating GUI</h4>
+      Bottom-right version badge checks GitHub for new commits and pulls, rebuilds &amp; restarts in one click.
+    </td>
+  </tr>
+</table>
 
-👉 *See the full feature tour and API reference in [docs/FEATURES_AND_API.md](docs/FEATURES_AND_API.md).*
+| 😵 Classic GitHub workflow | 🍬 **dopamine.coding** |
+| --- | --- |
+| One massive, exhausting diff | Visual intro slides + bite-sized 12×8 code reels |
+| Digging for context across files | Every reel explains *what*, *why*, *edge cases* & *relations* |
+| 12 open GitHub tabs across repos | Unified **Panel**, **My PRs**, **Review Radar** & **Watchlist** |
+| Constantly refreshing CI & reviews | **Automations** + **AI Hub** with live briefings & voice alerts |
+| Writing repetitive review comments | One-tap decisions → AI-drafted inline comments with preview |
+
+> 👉 Want the complete module breakdown, all 12 environment variables, and every REST/SSE endpoint? Read **[docs/FEATURES_AND_API.md](docs/FEATURES_AND_API.md)**.
 
 ---
 
 ## 🤖 Zero-Effort AI Install (From Repo Link Only)
 
-Don't want to run setup steps manually? Paste this prompt into **Claude Code**, **Antigravity (`agy`)**, **Codex**, or **Cursor** — starting from any empty folder with **only the repo link**:
+Have **Claude Code**, **Antigravity (`agy`)**, **Codex**, or **Cursor**? Skip manual setup completely — paste this prompt in any empty directory using **only the repository URL**:
 
 ````text
 Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview:
@@ -100,7 +181,7 @@ Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowsk
 4. Verify `/api/health`, `/api/providers`, `/api/version`, and `http://localhost:5173/`, then report status and everyday restart/stop/logs commands.
 ````
 
-Or run a **one-liner** directly in your terminal with an existing AI CLI:
+Or run a **single terminal one-liner**:
 
 ```bash
 # Claude Code
@@ -110,44 +191,35 @@ claude "Install and set up Dopamine Coding end-to-end from https://github.com/jk
 agy "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview by reading docs/AI_INSTALL.md and following the Universal Auto-Detect Install for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
 ```
 
-👉 **More prompts** (macOS-specific, Linux-specific, `fake` mode, `codex` one-liner, upgrade/repair): **[docs/AI_INSTALL.md](docs/AI_INSTALL.md)**.
+> 👉 **More AI prompts** (macOS-specific, Linux-specific, `fake` mode, `codex`, upgrade & repair): **[docs/AI_INSTALL.md](docs/AI_INSTALL.md)**.
 
 ---
 
-## 🚀 Manual Quick Start (macOS & Linux)
+## 🚀 Quick Start (macOS & Linux)
 
-**Requirements:**
-- **Node.js 20+** and `npm`
-- **Git** (`git` 2.25+)
-- **[GitHub CLI (`gh`)](https://cli.github.com)** logged in via `gh auth login` *(optional: `gh auth refresh -s read:org` for GitHub Team filtering in Review Radar)*
-- **[`claude` CLI](https://claude.com/claude-code)** and/or **[`agy` CLI](https://antigravity.google)** *(only needed for real AI; skip for `dev:fake`)*
+**Prerequisites:** **Node.js 20+**, **Git**, **[GitHub CLI (`gh`)](https://cli.github.com)** (`gh auth login`, optional `gh auth refresh -s read:org` for GitHub Teams), and **[`claude` CLI](https://claude.com/claude-code)** and/or **[`agy` CLI](https://antigravity.google)** *(optional for `fake` mode)*.
 
 ```bash
 git clone https://github.com/jkpawlowski96/DopamineCodeReview.git
 cd DopamineCodeReview
 npm install
 
-npm run dev:fake   # 🧪 no AI CLI needed — explore the full UI immediately
+npm run dev:fake   # 🧪 zero AI CLI required — explore the full UI right away
 npm run dev        # 🤖 real AI engine (auto-detects claude or agy CLI)
 ```
 
-Open **[http://localhost:5173](http://localhost:5173)** and paste any GitHub PR link (`https://github.com/<owner>/<repo>/pull/<n>`) or jump straight into your **Panel / PRs / AI Hub / Automations**.
+Open **[http://localhost:5173](http://localhost:5173)** and paste any GitHub PR URL (`https://github.com/<owner>/<repo>/pull/<n>`) or launch the **Command Panel**.
 
----
-
-## 💻 Platform Guides: macOS vs Linux
+### Platform Guides
 
 | Capability | 🍎 macOS ([Full Guide →](docs/INSTALL_MACOS.md)) | 🐧 Linux ([Full Guide →](docs/INSTALL_LINUX.md)) |
 | --- | --- | --- |
-| **Package setup** | `brew install node git gh` | `apt` / `dnf` / `pacman` + Node 20+ |
+| **Package manager** | `brew install node git gh` | `apt` / `dnf` / `pacman` + Node 20+ |
 | **Background service** | Native `launchd` LaunchAgent (`com.dopamine-coding`) | Native `systemd --user` (`dopamine-coding.service`) + `linger` |
-| **1-Click GUI Self-Update** | Pull, install, build **+ auto `launchctl kickstart -k`** | Pull, install, build (`tsx watch` reloads server; optional `systemctl --user restart`) |
-| **Voice Alerts & Chimes** | Native macOS `say` + `afplay` (works with browser closed) **or** Browser Web Speech | Browser Web Speech API + Web Audio API chimes (tab open) |
-| **Local Repo & PR Fix** | Auto-discovers local clones + launches **iTerm2 / Terminal.app** | Auto-discovers local clones + copy-paste command for your terminal |
-| **Remote / Headless** | Localhost `127.0.0.1` | Localhost `127.0.0.1` + easy SSH tunnel (`-L 5173:... -L 4317:...`) |
-
-- 👉 **[Read the macOS Installation & `launchd` Guide](docs/INSTALL_MACOS.md)**
-- 👉 **[Read the Linux Installation & `systemd` Guide](docs/INSTALL_LINUX.md)**
+| **1-Click GUI Self-Update** | Pull, install, build **+ auto `launchctl kickstart -k`** | Pull, install, build (`tsx watch` hot-reload; optional `systemctl --user restart`) |
+| **Voice Alerts & Chimes** | Native macOS `say` + `afplay` (works with browser closed) **or** Browser Speech | Browser Web Speech API + Web Audio API chimes (tab open) |
+| **Local PR Fix Flow** | Auto-finds local clones + opens **iTerm2 / Terminal.app** | Auto-finds local clones + copy-paste command |
+| **Headless / Remote** | Localhost `127.0.0.1` | Localhost `127.0.0.1` + SSH tunnel (`-L 5173:... -L 4317:...`) |
 
 ---
 
@@ -155,7 +227,7 @@ Open **[http://localhost:5173](http://localhost:5173)** and paste any GitHub PR 
 
 ```mermaid
 flowchart LR
-    U([👤 Reviewer]) --> W["🖥️ web<br/>React + Vite :5173"]
+    U([👤 Developer]) --> W["🖥️ web<br/>React + Vite :5173"]
     W -- "/api + SSE proxy" --> S["⚙️ server<br/>Fastify :4317"]
     S -- "gh pr / graphql / publish" --> G[(GitHub)]
     S -- "sparse worktrees & state" --> C[("📁 ~/.dopamine-review")]
@@ -164,67 +236,76 @@ flowchart LR
     E -- "Claude" --> AI["🤖 claude CLI"]
     E -- "Antigravity" --> AGY["🚀 agy CLI"]
     E -- "DR_ENGINE=fake" --> F["🧪 FakeEngine"]
-    W -. "types & catalog" .- SH["📦 shared"]
-    S -. "types & catalog" .- SH
+    W -. "types & 10x10 catalog" .- SH["📦 shared"]
+    S -. "types & 10x10 catalog" .- SH
 ```
-
-| Package / Folder | Role |
-| --- | --- |
-| [`server/`](server) | Fastify API, diff parser, reel planner, AI router (`claude`/`agy`/`fake`), sessions, PR boards, watchlist, automations scheduler, self-updater, tests |
-| [`web/`](web) | React UI: Start/Panel dashboard, reel feed, PR boards, AI Hub, Automations board, themes, vibes, i18n, sound FX |
-| [`shared/`](shared) | Shared TypeScript types, 12×8 card layout logic, and 10×10 AI slide & code reel catalog |
-| [`docs/`](docs) | Dedicated guides for [macOS](docs/INSTALL_MACOS.md), [Linux](docs/INSTALL_LINUX.md), [AI End-to-End Install](docs/AI_INSTALL.md), and [Features & API](docs/FEATURES_AND_API.md) |
-| [`demo/`](demo) | Static interactive demo with hardcoded AI responses for PR #1 (GitHub Pages) |
 
 ---
 
-## 🛠️ Commands
+## 📚 Documentation & Guides
 
-| Command | What it does |
+| Guide | What's inside |
+| --- | --- |
+| **[🤖 AI End-to-End Install Prompts](docs/AI_INSTALL.md)** | Ready-to-paste prompts & CLI one-liners (`claude`, `agy`, `codex`) that install, configure & verify everything from just the repo link |
+| **[🍎 macOS Installation Guide](docs/INSTALL_MACOS.md)** | Homebrew setup, `gh` & AI CLIs, `launchd` background service, native `say` voice, iTerm2/Terminal launcher, troubleshooting |
+| **[🐧 Linux Installation Guide](docs/INSTALL_LINUX.md)** | Ubuntu/Debian, Fedora, Arch setup, `systemd --user` service, SSH tunneling for remote boxes, `inotify` & browser TTS tips |
+| **[📚 Features, Configuration & API](docs/FEATURES_AND_API.md)** | Full tour of every board, all 12 environment variables, `~/.dopamine-review` storage layout, and complete REST + SSE API reference |
+
+<details>
+<summary><strong>🛠️ Commands, Key Environment Variables &amp; Repo Layout</strong></summary>
+
+<br />
+
+**npm Scripts**
+
+| Command | Description |
 | --- | --- |
 | `npm run dev` | Start API (`:4317`) + Web UI (`:5173`), auto-detecting `claude` or `agy` |
-| `npm run dev:fake` | Start API + Web UI with `DR_ENGINE=fake` (no AI CLI required) |
+| `npm run dev:fake` | Start API + Web UI with `DR_ENGINE=fake` (no AI CLI needed) |
 | `npm test` | Run server unit tests (`vitest`) |
 | `npm run build` | Build production web bundle into `web/dist` |
 | `npm run build:demo` | Build static interactive demo into `demo/` |
 
-## ⚙️ Key Configuration
+**Key Environment Variables** *(full list of 12 vars in [docs/FEATURES_AND_API.md](docs/FEATURES_AND_API.md#2-configuration-environment-variables))*
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DR_ENGINE` | auto (`claude-cli` → `agy`) | `claude-cli`, `agy`, or `fake` (also switchable in the UI) |
-| `DR_PORT` | `4317` | API server port (`127.0.0.1`) |
-| `DR_LANG` | `English` | Default language for AI-generated explanations & briefings |
-| `DR_CLAUDE_BIN` / `DR_AGY_BIN` | `~/.local/bin/...` or `PATH` | Explicit path overrides for `claude` / `agy` binaries |
-| `DR_DATA_DIR` | `~/.dopamine-review` | On-disk storage for sessions, sparse worktrees, watchlist & automations |
-| `DR_REPOS_DIR` | standard workspace folders | Extra colon/comma-separated folders scanned for local git clones |
+| `DR_ENGINE` | auto (`claude-cli` → `agy`) | `claude-cli`, `agy`, or `fake` |
+| `DR_PORT` | `4317` | API port (`127.0.0.1`) |
+| `DR_LANG` | `English` | Default language for AI explanations & briefings |
+| `DR_CLAUDE_BIN` / `DR_AGY_BIN` | `~/.local/bin/...` or `PATH` | Explicit binary path overrides |
+| `DR_DATA_DIR` | `~/.dopamine-review` | Local storage for sessions, worktrees, watchlist & automations |
+| `DR_REPOS_DIR` | standard workspace folders | Extra directories scanned for local git clones |
 
-👉 *All 12 environment variables & full REST/SSE API endpoints are documented in [docs/FEATURES_AND_API.md](docs/FEATURES_AND_API.md).*
-
----
-
-## 🗂️ Repo Layout
+**Repository Layout**
 
 ```text
 .
-├── docs/           # macOS, Linux, AI end-to-end install & Features/API guides
+├── docs/           # macOS, Linux, AI install, Features/API guides & visual assets
+│   └── assets/     # Vector logos, hero banner & product screenshots
 ├── server/         # Fastify API, planner, diff, AI engines, automations, updater, tests
-├── web/            # React UI (Panel, Reels, PR Boards, AI Hub, Automations)
-├── shared/         # Shared types, layout engine & 10×10 slide/reel catalog
+├── web/            # React UI (Start, Panel, Reels, PR Boards, AI Hub, Automations)
+├── shared/         # Shared TypeScript types, 12x8 layout engine & 10x10 catalog
 ├── demo/           # Static interactive demo for GitHub Pages
 └── package.json    # npm workspaces
 ```
 
-## 📄 License
-
-[MIT](LICENSE) © Jakub Pawlowski
+</details>
 
 ---
 
 <div align="center">
 
-Built so that reviews actually get finished. 💜
+<img src="docs/assets/logo-dopamine.svg" alt="dopamine.coding logo" width="48" />
 
-[🍎 macOS Guide](docs/INSTALL_MACOS.md) · [🐧 Linux Guide](docs/INSTALL_LINUX.md) · [🤖 AI Install Prompts](docs/AI_INSTALL.md) · [📚 Features & API](docs/FEATURES_AND_API.md)
+### Built so that code reviews actually get finished. 💜
+
+[MIT License](LICENSE) © [Jakub Pawłowski](https://github.com/jkpawlowski96)
+
+[🚀 Live Demo](https://jkpawlowski96.github.io/DopamineCodeReview/) ·
+[🍎 macOS Guide](docs/INSTALL_MACOS.md) ·
+[🐧 Linux Guide](docs/INSTALL_LINUX.md) ·
+[🤖 AI Install](docs/AI_INSTALL.md) ·
+[📚 Features & API](docs/FEATURES_AND_API.md)
 
 </div>

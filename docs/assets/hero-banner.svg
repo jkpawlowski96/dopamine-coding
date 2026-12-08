@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420">
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1280" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#170a24"/>
+      <stop offset="48%" stop-color="#0d0b1a"/>
+      <stop offset="100%" stop-color="#091322"/>
+    </linearGradient>
+
+    <radialGradient id="glowLeft" cx="220" cy="140" r="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d62976" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#fa7e1e" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0d0b1a" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowRight" cx="1080" cy="310" r="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c4dff" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#25f4ee" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#0d0b1a" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="borderGrad" x1="0" y1="0" x2="1280" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#feda75" stop-opacity="0.55"/>
+      <stop offset="30%" stop-color="#fa7e1e" stop-opacity="0.55"/>
+      <stop offset="65%" stop-color="#ff4d88" stop-opacity="0.60"/>
+      <stop offset="100%" stop-color="#7c4dff" stop-opacity="0.65"/>
+    </linearGradient>
+
+    <linearGradient id="wordGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fa7e1e"/>
+      <stop offset="48%" stop-color="#ff4d88"/>
+      <stop offset="100%" stop-color="#b44dff"/>
+    </linearGradient>
+
+    <linearGradient id="logoBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#261130"/>
+      <stop offset="100%" stop-color="#120a1c"/>
+    </linearGradient>
+
+    <linearGradient id="logoRing" x1="4" y1="60" x2="60" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#feda75"/>
+      <stop offset="35%" stop-color="#fa7e1e"/>
+      <stop offset="68%" stop-color="#ff4d88"/>
+      <stop offset="100%" stop-color="#7c4dff"/>
+    </linearGradient>
+
+    <linearGradient id="candyWing" x1="8" y1="20" x2="56" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff6b8b"/>
+      <stop offset="100%" stop-color="#d62976"/>
+    </linearGradient>
+
+    <linearGradient id="candyBody" x1="18" y1="18" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff8aa8"/>
+      <stop offset="48%" stop-color="#ff5483"/>
+      <stop offset="100%" stop-color="#d62976"/>
+    </linearGradient>
+
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+
+    <filter id="logoShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#ff4d88" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+
+  <!-- Main rounded card -->
+  <rect x="2" y="2" width="1276" height="416" rx="28" fill="url(#canvasBg)"/>
+  <rect x="2" y="2" width="1276" height="416" rx="28" fill="url(#grid)"/>
+  <rect x="2" y="2" width="1276" height="416" rx="28" fill="url(#glowLeft)"/>
+  <rect x="2" y="2" width="1276" height="416" rx="28" fill="url(#glowRight)"/>
+  <rect x="2" y="2" width="1276" height="416" rx="28" fill="none" stroke="url(#borderGrad)" stroke-width="2.5"/>
+
+  <!-- Top eyebrow pill -->
+  <g transform="translate(390, 44)">
+    <rect x="0" y="0" width="500" height="32" rx="16" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+    <circle cx="24" cy="16" r="4.5" fill="#ff4d88"/>
+    <text x="260" y="21" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#cbd5e1" letter-spacing="0.4">LOCAL-FIRST DEV COCKPIT  ·  MACOS &amp; LINUX  ·  CLAUDE &amp; AGY</text>
+  </g>
+
+  <!-- Center Brand Row: Candy Logo + dopamine.coding -->
+  <g transform="translate(226, 114)">
+    <!-- Custom Dopamine Candy Logo scaled 1.65x (105x105) -->
+    <g transform="translate(0, 2) scale(1.64)" filter="url(#logoShadow)">
+      <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#logoBg)" stroke="url(#logoRing)" stroke-width="3"/>
+      <path d="M13 10.5l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1Z" fill="#feda75" opacity="0.95"/>
+      <path d="M51.5 46l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z" fill="#25f4ee" opacity="0.92"/>
+      <g transform="rotate(-16 32 32)">
+        <path d="M19 32L9.5 21.5C7.2 20.2 6 22.8 7 26.2L8.8 32L7 37.8C6 41.2 7.2 43.8 9.5 42.5Z" fill="url(#candyWing)"/>
+        <path d="M45 32L54.5 21.5C56.8 20.2 58 22.8 57 26.2L55.2 32L57 37.8C58 41.2 56.8 43.8 54.5 42.5Z" fill="url(#candyWing)"/>
+        <path d="M18.5 27.5c-2.6.5-3.2 2.4-1.6 4.5-1.6 2.1-1 4 1.6 4.5" fill="#b32458" opacity="0.6"/>
+        <path d="M45.5 27.5c2.6.5 3.2 2.4 1.6 4.5 1.6 2.1 1 4-1.6 4.5" fill="#b32458" opacity="0.6"/>
+        <ellipse cx="32" cy="32" rx="14.8" ry="13.4" fill="url(#candyBody)"/>
+        <path d="M22.5 25.4A11.2 9.2 0 0 1 33.8 21.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
+        <path d="M26.8 28.4L22.8 32l4 3.6M37.2 28.4L41.2 32l-4 3.6M33.4 27.4l-2.8 9.2" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <!-- Wordmark -->
+    <text x="132" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="84" font-weight="900" letter-spacing="-2.5">
+      <tspan fill="url(#wordGrad)">dopamine</tspan><tspan fill="#ff4d88">.</tspan><tspan fill="#f8fafc">coding</tspan>
+    </text>
+  </g>
+
+  <!-- Subtitle -->
+  <text x="640" y="268" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="23" font-weight="600" fill="#e2e8f0">
+    Swipe through PR diffs like reels — and command every branch, review queue &amp; AI briefing locally.
+  </text>
+
+  <!-- Feature pills row -->
+  <g transform="translate(132, 314)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">
+    <rect x="0" y="0" width="152" height="38" rx="19" fill="#ff4d88" fill-opacity="0.16" stroke="#ff4d88" stroke-opacity="0.5" stroke-width="1.2"/>
+    <text x="76" y="24" text-anchor="middle" fill="#ffd6e6">Code Review Reels</text>
+
+    <rect x="168" y="0" width="166" height="38" rx="19" fill="#7c4dff" fill-opacity="0.16" stroke="#7c4dff" stroke-opacity="0.5" stroke-width="1.2"/>
+    <text x="251" y="24" text-anchor="middle" fill="#e4d9ff">Command Panel</text>
+
+    <rect x="350" y="0" width="160" height="38" rx="19" fill="#38bdf8" fill-opacity="0.15" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.2"/>
+    <text x="430" y="24" text-anchor="middle" fill="#d8f3ff">Review Radar</text>
+
+    <rect x="526" y="0" width="136" height="38" rx="19" fill="#fa7e1e" fill-opacity="0.16" stroke="#fa7e1e" stroke-opacity="0.5" stroke-width="1.2"/>
+    <text x="594" y="24" text-anchor="middle" fill="#ffe4cc">AI Hub</text>
+
+    <rect x="678" y="0" width="178" height="38" rx="19" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-opacity="0.5" stroke-width="1.2"/>
+    <text x="767" y="24" text-anchor="middle" fill="#d1fae5">Voice Automations</text>
+
+    <rect x="872" y="0" width="144" height="38" rx="19" fill="#feda75" fill-opacity="0.14" stroke="#feda75" stroke-opacity="0.45" stroke-width="1.2"/>
+    <text x="944" y="24" text-anchor="middle" fill="#fef3c7">Dopamine / 01</text>
+  </g>
+</svg>
