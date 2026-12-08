@@ -6,7 +6,7 @@ Don't want to configure anything by hand? Paste one of the prompts below into **
 
 The AI agent will detect your OS, check/install prerequisites, clone the repository, install dependencies, configure the background service (`launchd` on macOS or `systemd --user` on Linux), and verify every endpoint end-to-end.
 
-**Repository URL:** `https://github.com/jkpawlowski96/DopamineCodeReview`
+**Repository URL:** `https://github.com/jkpawlowski96/dopamine-coding`
 
 ---
 
@@ -27,13 +27,13 @@ Works on both **macOS** and **Linux** without cloning first. Paste this into any
 
 ````text
 Install and set up Dopamine Coding end-to-end from this repository:
-https://github.com/jkpawlowski96/DopamineCodeReview
+https://github.com/jkpawlowski96/dopamine-coding
 
 Follow these steps carefully:
 1. Detect my OS (`uname -s`), architecture, `$HOME`, user ID (`id -u`), and check installed versions/paths of `git`, `node` (must be >= 20), `npm`, `gh`, `claude`, and `agy`.
    - If Node.js 20+, `git`, or `gh` is missing, install it using the system package manager (Homebrew on macOS; apt/dnf/pacman on Linux) or guide me clearly if elevated permissions are needed.
 2. Check GitHub CLI auth (`gh auth status`). If not logged in, pause and ask me to run `gh auth login` (and optionally `gh auth refresh -s read:org` for GitHub team filtering in Review Radar).
-3. Choose a clean permanent directory (default `~/workspace/DopamineCodeReview`, or reuse it if already cloned), clone `https://github.com/jkpawlowski96/DopamineCodeReview.git`, and run `npm install`.
+3. Choose a clean permanent directory (default `~/workspace/dopamine-coding`, or reuse it if already cloned), clone `https://github.com/jkpawlowski96/dopamine-coding.git`, and run `npm install`.
 4. Read `docs/INSTALL_MACOS.md` (if macOS) or `docs/INSTALL_LINUX.md` (if Linux) in the cloned repo and follow the exact background service instructions:
    - On macOS: stop any process on ports 4317/5173, create `~/.dopamine-coding/logs`, create & `plutil -lint` `~/Library/LaunchAgents/com.dopamine-coding.plist` with full `PATH` (including `node`, `npm`, `gh`, `claude`, `agy` directories), and load it with `launchctl bootstrap gui/<uid>`.
    - On Linux: stop any process on ports 4317/5173, create `~/.config/systemd/user/dopamine-coding.service` with full `PATH` (including `node`, `npm`, `gh`, `claude`, `agy` directories), run `systemctl --user daemon-reload && systemctl --user enable --now dopamine-coding.service`, and enable linger (`loginctl enable-linger $USER`) if supported.
@@ -55,11 +55,11 @@ Paste this into **Claude Code**, **Antigravity (`agy`)**, or **Cursor** on macOS
 
 ````text
 Install Dopamine Coding end-to-end on macOS as a persistent LaunchAgent (`com.dopamine-coding`) from:
-https://github.com/jkpawlowski96/DopamineCodeReview
+https://github.com/jkpawlowski96/dopamine-coding
 
 Do the following:
 1. Check `git`, `node` (>= 20), `npm`, `gh`, `claude`, and `agy`. Install missing `node`, `git`, or `gh` via Homebrew if needed. Verify `gh auth status` (if unauthenticated, tell me to run `gh auth login` and optionally `gh auth refresh -s read:org`).
-2. Clone `https://github.com/jkpawlowski96/DopamineCodeReview.git` into `~/workspace/DopamineCodeReview` (or pull latest if already present) and run `npm install`.
+2. Clone `https://github.com/jkpawlowski96/dopamine-coding.git` into `~/workspace/dopamine-coding` (or pull latest if already present) and run `npm install`.
 3. Stop any existing process listening on ports 4317 or 5173.
 4. Detect exact absolute paths for `npm`, `node`, `gh`, `claude`, `agy`, `$HOME`, `id -u`, and the repo root.
 5. Create `~/.dopamine-coding/logs` and `~/Library/LaunchAgents/com.dopamine-coding.plist`:
@@ -87,12 +87,12 @@ Paste this into **Claude Code**, **Antigravity (`agy`)**, **Codex**, or **Cursor
 
 ````text
 Install Dopamine Coding end-to-end on Linux as a persistent `systemd --user` service (`dopamine-coding.service`) from:
-https://github.com/jkpawlowski96/DopamineCodeReview
+https://github.com/jkpawlowski96/dopamine-coding
 
 Do the following:
 1. Detect my Linux distro and check `git`, `node` (>= 20), `npm`, `gh`, `claude`, and `agy`. Install missing `git`, Node.js 20+, or `gh` (using the instructions in `docs/INSTALL_LINUX.md` once cloned, or standard distro packages).
 2. Verify `gh auth status` (if unauthenticated, pause and tell me to run `gh auth login`, `gh auth setup-git`, and optionally `gh auth refresh -s read:org`).
-3. Clone `https://github.com/jkpawlowski96/DopamineCodeReview.git` into `~/workspace/DopamineCodeReview` (or pull latest if already present) and run `npm install`.
+3. Clone `https://github.com/jkpawlowski96/dopamine-coding.git` into `~/workspace/dopamine-coding` (or pull latest if already present) and run `npm install`.
 4. Stop any process listening on ports 4317 or 5173.
 5. Detect exact absolute paths for `npm`, `node` directory, `gh`, `claude`, `agy`, and the repo root.
 6. Create `~/.config/systemd/user/dopamine-coding.service` with:
@@ -117,7 +117,7 @@ Do the following:
 Want to try Dopamine Coding locally in 60 seconds without installing `claude`/`agy` or background services?
 
 ````text
-Clone https://github.com/jkpawlowski96/DopamineCodeReview.git into ~/workspace/DopamineCodeReview, verify Node.js 20+ and npm are installed, run `npm install` and `npm test`, then start it in fake mode (`npm run dev:fake`) and confirm that http://127.0.0.1:4317/api/health and http://localhost:5173/ respond successfully. Give me the link to open in my browser.
+Clone https://github.com/jkpawlowski96/dopamine-coding.git into ~/workspace/dopamine-coding, verify Node.js 20+ and npm are installed, run `npm install` and `npm test`, then start it in fake mode (`npm run dev:fake`) and confirm that http://127.0.0.1:4317/api/health and http://localhost:5173/ respond successfully. Give me the link to open in my browser.
 ````
 
 ---
@@ -129,19 +129,19 @@ If you already have an AI CLI installed on macOS or Linux, you can trigger an en
 ### Claude Code (`claude`)
 
 ```bash
-claude "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview by reading its docs/AI_INSTALL.md and following the Universal Auto-Detect Install steps for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
+claude "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/dopamine-coding by reading its docs/AI_INSTALL.md and following the Universal Auto-Detect Install steps for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
 ```
 
 ### Antigravity CLI (`agy`)
 
 ```bash
-agy "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview by reading its docs/AI_INSTALL.md and following the Universal Auto-Detect Install steps for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
+agy "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/dopamine-coding by reading its docs/AI_INSTALL.md and following the Universal Auto-Detect Install steps for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
 ```
 
 ### OpenAI Codex CLI (`codex`)
 
 ```bash
-codex "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview by reading its docs/AI_INSTALL.md and following the Universal Auto-Detect Install steps for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
+codex "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/dopamine-coding by reading its docs/AI_INSTALL.md and following the Universal Auto-Detect Install steps for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
 ```
 
 ---
@@ -151,7 +151,7 @@ codex "Install and set up Dopamine Coding end-to-end from https://github.com/jkp
 Already installed Dopamine Coding and want an AI agent to pull the latest version, fix a broken service/PATH, or verify everything?
 
 ````text
-Inspect my local Dopamine Coding installation (from https://github.com/jkpawlowski96/DopamineCodeReview):
+Inspect my local Dopamine Coding installation (from https://github.com/jkpawlowski96/dopamine-coding):
 1. Locate the cloned repository and check `git status` and `git log -1`.
 2. If the working tree is clean, run `git pull --ff-only`, `npm install`, and `npm test`.
 3. Check `gh auth status` (including whether `read:org` scope is present for Review Radar teams) and check `claude` / `agy` CLI availability.

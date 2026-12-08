@@ -1,10 +1,10 @@
 import type { PrInfo, PrMap, Reel, ReviewTone, Segment, StorySlide, UiLang } from '@dr/shared';
 
-export const DEMO_PR_URL = 'https://github.com/jkpawlowski96/DopamineCodeReview/pull/1';
+export const DEMO_PR_URL = 'https://github.com/jkpawlowski96/dopamine-coding/pull/1';
 
 export const DEMO_PR: PrInfo = {
   owner: 'jkpawlowski96',
-  repo: 'DopamineCodeReview',
+  repo: 'dopamine-coding',
   number: 1,
   title: 'Add retry with backoff and PR metadata cache for GitHub CLI',
   body: `Adds automatic retries with exponential backoff for transient gh / git CLI failures and an in-memory 60-second TTL cache for PR metadata lookups.

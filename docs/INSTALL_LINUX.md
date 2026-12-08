@@ -107,19 +107,19 @@ gh auth status
 
 ## 2. Clone & Install
 
-Choose a permanent folder (for example `~/workspace/DopamineCodeReview`):
+Choose a permanent folder (for example `~/workspace/dopamine-coding`):
 
 ```bash
 mkdir -p ~/workspace
 cd ~/workspace
 
 # HTTPS (works seamlessly with `gh auth setup-git`)
-git clone https://github.com/jkpawlowski96/DopamineCodeReview.git
+git clone https://github.com/jkpawlowski96/dopamine-coding.git
 
 # Or SSH
-# git clone git@github.com:jkpawlowski96/DopamineCodeReview.git
+# git clone git@github.com:jkpawlowski96/dopamine-coding.git
 
-cd DopamineCodeReview
+cd dopamine-coding
 npm install
 ```
 
@@ -237,7 +237,7 @@ curl -s http://localhost:5173/api/version
 
 > **No `systemd --user` (e.g., containers or minimal WSL2)?** You can run Dopamine Coding inside `tmux`:
 > ```bash
-> tmux new-session -d -s dopamine-coding "cd ~/workspace/DopamineCodeReview && npm run dev"
+> tmux new-session -d -s dopamine-coding "cd ~/workspace/dopamine-coding && npm run dev"
 > ```
 
 ---
@@ -270,7 +270,7 @@ Then open **http://localhost:5173** in your local browser — everything works s
 - **From the GUI:** click **Update** in the bottom-right version badge (then optionally run `systemctl --user restart dopamine-coding`).
 - **Manual CLI update:**
   ```bash
-  cd ~/workspace/DopamineCodeReview
+  cd ~/workspace/dopamine-coding
   git pull --ff-only
   npm install
   systemctl --user restart dopamine-coding   # if running as systemd --user service
@@ -304,7 +304,7 @@ systemctl --user daemon-reload
 rm -rf ~/.dopamine-review ~/.dopamine-coding
 
 # 3. Remove the cloned repository
-rm -rf ~/workspace/DopamineCodeReview
+rm -rf ~/workspace/dopamine-coding
 ```
 
 ---

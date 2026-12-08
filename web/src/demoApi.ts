@@ -902,7 +902,7 @@ export const demoApi = {
     updateAvailable: false,
     canUpdate: false,
     blockedReason: 'demo',
-    repoUrl: 'https://github.com/jkpawlowski96/DopamineCodeReview',
+    repoUrl: 'https://github.com/jkpawlowski96/dopamine-coding',
     managedService: null,
     checkedAt: new Date().toISOString(),
   }),

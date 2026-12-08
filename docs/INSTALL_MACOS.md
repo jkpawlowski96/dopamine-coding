@@ -88,19 +88,19 @@ Dopamine Coding is **local-first**: it never asks for raw API keys in the browse
 
 ## 2. Clone & Install
 
-Choose a permanent directory (for example `~/workspace/DopamineCodeReview`):
+Choose a permanent directory (for example `~/workspace/dopamine-coding`):
 
 ```bash
 mkdir -p ~/workspace
 cd ~/workspace
 
 # HTTPS (works out of the box)
-git clone https://github.com/jkpawlowski96/DopamineCodeReview.git
+git clone https://github.com/jkpawlowski96/dopamine-coding.git
 
 # Or SSH (if your SSH key is configured on GitHub)
-# git clone git@github.com:jkpawlowski96/DopamineCodeReview.git
+# git clone git@github.com:jkpawlowski96/dopamine-coding.git
 
-cd DopamineCodeReview
+cd dopamine-coding
 npm install
 ```
 
@@ -273,7 +273,7 @@ In `/api/version`, verify you see `"managedService": "com.dopamine-coding"` — 
 - **From the GUI (recommended when using `launchd`):** click the **Update** button in the bottom-right version badge.
 - **Manual CLI update:**
   ```bash
-  cd ~/workspace/DopamineCodeReview
+  cd ~/workspace/dopamine-coding
   git pull --ff-only
   npm install
   launchctl kickstart -k gui/$(id -u)/com.dopamine-coding   # if running as LaunchAgent
@@ -305,7 +305,7 @@ rm -f ~/Library/LaunchAgents/com.dopamine-coding.plist
 rm -rf ~/.dopamine-coding ~/.dopamine-review
 
 # 3. Remove the cloned repository
-rm -rf ~/workspace/DopamineCodeReview
+rm -rf ~/workspace/dopamine-coding
 ```
 
 ---

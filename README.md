@@ -1,13 +1,13 @@
 <div align="center">
 
-<a href="https://jkpawlowski96.github.io/DopamineCodeReview/">
+<a href="https://jkpawlowski96.github.io/dopamine-coding/">
   <img src="docs/assets/hero-banner.svg" alt="dopamine.coding — Your local-first AI developer cockpit: Command Panel, Voice Automations, PR Boards & Code Review Reels" width="100%" />
 </a>
 
 <br />
 <br />
 
-[![Try Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Try%20Live%20Demo-Interactive%20App-d62976?style=for-the-badge)](https://jkpawlowski96.github.io/DopamineCodeReview/)
+[![Try Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Try%20Live%20Demo-Interactive%20App-d62976?style=for-the-badge)](https://jkpawlowski96.github.io/dopamine-coding/)
 [![AI 1-Prompt Install](https://img.shields.io/badge/%F0%9F%A4%96%20AI%20End--to--End-Install%20Prompts-7c4dff?style=for-the-badge)](docs/AI_INSTALL.md)
 [![macOS Guide](https://img.shields.io/badge/%F0%9F%8D%8E%20macOS-Install%20Guide-1f2937?style=for-the-badge)](docs/INSTALL_MACOS.md)
 [![Linux Guide](https://img.shields.io/badge/%F0%9F%90%A7%20Linux-Install%20Guide-1f2937?style=for-the-badge)](docs/INSTALL_LINUX.md)
@@ -186,9 +186,9 @@ Switch instantly between **Dopamine** (vibrant candy gradients, micro-rewards & 
 Have **Claude Code**, **Antigravity (`agy`)**, **Codex**, or **Cursor**? Skip manual setup completely — paste this prompt in any empty directory using **only the repository URL**:
 
 ````text
-Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview:
+Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/dopamine-coding:
 1. Detect my OS (macOS or Linux), check/install prerequisites (Node.js 20+, git, gh), and check `gh auth status` plus `claude` / `agy` CLI availability.
-2. Clone the repo into ~/workspace/DopamineCodeReview and run `npm install`.
+2. Clone the repo into ~/workspace/dopamine-coding and run `npm install`.
 3. Follow `docs/INSTALL_MACOS.md` (macOS LaunchAgent `com.dopamine-coding`) or `docs/INSTALL_LINUX.md` (Linux `systemd --user` unit `dopamine-coding.service`) so it runs persistently in the background with the right PATH for node, npm, gh, claude, and agy.
 4. Verify `/api/health`, `/api/providers`, `/api/version`, and `http://localhost:5173/`, then report status and everyday restart/stop/logs commands.
 ````
@@ -197,10 +197,10 @@ Or run a **single terminal one-liner**:
 
 ```bash
 # Claude Code
-claude "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview by reading docs/AI_INSTALL.md and following the Universal Auto-Detect Install for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
+claude "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/dopamine-coding by reading docs/AI_INSTALL.md and following the Universal Auto-Detect Install for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
 
 # Antigravity CLI
-agy "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview by reading docs/AI_INSTALL.md and following the Universal Auto-Detect Install for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
+agy "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/dopamine-coding by reading docs/AI_INSTALL.md and following the Universal Auto-Detect Install for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
 ```
 
 > 👉 **More AI prompts** (macOS-specific, Linux-specific, `fake` mode, `codex`, upgrade & repair): **[docs/AI_INSTALL.md](docs/AI_INSTALL.md)**.
@@ -212,8 +212,8 @@ agy "Install and set up Dopamine Coding end-to-end from https://github.com/jkpaw
 **Prerequisites:** **Node.js 20+**, **Git**, **[GitHub CLI (`gh`)](https://cli.github.com)** (`gh auth login`, optional `gh auth refresh -s read:org` for GitHub Teams), and **[`claude` CLI](https://claude.com/claude-code)** and/or **[`agy` CLI](https://antigravity.google)** *(optional for `fake` mode)*.
 
 ```bash
-git clone https://github.com/jkpawlowski96/DopamineCodeReview.git
-cd DopamineCodeReview
+git clone https://github.com/jkpawlowski96/dopamine-coding.git
+cd dopamine-coding
 npm install
 
 npm run dev:fake   # 🧪 zero AI CLI required — explore the full UI right away
@@ -312,9 +312,12 @@ flowchart LR
 
 ### Built so that code reviews actually get finished. 💜
 
-[MIT License](LICENSE) © [Jakub Pawłowski](https://github.com/jkpawlowski96)
+[MIT License](LICENSE) © [Jakub Pawłowski](https://github.com/jkpawlowski96) · [LinkedIn](https://www.linkedin.com/in/jakubp) · [GitHub](https://github.com/jkpawlowski96)
 
-[🚀 Live Demo](https://jkpawlowski96.github.io/DopamineCodeReview/) ·
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Jakub%20Paw%C5%82owski-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/jakubp)
+[![GitHub](https://img.shields.io/badge/GitHub-@jkpawlowski96-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/jkpawlowski96)
+
+[🚀 Live Demo](https://jkpawlowski96.github.io/dopamine-coding/) ·
 [🍎 macOS Guide](docs/INSTALL_MACOS.md) ·
 [🐧 Linux Guide](docs/INSTALL_LINUX.md) ·
 [🤖 AI Install](docs/AI_INSTALL.md) ·

@@ -3,8 +3,9 @@ import { ArrowRight, Logo } from './icons';
 import { useLang } from './i18n';
 import { useVibe } from './theme';
 
-const REPO_URL = 'https://github.com/jkpawlowski96/DopamineCodeReview';
+const REPO_URL = 'https://github.com/jkpawlowski96/dopamine-coding';
 const AUTHOR_URL = 'https://github.com/jkpawlowski96';
+const LINKEDIN_URL = 'https://www.linkedin.com/in/jakubp';
 const HACKER_PILLAR_TAGS = ['01', '0x', '>_', '//'];
 const HACKER_LOOP_TAGS = ['[01]', '[02]', '[03]'];
 const HACKER_WORDS = ['010101_FLOW', 'ROOT_ACCESS', 'ZERO_LATENCY', 'LOCAL_SHELL', 'MATRIX_MODE'];
@@ -325,9 +326,13 @@ export function HomeHub({
             {isHacker ? '>_ ' : '👤 '}
             {t.hubFooterProfile} ↗
           </a>
+          <a className="hub-footer-btn" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+            {isHacker ? '[in] ' : '💼 '}
+            LinkedIn ↗
+          </a>
           <a className="hub-footer-btn primary" href={REPO_URL} target="_blank" rel="noopener noreferrer">
             {isHacker ? '[git] ' : '⭐ '}
-            {t.hubFooterStarRepo} · DopamineCodeReview ↗
+            {t.hubFooterStarRepo} · dopamine-coding ↗
           </a>
         </div>
       </footer>
