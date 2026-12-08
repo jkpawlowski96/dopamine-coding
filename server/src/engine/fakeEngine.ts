@@ -5,7 +5,7 @@ import type { CommentSeed, DecisionNote, EngineContext, ReviewEngine } from './t
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Deterministyczny silnik bez AI: do rozwoju UI i testów end-to-end (DR_ENGINE=fake). */
+/** Deterministyczny silnik bez AI: do rozwoju UI i testów end-to-end (DC_ENGINE=fake). */
 export class FakeEngine implements ReviewEngine {
   async mapPr(ctx: EngineContext): Promise<PrMap> {
     await delay(200);

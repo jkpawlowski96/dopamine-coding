@@ -1,5 +1,5 @@
 // Smoke test prawdziwego silnika (claude -p / agy -p) na jednym PR, bez UI i bez zapisu do bazy aplikacji.
-// Użycie: DR_DATA_DIR=... npx tsx scripts/smoke-real.ts <pr-url> [model] [mode] [provider]
+// Użycie: DC_DATA_DIR=... npx tsx scripts/smoke-real.ts <pr-url> [model] [mode] [provider]
 import { defaultLayout, type AiProvider } from '@dr/shared';
 import { AgyCliEngine } from '../src/engine/agyEngine.js';
 import { ClaudeCliEngine } from '../src/engine/claudeEngine.js';
@@ -9,7 +9,7 @@ import { Store } from '../src/store.js';
 const [url, model, mode, rawProvider] = process.argv.slice(2);
 if (!url) throw new Error('usage: smoke-real.ts <pr-url> [model] [mode] [claude|agy]');
 
-const provider: AiProvider = rawProvider === 'agy' || process.env.DR_ENGINE === 'agy' ? 'agy' : 'claude';
+const provider: AiProvider = rawProvider === 'agy' || (process.env.DC_ENGINE ?? process.env.DR_ENGINE) === 'agy' ? 'agy' : 'claude';
 const engine = provider === 'agy' ? new AgyCliEngine() : new ClaudeCliEngine();
 const m = new SessionManager(new Store(':memory:'), engine);
 const t0 = Date.now();

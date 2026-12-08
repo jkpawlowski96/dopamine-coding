@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import type { AppUpdateStatus, AppVersionInfo } from '@dr/shared';
+import { dcEnv } from './env.js';
 import { DATA_DIR } from './github.js';
 
 const execFileAsync = promisify(execFile);
@@ -38,7 +39,7 @@ export function normalizeRepoUrl(raw: string | null): string | undefined {
 /** Zwraca nazwę aktywnego LaunchAgenta macOS, jeśli serwer działa pod kontrolą launchd. */
 export function detectLaunchdService(env: NodeJS.ProcessEnv = process.env): string | null {
   if (process.platform !== 'darwin') return null;
-  const explicit = env.DR_LAUNCHD_SERVICE?.trim();
+  const explicit = dcEnv('LAUNCHD_SERVICE', env)?.trim();
   if (explicit) return explicit;
   const xpc = env.XPC_SERVICE_NAME?.trim();
   if (!xpc || xpc === '0' || xpc.startsWith('application.')) return null;

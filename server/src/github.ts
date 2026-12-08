@@ -4,10 +4,11 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { FileDiff, PrInfo } from '@dr/shared';
+import { dcEnv } from './env.js';
 
 const run = promisify(execFile);
 
-export const DATA_DIR = process.env.DR_DATA_DIR ?? path.join(homedir(), '.dopamine-review');
+export const DATA_DIR = dcEnv('DATA_DIR') ?? path.join(homedir(), '.dopamine-review');
 
 export function parsePrUrl(url: string): { owner: string; repo: string; number: number } {
   const m = url.trim().match(/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/);
@@ -48,7 +49,7 @@ export function sparseDirs(files: FileDiff[]): string[] {
 /**
  * Checkout wersji HEAD PR-a, żeby AI mogło czytać także niezmieniony kod.
  * Monorepo potrafi mieć dziesiątki GB, więc: klon płytki (depth 1, bez blobów) + osobny worktree na PR
- * ze sparse checkoutem tylko katalogów dotkniętych PR-em. DR_FULL_CHECKOUT=1 wyłącza sparse.
+ * ze sparse checkoutem tylko katalogów dotkniętych PR-em. DC_FULL_CHECKOUT=1 wyłącza sparse.
  */
 export async function ensureWorktree(pr: PrInfo, files: FileDiff[] = []): Promise<string> {
   const repoDir = path.join(DATA_DIR, 'repos', `${pr.owner}__${pr.repo}`);
@@ -61,7 +62,7 @@ export async function ensureWorktree(pr: PrInfo, files: FileDiff[] = []): Promis
   }
   await sh('git', ['fetch', '--depth=1', 'origin', `pull/${pr.number}/head`], repoDir);
   await sh('git', ['worktree', 'add', '--detach', '--no-checkout', wtDir, 'FETCH_HEAD'], repoDir);
-  const dirs = process.env.DR_FULL_CHECKOUT ? [] : sparseDirs(files);
+  const dirs = dcEnv('FULL_CHECKOUT') ? [] : sparseDirs(files);
   if (dirs.length) await sh('git', ['sparse-checkout', 'set', '--cone', ...dirs], wtDir);
   await sh('git', ['checkout'], wtDir);
   return wtDir;

@@ -101,7 +101,7 @@ gh auth status
 - **Claude Code (`claude`):** follow [claude.com/claude-code](https://claude.com/claude-code) and verify with `claude --version`.
 - **Antigravity CLI (`agy`):** follow [antigravity.google](https://antigravity.google) and verify with `agy --version`.
 
-> **Tip:** Both binaries are auto-detected in `~/.local/bin` or `PATH`. You can also set `DR_CLAUDE_BIN` / `DR_AGY_BIN` explicitly (see [Configuration](FEATURES_AND_API.md#2-configuration-environment-variables)).
+> **Tip:** Both binaries are auto-detected in `~/.local/bin` or `PATH`. You can also set `DC_CLAUDE_BIN` / `DC_AGY_BIN` explicitly (see [Configuration](FEATURES_AND_API.md#2-configuration-environment-variables)).
 
 ---
 
@@ -204,7 +204,7 @@ WantedBy=default.target
 ```
 
 > **Tip:** Add any optional env vars via additional `Environment=` lines, for example:
-> `Environment=DR_LANG=Polish` or `Environment=DR_REPOS_DIR=%h/workspace:%h/src`.
+> `Environment=DC_LANG=Polish` or `Environment=DC_REPOS_DIR=%h/workspace:%h/src`.
 
 ### Step 3: Enable, start, and verify
 
@@ -260,7 +260,7 @@ Then open **http://localhost:5173** in your local browser — everything works s
 | --- | --- |
 | **Core Review Reels, AI Hub, PR Boards, Automations** | **100% supported** — identical to macOS. |
 | **Voice Alerts & Intro Chimes** | Automatically uses **Browser Web Speech API** (`browser` mode) + Web Audio API for the 6 built-in intro chimes & custom audio uploads. Keep the Dopamine Coding tab open to hear spoken alerts. *(If your browser reports no TTS voices on Linux, install `speech-dispatcher` and `espeak-ng`, e.g. `sudo apt install speech-dispatcher espeak-ng`, then restart your browser.)* |
-| **Local Repo Discovery & PR Fix Modal** | Scans `~/workspace`, `~/work`, `~/src`, `~/code`, `~/dev`, `~/projects`, `~/repos`, `~/git` + `DR_REPOS_DIR` just like macOS. Native `osascript` terminal spawning is macOS-only, so on Linux copy-paste the generated fix command into your terminal. |
+| **Local Repo Discovery & PR Fix Modal** | Scans `~/workspace`, `~/work`, `~/src`, `~/code`, `~/dev`, `~/projects`, `~/repos`, `~/git` + `DC_REPOS_DIR` just like macOS. Native `osascript` terminal spawning is macOS-only, so on Linux copy-paste the generated fix command into your terminal. |
 | **1-Click GUI Self-Updater** | Clicking **Update** in the bottom-right version badge runs `git pull --ff-only`, installs updated npm deps if needed, and runs `npm run build`. In `npm run dev` mode, `tsx watch` reloads changed server files automatically; for a clean full restart after major updates, run `systemctl --user restart dopamine-coding`. |
 
 ---
@@ -283,11 +283,11 @@ Then open **http://localhost:5173** in your local browser — everything works s
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `ENOSPC: System limit for number of file watchers reached` | Linux default `inotify` watch limit is too low for `tsx watch` / Vite | Increase it: `echo fs.inotify.max_user_watches=524288 \| sudo tee -a /etc/sysctl.conf && sudo sysctl -p` |
-| `claude` or `agy` not detected under `systemd --user` | Service `PATH` misses `~/.local/bin` or `nvm`/`fnm` bin dir | Check `which claude` / `which agy`, add their directory to `Environment=PATH=...` (or set `DR_CLAUDE_BIN` / `DR_AGY_BIN`), then `systemctl --user daemon-reload && systemctl --user restart dopamine-coding` |
+| `claude` or `agy` not detected under `systemd --user` | Service `PATH` misses `~/.local/bin` or `nvm`/`fnm` bin dir | Check `which claude` / `which agy`, add their directory to `Environment=PATH=...` (or set `DC_CLAUDE_BIN` / `DC_AGY_BIN`), then `systemctl --user daemon-reload && systemctl --user restart dopamine-coding` |
 | `Missing read:org scope in gh CLI` in Review Radar | `gh` token lacks org-read scope | Run `gh auth refresh -s read:org` |
 | `git fetch` fails in background updater | Git prompts for credentials with `GIT_TERMINAL_PROMPT=0` | Run `gh auth setup-git` (HTTPS) or configure passwordless SSH agent / deploy key |
 | `systemctl --user` says `Failed to connect to bus` | No user D-Bus session (common in Docker or `su` shells) | Use a normal login shell (`ssh user@host`), export `XDG_RUNTIME_DIR=/run/user/$(id -u)`, or run via `tmux` |
-| `EADDRINUSE` on port `4317` or `5173` | Another instance is already running | Stop it (`fuser -k 4317/tcp 5173/tcp`) or set `DR_PORT` |
+| `EADDRINUSE` on port `4317` or `5173` | Another instance is already running | Stop it (`fuser -k 4317/tcp 5173/tcp`) or set `DC_PORT` |
 | No speech audio in browser alerts | Linux desktop lacks speech backend | Install `speech-dispatcher` + `espeak-ng` and restart Chromium/Firefox |
 
 ---

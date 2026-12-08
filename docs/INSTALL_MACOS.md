@@ -82,7 +82,7 @@ Dopamine Coding is **local-first**: it never asks for raw API keys in the browse
 - **Claude Code (`claude`):** install from [claude.com/claude-code](https://claude.com/claude-code) and verify with `claude --version`.
 - **Antigravity CLI (`agy`):** install from [antigravity.google](https://antigravity.google) and verify with `agy --version`.
 
-> **Tip:** Both CLIs are auto-detected from `~/.local/bin` or your `PATH`. You can override their exact binary paths using `DR_CLAUDE_BIN` and `DR_AGY_BIN` (see [Configuration](FEATURES_AND_API.md#2-configuration-environment-variables)).
+> **Tip:** Both CLIs are auto-detected from `~/.local/bin` or your `PATH`. You can override their exact binary paths using `DC_CLAUDE_BIN` and `DC_AGY_BIN` (see [Configuration](FEATURES_AND_API.md#2-configuration-environment-variables)).
 
 ---
 
@@ -258,7 +258,7 @@ In `/api/version`, verify you see `"managedService": "com.dopamine-coding"` — 
 - To install higher-quality voices: **System Settings → Accessibility → Spoken Content → System Voice → Manage Voices…**.
 
 ### 💻 One-Click Terminal Launcher (iTerm2 / Terminal.app)
-- From **My PRs** and the **PR Fix Modal**, Dopamine Coding scans common workspace folders (`~/workspace`, `~/work`, `~/src`, `~/code`, `~/dev`, `~/projects`, `~/repos`, `~/git` plus `DR_REPOS_DIR`) to match local git clones by remote URL.
+- From **My PRs** and the **PR Fix Modal**, Dopamine Coding scans common workspace folders (`~/workspace`, `~/work`, `~/src`, `~/code`, `~/dev`, `~/projects`, `~/repos`, `~/git` plus `DC_REPOS_DIR`) to match local git clones by remote URL.
 - On macOS, clicking **Launch in Terminal** opens **iTerm2** (preferred if `/Applications/iTerm.app` exists) or **Terminal.app** via `osascript` and runs the command in the matched repo directory.
 - On first use, macOS may prompt you to allow Automation permission for Terminal/iTerm2 — approve it in **System Settings → Privacy & Security → Automation**.
 
@@ -285,10 +285,10 @@ In `/api/version`, verify you see `"managedService": "com.dopamine-coding"` — 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `claude` or `agy` shows as unavailable in UI under `launchd` | LaunchAgent `PATH` doesn't include where the CLI is installed | Run `which claude` / `which agy`, add their parent folder to `PATH` in `com.dopamine-coding.plist` (or set `DR_CLAUDE_BIN` / `DR_AGY_BIN`), then reload the plist |
+| `claude` or `agy` shows as unavailable in UI under `launchd` | LaunchAgent `PATH` doesn't include where the CLI is installed | Run `which claude` / `which agy`, add their parent folder to `PATH` in `com.dopamine-coding.plist` (or set `DC_CLAUDE_BIN` / `DC_AGY_BIN`), then reload the plist |
 | `env: node: No such file or directory` in `stderr.log` | `launchd` doesn't load `~/.zshrc` (so `nvm`/`fnm` isn't in `PATH`) | Add the directory from `dirname $(which node)` to `PATH` in the plist and reload |
 | `Missing read:org scope in gh CLI` in Review Radar | `gh` token lacks org-read scope for team listing | Run `gh auth refresh -s read:org` |
-| `EADDRINUSE` on port `4317` or `5173` | Another dev instance is already running | Stop it (`lsof -ti :4317,:5173 \| xargs kill`) or change `DR_PORT` |
+| `EADDRINUSE` on port `4317` or `5173` | Another dev instance is already running | Stop it (`lsof -ti :4317,:5173 \| xargs kill`) or change `DC_PORT` |
 | Self-updater says `local repository has uncommitted changes` | Dirty working tree | Run `git status`, commit or stash local edits, then retry **Update** |
 | Terminal launcher fails with AppleScript error | macOS Automation permission denied | Enable permission in **System Settings → Privacy & Security → Automation** |
 

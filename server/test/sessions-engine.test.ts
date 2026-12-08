@@ -155,7 +155,7 @@ describe('callClaude', () => {
 
   it('parses structured_output and always strips MCP tools', async () => {
     const { bin, argsFile } = fakeBin(JSON.stringify({ is_error: false, structured_output: { n: 7 }, total_cost_usd: 0.01 }));
-    process.env.DR_CLAUDE_BIN = bin;
+    process.env.DC_CLAUDE_BIN = bin;
     const r = await callClaude({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: true });
     expect(r.data).toEqual({ n: 7 });
     expect(r.costUsd).toBe(0.01);
@@ -167,13 +167,13 @@ describe('callClaude', () => {
 
   it('rejects output that does not match the schema', async () => {
     const { bin } = fakeBin(JSON.stringify({ is_error: false, structured_output: { n: 'x' } }));
-    process.env.DR_CLAUDE_BIN = bin;
+    process.env.DC_CLAUDE_BIN = bin;
     await expect(callClaude({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: false })).rejects.toThrow(/schema/);
   });
 
   it('surfaces claude errors', async () => {
     const { bin } = fakeBin(JSON.stringify({ is_error: true, result: 'rate limited' }));
-    process.env.DR_CLAUDE_BIN = bin;
+    process.env.DC_CLAUDE_BIN = bin;
     await expect(callClaude({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: false })).rejects.toThrow(/rate limited/);
   });
 });
@@ -191,7 +191,7 @@ describe('callAgy and providers', () => {
 
   it('parses structured_output and passes model, effort and print prompt', async () => {
     const { bin, argsFile } = fakeAgy(JSON.stringify({ status: 'SUCCESS', structured_output: { n: 42 }, duration_seconds: 1.2 }));
-    process.env.DR_AGY_BIN = bin;
+    process.env.DC_AGY_BIN = bin;
     const r = await callAgy({ prompt: 'review this', schema, cwd: tmpdir(), model: 'gemini-4-neon-high', effort: 'low', repoAccess: false });
     expect(r.data).toEqual({ n: 42 });
     const args = readFileSync(argsFile, 'utf8').split('\0');
@@ -207,18 +207,18 @@ describe('callAgy and providers', () => {
 
   it('falls back to parsing JSON from response field when structured_output is absent', async () => {
     const { bin } = fakeAgy(JSON.stringify({ status: 'SUCCESS', response: 'Here you go:\n```json\n{"n": 9}\n```' }));
-    process.env.DR_AGY_BIN = bin;
+    process.env.DC_AGY_BIN = bin;
     const r = await callAgy({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: true });
     expect(r.data).toEqual({ n: 9 });
   });
 
   it('surfaces agy errors and rejects invalid schema', async () => {
     const errBin = fakeAgy(JSON.stringify({ status: 'ERROR', error: 'quota exceeded' }));
-    process.env.DR_AGY_BIN = errBin.bin;
+    process.env.DC_AGY_BIN = errBin.bin;
     await expect(callAgy({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: false })).rejects.toThrow(/quota exceeded/);
 
     const badBin = fakeAgy(JSON.stringify({ status: 'SUCCESS', structured_output: { n: 'nope' } }));
-    process.env.DR_AGY_BIN = badBin.bin;
+    process.env.DC_AGY_BIN = badBin.bin;
     await expect(callAgy({ prompt: 'hi', schema, cwd: tmpdir(), repoAccess: false })).rejects.toThrow(/schema/);
   });
 

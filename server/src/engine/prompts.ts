@@ -9,6 +9,7 @@ import {
   type ReviewTone,
   type UiLang,
 } from '@dr/shared';
+import { dcEnv } from '../env.js';
 import { INTRO_CAPS } from '../intro.js';
 import { renderHunk, renderPiece, type Piece } from '../render.js';
 import type { CommentSeed, DecisionNote } from './types.js';
@@ -21,7 +22,7 @@ const LANG_NAMES: Record<UiLang, string> = {
 
 export function resolveLangName(lang?: UiLang): string {
   if (lang && LANG_NAMES[lang]) return LANG_NAMES[lang];
-  const env = process.env.DR_LANG?.trim();
+  const env = dcEnv('LANG')?.trim();
   if (!env) return 'English';
   const lower = env.toLowerCase();
   if (lower === 'en' || lower === 'english') return 'English';

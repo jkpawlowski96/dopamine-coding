@@ -17,9 +17,10 @@ import {
 import { DraftCommentsSchema, IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, type DraftComments, type IntroSlide, type RawReel } from './schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
 import type { Piece } from '../render.js';
+import { dcEnv } from '../env.js';
 
 /** Model do szybkich wywołań (intro, ⚡ Faster) w AGY. */
-const AGY_FAST_MODEL = process.env.DR_AGY_FAST_MODEL ?? 'gemini-4-carbon-low';
+const AGY_FAST_MODEL = dcEnv('AGY_FAST_MODEL') ?? 'gemini-4-carbon-low';
 
 type Mode = 'deep' | 'fast';
 
@@ -44,10 +45,10 @@ export class AgyCliEngine implements ReviewEngine {
           effort: mode === 'fast' ? 'low' : undefined,
         });
         this.totalCostUsd += r.costUsd;
-        if (process.env.DR_DEBUG) console.warn(`[agy ${mode}] ok in ${Date.now() - t0}ms`);
+        if (dcEnv('DEBUG')) console.warn(`[agy ${mode}] ok in ${Date.now() - t0}ms`);
         return r.data;
       } catch (e) {
-        if (process.env.DR_DEBUG) console.warn(`[agy ${mode}] attempt ${attempt + 1} failed after ${Date.now() - t0}ms: ${e instanceof Error ? e.message : e}`);
+        if (dcEnv('DEBUG')) console.warn(`[agy ${mode}] attempt ${attempt + 1} failed after ${Date.now() - t0}ms: ${e instanceof Error ? e.message : e}`);
         lastErr = e;
       }
     }

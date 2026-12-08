@@ -17,9 +17,10 @@ import {
 import { DraftCommentsSchema, IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, type DraftComments, type IntroSlide, type RawReel } from './schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
 import type { Piece } from '../render.js';
+import { dcEnv } from '../env.js';
 
 /** Model do szybkich wywołań (intro, ⚡ Faster). */
-const FAST_MODEL = process.env.DR_FAST_MODEL ?? 'claude-haiku-5-5';
+const FAST_MODEL = dcEnv('FAST_MODEL') ?? 'claude-haiku-5-5';
 
 type Mode = 'deep' | 'fast';
 
@@ -45,10 +46,10 @@ export class ClaudeCliEngine implements ReviewEngine {
           effort: mode === 'fast' ? 'low' : undefined,
         });
         this.totalCostUsd += r.costUsd;
-        if (process.env.DR_DEBUG) console.warn(`[ai ${mode}] ok in ${Date.now() - t0}ms, $${r.costUsd.toFixed(4)}`);
+        if (dcEnv('DEBUG')) console.warn(`[ai ${mode}] ok in ${Date.now() - t0}ms, $${r.costUsd.toFixed(4)}`);
         return r.data;
       } catch (e) {
-        if (process.env.DR_DEBUG) console.warn(`[ai ${mode}] attempt ${attempt + 1} failed after ${Date.now() - t0}ms: ${e instanceof Error ? e.message : e}`);
+        if (dcEnv('DEBUG')) console.warn(`[ai ${mode}] attempt ${attempt + 1} failed after ${Date.now() - t0}ms: ${e instanceof Error ? e.message : e}`);
         lastErr = e;
       }
     }

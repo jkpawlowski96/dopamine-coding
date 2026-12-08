@@ -717,7 +717,7 @@ const EN: Messages = {
   sarcasticBadge: '🌶️ Sarcastic',
   continueWatching: 'Continue watching',
   fakePill: '⚠ fake engine',
-  fakePillTitle: 'Server started with DR_ENGINE=fake — no AI. Restart with npm run dev.',
+  fakePillTitle: 'Server started with DC_ENGINE=fake — no AI. Restart with npm run dev.',
   demoPill: '🎬 interactive demo',
   demoPillTitle: 'Static demo with pre-generated AI review responses for PR #1 — no backend required.',
   demoBanner: 'Interactive demo mode — pre-generated AI review for a real PR in this repo. Switch language anytime!',
@@ -738,7 +738,7 @@ const EN: Messages = {
   resetDialogBody: (reels, decided) =>
     `${reels} reels and ${decided} answers will be discarded. The PR is fetched again (including new commits) and the AI prepares everything from scratch.`,
   resetDialogConfirm: 'Reset and start over',
-  fakeBanner: '⚠ FAKE ENGINE — the server was started with DR_ENGINE=fake, so no AI is used and texts are placeholders. Restart it with npm run dev.',
+  fakeBanner: '⚠ FAKE ENGINE — the server was started with DC_ENGINE=fake, so no AI is used and texts are placeholders. Restart it with npm run dev.',
   preparing: 'Preparing…',
 
   descLoading: '📖 Description loading…',
@@ -1425,7 +1425,7 @@ const PL: Messages = {
   sarcasticBadge: '🌶️ Sarcastic',
   continueWatching: 'Oglądaj dalej',
   fakePill: '⚠ silnik fake',
-  fakePillTitle: 'Serwer uruchomiono z DR_ENGINE=fake — bez AI. Uruchom ponownie przez npm run dev.',
+  fakePillTitle: 'Serwer uruchomiono z DC_ENGINE=fake — bez AI. Uruchom ponownie przez npm run dev.',
   demoPill: '🎬 interaktywne demo',
   demoPillTitle: 'Statyczne demo z przygotowanymi odpowiedziami AI dla PR #1 — bez backendu.',
   demoBanner: 'Tryb interaktywnego demo — gotowe odpowiedzi AI dla prawdziwego PR w tym repo. Możesz przełączać język na żywo!',
@@ -1446,7 +1446,7 @@ const PL: Messages = {
   resetDialogBody: (reels, decided) =>
     `${reels} rolek i ${decided} odpowiedzi przepadnie. PR zostanie pobrany ponownie (wraz z nowymi commitami), a AI wygeneruje wszystko od nowa.`,
   resetDialogConfirm: 'Zresetuj i zacznij od nowa',
-  fakeBanner: '⚠ SILNIK FAKE — serwer uruchomiono z DR_ENGINE=fake, więc bez AI (same placeholdery). Uruchom ponownie przez npm run dev.',
+  fakeBanner: '⚠ SILNIK FAKE — serwer uruchomiono z DC_ENGINE=fake, więc bez AI (same placeholdery). Uruchom ponownie przez npm run dev.',
   preparing: 'Przygotowywanie…',
 
   descLoading: '📖 Ładowanie opisu…',
@@ -2133,7 +2133,7 @@ const ES: Messages = {
   sarcasticBadge: '🌶️ Sarcastic',
   continueWatching: 'Seguir viendo',
   fakePill: '⚠ motor fake',
-  fakePillTitle: 'Servidor iniciado con DR_ENGINE=fake — sin IA. Reinicia con npm run dev.',
+  fakePillTitle: 'Servidor iniciado con DC_ENGINE=fake — sin IA. Reinicia con npm run dev.',
   demoPill: '🎬 demo interactiva',
   demoPillTitle: 'Demo estática con respuestas de IA pre-generadas para el PR #1 — sin backend.',
   demoBanner: 'Modo demo interactivo — revisión de IA pre-generada para un PR real de este repo. ¡Cambia de idioma al instante!',
@@ -2154,7 +2154,7 @@ const ES: Messages = {
   resetDialogBody: (reels, decided) =>
     `Se descartarán ${reels} reels y ${decided} respuestas. Se volverá a descargar el PR (incluidos nuevos commits) y la IA regenerará todo.`,
   resetDialogConfirm: 'Reiniciar desde cero',
-  fakeBanner: '⚠ MOTOR FAKE — el servidor se inició con DR_ENGINE=fake, sin IA (textos de ejemplo). Reinicia con npm run dev.',
+  fakeBanner: '⚠ MOTOR FAKE — el servidor se inició con DC_ENGINE=fake, sin IA (textos de ejemplo). Reinicia con npm run dev.',
   preparing: 'Preparando…',
 
   descLoading: '📖 Cargando descripción…',

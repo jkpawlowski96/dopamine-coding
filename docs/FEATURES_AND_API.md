@@ -31,7 +31,7 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
 - **AI Comment Drafting & Publishing:** turn your reel selections and custom inline notes into polished AI-generated review comments, preview inline snippets and the exact `gh api` payload, **Publish to GitHub** with explicit confirmation, or **Export as Markdown**.
 
 ### 📬 PR Boards (`PRs`)
-- **My PRs:** overview of your `open`, `merged`, `closed`, or `all` pull requests with CI check states, review decisions, merge readiness, and a **PR Fix Modal** that locates your local git clone (`DR_REPOS_DIR` + standard workspace folders) and prepares/launches fix commands.
+- **My PRs:** overview of your `open`, `merged`, `closed`, or `all` pull requests with CI check states, review decisions, merge readiness, and a **PR Fix Modal** that locates your local git clone (`DC_REPOS_DIR` + standard workspace folders) and prepares/launches fix commands.
 - **Review Radar:** tracks PRs waiting for your review — both direct requests and **GitHub Team** review requests (requires `gh auth refresh -s read:org` to list your org teams), flagging re-reviews, new commits, and threads needing your reply.
 - **PR Watchlist:** pin any GitHub PR URL with an optional personal note and monitor its live status alongside your boards.
 
@@ -55,27 +55,27 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
 
 ## 2. Configuration (Environment Variables)
 
-All settings have sensible defaults — no `.env` file is required to get started.
+All settings have sensible defaults — no `.env` file is required to get started. *(Legacy `DR_*` variable names remain supported as automatic fallbacks for backwards compatibility.)*
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DR_ENGINE` | auto-detect (`claude-cli` → `agy`) | Force default engine: `claude-cli` (or `claude`), `agy` (or `agy-cli`), or `fake` (no AI). Providers & models can also be switched per session/task in the UI. |
-| `DR_PORT` | `4317` | Fastify API server port (binds to `127.0.0.1`). |
-| `DR_LANG` | `English` | Default language for AI-generated content (`English`, `Polish`, `Spanish`, etc.). Overridable in the UI. |
-| `DR_FAST_MODEL` | `claude-haiku-5-5` | Fast Claude model used for lightweight/quick AI tasks. |
-| `DR_AGY_FAST_MODEL` | `gemini-4-carbon-low` | Fast Antigravity model used for lightweight/quick AI tasks. |
-| `DR_CLAUDE_BIN` | `~/.local/bin/claude` or `claude` in `PATH` | Explicit path to the `claude` CLI binary. |
-| `DR_AGY_BIN` | `~/.local/bin/agy` or `agy` in `PATH` | Explicit path to the `agy` CLI binary. |
-| `DR_DATA_DIR` | `~/.dopamine-review` | Directory storing sessions, sparse repo clones/worktrees, automation state, watchlist, and updater status. |
-| `DR_REPOS_DIR` | *(standard workspace dirs)* | Colon- or comma-separated extra directories to scan when matching local git clones for the PR Fix Modal (in addition to `~/workspace`, `~/work`, `~/src`, `~/code`, `~/dev`, `~/projects`, `~/repos`, `~/git`). |
-| `DR_FULL_CHECKOUT` | off | Set to `1` to disable sparse checkout and check out full repo trees for PR worktrees. |
-| `DR_LAUNCHD_SERVICE` | auto-detected from `XPC_SERVICE_NAME` | Explicit macOS `launchd` LaunchAgent label override for the GUI self-updater. |
-| `DR_DEBUG` | off | Set to `1` for verbose timing and AI call cost logs on the server. |
+| `DC_ENGINE` | auto-detect (`claude-cli` → `agy`) | Force default engine: `claude-cli` (or `claude`), `agy` (or `agy-cli`), or `fake` (no AI). Providers & models can also be switched per session/task in the UI. |
+| `DC_PORT` | `4317` | Fastify API server port (binds to `127.0.0.1`). |
+| `DC_LANG` | `English` | Default language for AI-generated content (`English`, `Polish`, `Spanish`, etc.). Overridable in the UI. |
+| `DC_FAST_MODEL` | `claude-haiku-5-5` | Fast Claude model used for lightweight/quick AI tasks. |
+| `DC_AGY_FAST_MODEL` | `gemini-4-carbon-low` | Fast Antigravity model used for lightweight/quick AI tasks. |
+| `DC_CLAUDE_BIN` | `~/.local/bin/claude` or `claude` in `PATH` | Explicit path to the `claude` CLI binary. |
+| `DC_AGY_BIN` | `~/.local/bin/agy` or `agy` in `PATH` | Explicit path to the `agy` CLI binary. |
+| `DC_DATA_DIR` | `~/.dopamine-review` | Directory storing sessions, sparse repo clones/worktrees, automation state, watchlist, and updater status. |
+| `DC_REPOS_DIR` | *(standard workspace dirs)* | Colon- or comma-separated extra directories to scan when matching local git clones for the PR Fix Modal (in addition to `~/workspace`, `~/work`, `~/src`, `~/code`, `~/dev`, `~/projects`, `~/repos`, `~/git`). |
+| `DC_FULL_CHECKOUT` | off | Set to `1` to disable sparse checkout and check out full repo trees for PR worktrees. |
+| `DC_LAUNCHD_SERVICE` | auto-detected from `XPC_SERVICE_NAME` | Explicit macOS `launchd` LaunchAgent label override for the GUI self-updater. |
+| `DC_DEBUG` | off | Set to `1` for verbose timing and AI call cost logs on the server. |
 
 Example:
 
 ```bash
-DR_LANG=Polish DR_REPOS_DIR="$HOME/code:$HOME/work" npm run dev
+DC_LANG=Polish DC_REPOS_DIR="$HOME/code:$HOME/work" npm run dev
 ```
 
 ---
@@ -84,7 +84,7 @@ DR_LANG=Polish DR_REPOS_DIR="$HOME/code:$HOME/work" npm run dev
 
 Dopamine Coding is **local-first** and stores state on disk under your home directory:
 
-- **`~/.dopamine-review/`** (override via `DR_DATA_DIR`):
+- **`~/.dopamine-review/`** (override via `DC_DATA_DIR`):
   - `sessions/` — saved review sessions, reels, and decisions
   - `repos/` & `worktrees/` — shallow sparse checkouts of PR head commits for AI context reading
   - `airflow/` — automation config, event log, synthesized preset chimes (`intro-sounds/`), and custom intro audio
@@ -100,7 +100,7 @@ Dopamine Coding is **local-first** and stores state on disk under your home dire
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start both Fastify API (`:4317`) and Vite web UI (`:5173`) with real AI provider auto-detection |
-| `npm run dev:fake` | Start both server and web UI with `DR_ENGINE=fake` (no AI CLI needed) |
+| `npm run dev:fake` | Start both server and web UI with `DC_ENGINE=fake` (no AI CLI needed) |
 | `npm test` | Run server unit tests (`vitest run`) |
 | `npm run build` | Build production web bundle into `web/dist` |
 | `npm run build:demo` | Build static interactive demo into `demo/` (deployed to GitHub Pages) |

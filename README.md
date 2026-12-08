@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://jkpawlowski96.github.io/DopamineCodeReview/">
-  <img src="docs/assets/hero-banner.svg" alt="dopamine.coding — Code review as addictive as a feed, plus a local-first AI cockpit for GitHub PRs" width="100%" />
+  <img src="docs/assets/hero-banner.svg" alt="dopamine.coding — Your local-first AI developer cockpit: Command Panel, Voice Automations, PR Boards & Code Review Reels" width="100%" />
 </a>
 
 <br />
@@ -34,8 +34,8 @@
 [Docs](#-documentation--guides)
 
 <p>
-  <strong>Paste a PR link → AI slices the diff into visual reels → tap ✅ / ❌ / 🤷 → polished comments go straight to GitHub.</strong><br />
-  <em>Plus a unified local command panel for My PRs, Review Radar, Watchlist, AI Briefings &amp; Voice Automations.</em>
+  <strong>One local-first cockpit for your entire GitHub day: Command Panel → AI &amp; Voice Automations → PR Boards &amp; Radar → Swipeable Code Review Reels.</strong><br />
+  <em>Runs 100% on your machine via <code>gh</code> + local <code>claude</code> or <code>agy</code> CLI — zero cloud, zero noise.</em>
 </p>
 
 </div>
@@ -44,67 +44,79 @@
 
 ## 🎬 Product Tour
 
-### Swipeable AI Code Review Reels
+### 1. 🎛️ Command Dashboard (Panel) — Your Daily Mission Control
 
-Instead of scrolling through a 2,000-line raw diff, **dopamine.coding** slices every PR onto a **12×8 visual grid** using a **10×10 AI slide & code reel catalog** — pairing code hunks with edge cases, false-positive warnings, relation links, and one-tap decisions (`O` OK · `X` Bad · `N` Not sure · `S` Skip).
+Start every morning in one live screen. **Panel** brings together your open PRs, review queue, active watchers, and real-time status &amp; automation events — with one-click deep links straight into **My PRs**, **To Review**, or any **Code Review** session.
 
 <p align="center">
-  <img src="docs/assets/screenshots/04-reel-code.png" alt="dopamine.coding — AI Code Review Reel with diff, edge cases, risk callout and one-tap review decisions" width="100%" />
+  <img src="docs/assets/screenshots/02-panel-dashboard.png" alt="dopamine.coding — Command Dashboard (Panel) showing live PR KPIs, status feed, watchers and instant workspace actions" width="100%" />
 </p>
 
-### Visual Context Before Code & Unified Command Panel
+---
+
+### 2. ⚡ AI Automations, AI Command Hub & Voice Alerts
+
+Stop manually refreshing GitHub. Background watchers track your PRs and team review queues automatically, summarize what changed with local AI, and announce real updates aloud — preceded by **6 built-in intro chimes** (*Airport PA*, *Bell*, *Alarm*, *Sonar*, *Retro Arcade*, *Radio Beep*) or your own custom audio, via native macOS `say` (even with the browser closed!) or Browser Web Speech on Linux &amp; macOS.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/03-reel-intro.png" alt="AI Intro Context Slide before diving into code" width="100%" />
+      <img src="docs/assets/screenshots/07-automations.png" alt="Automations scheduler with voice alerts, Airport PA intro chime, global AI speaking style and background watchers" width="100%" />
       <br /><br />
-      <strong>📖 Cinematic AI Intro Slides</strong><br />
-      Understand <em>what</em> changed and <em>why</em> before reading a single line of code. Tap <strong>Got it</strong>, <strong>Explain better</strong>, <strong>More slides</strong>, or jump straight <strong>To code</strong>.
+      <strong>⚡ Background Automations &amp; Voice Engine</strong><br />
+      Toggle <strong>My PRs Watcher</strong> &amp; <strong>Review Radar Watcher</strong>, configure voice language (EN / PL / ES), system voice, intro chime or custom MP3/WAV upload, and global AI speaking style.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/02-panel-dashboard.png" alt="Command Dashboard showing My PRs, To Review, Automations, and live event feed" width="100%" />
+      <img src="docs/assets/screenshots/06-ai-hub.png" alt="AI Command Hub with Live GitHub PR Voice Briefing, Single PR AI Status Inspector and shared voice settings" width="100%" />
       <br /><br />
-      <strong>🎛️ Command Dashboard (Panel)</strong><br />
-      Live PR KPIs, real-time status &amp; automation feed, one-click watcher toggles, and instant deep links into every PR or review session.
+      <strong>🤖 AI Command Hub &amp; Live Voice Briefings</strong><br />
+      Trigger one-shot <strong>Live GitHub PR Voice Briefings</strong> (All / My PRs / To Review), paste any PR into the <strong>Single PR AI Status Inspector</strong>, or schedule recurring <strong>Custom AI Tasks</strong>.
     </td>
   </tr>
 </table>
 
-### GitHub PR Boards — Zero Tab Chaos
+---
+
+### 3. 📋 GitHub PR Boards — My PRs, Review Radar & Watchlist
+
+Replace a dozen scattered GitHub tabs with fast, priority-sorted tables across every repository you have access to — with instant **AI Status** checks, local repo auto-discovery, and **1-Click Fix** straight into your terminal or AI CLI.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/05-prs-board.png" alt="My Pull Requests board with conflicts, CI status, AI Status and 1-Click Fix" width="100%" />
+      <img src="docs/assets/screenshots/05-prs-board.png" alt="My Pull Requests table sorted by priority with Conflicts, Changes requested, CI failing, AI Status and 1-Click Fix" width="100%" />
       <br /><br />
       <strong>📋 My Pull Requests + 1-Click Fix</strong><br />
-      All your PRs across every repo sorted by urgency (Conflicts, Changes requested, CI failing, Ready to merge) with instant <strong>AI Status</strong> and local repo <strong>Fix</strong> flow.
+      Every authored PR across all repos sorted by urgency (<strong>Conflicts</strong>, <strong>Changes requested</strong>, <strong>CI failing</strong>, <strong>Ready to merge</strong>) with CI checks, unresolved thread counts, <strong>AI Status</strong> &amp; <strong>Fix</strong>.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/05b-review-radar.png" alt="Review Radar showing PRs needing re-review, replies, and GitHub team filters" width="100%" />
+      <img src="docs/assets/screenshots/05b-review-radar.png" alt="Review Radar table showing Re-review needed, Reply needed, GitHub team filters and one-click Review" width="100%" />
       <br /><br />
-      <strong>👀 Review Radar (User + GitHub Teams)</strong><br />
-      Tracks direct review requests, <strong>GitHub Team</strong> queues (<code>read:org</code>), re-reviews after new commits, and threads waiting for your reply — plus a <strong>PR Watchlist</strong> tab.
+      <strong>👀 Review Radar (User + GitHub Teams) &amp; Watchlist</strong><br />
+      Highlights PRs needing your attention — direct requests, <strong>GitHub Teams</strong> (<code>read:org</code>), new commits since your last review, threads awaiting reply, plus a dedicated <strong>Watch</strong> tab for any PR link.
     </td>
   </tr>
 </table>
 
-### AI Command Hub & Spoken Background Automations
+---
+
+### 4. 🎬 Swipeable AI Code Review Reels
+
+When it's time to review code, paste any PR link (or click **Review** right from the tables) and let AI turn giant diffs into visual intro slides and bite-sized **12×8 grid code reels** (powered by a **10×10 AI slide &amp; reel catalog**). Tap **OK**, **Bad**, **Not sure**, or **Skip**, then generate AI-polished inline comments and publish straight to GitHub.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/06-ai-hub.png" alt="AI Command Hub with Live GitHub PR Voice Briefing and Single PR AI Status Inspector" width="100%" />
+      <img src="docs/assets/screenshots/04-reel-code.png" alt="AI Code Review Reel showing diff hunks, Edge Cases panel, False-positive risk callout and one-tap review buttons" width="100%" />
       <br /><br />
-      <strong>🤖 AI Command Hub</strong><br />
-      Run one-shot <strong>Live GitHub PR Voice Briefings</strong>, deep-inspect any PR URL (comments, CI, commits &amp; action needed), or schedule recurring <strong>Custom AI Tasks</strong>.
+      <strong>💻 12×8 Code Reels &amp; Risk Callouts</strong><br />
+      Code hunks paired with edge-case checklists, false-positive warnings, relation arrows, severity suggestions, and keyboard-first decisions (<code>O</code> OK · <code>X</code> Bad · <code>N</code> Not sure · <code>S</code> Skip).
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/07-automations.png" alt="Automations scheduler with voice alerts, Airport PA intro chime and background watchers" width="100%" />
+      <img src="docs/assets/screenshots/03-reel-intro.png" alt="Cinematic AI Intro Context Slide with Got it, Explain better and To code controls" width="100%" />
       <br /><br />
-      <strong>⚡ Automations &amp; Voice Alerts</strong><br />
-      Lightweight background watchers announce CI changes, approvals &amp; new reviews aloud with <strong>6 built-in intro chimes</strong> (Airport, Bell, Alarm, Sonar, Retro, Radio) or custom audio.
+      <strong>📖 Cinematic AI Intro Context Slides</strong><br />
+      Grasp the <em>what</em> and <em>why</em> before reading a single diff line. Tap <strong>Got it</strong>, ask AI to <strong>Explain better</strong> or generate <strong>More slides</strong>, or jump straight <strong>To code</strong>.
     </td>
   </tr>
 </table>
@@ -159,11 +171,11 @@ Switch instantly between **Dopamine** (vibrant candy gradients, micro-rewards & 
 
 | 😵 Classic GitHub workflow | 🍬 **dopamine.coding** |
 | --- | --- |
-| One massive, exhausting diff | Visual intro slides + bite-sized 12×8 code reels |
-| Digging for context across files | Every reel explains *what*, *why*, *edge cases* & *relations* |
-| 12 open GitHub tabs across repos | Unified **Panel**, **My PRs**, **Review Radar** & **Watchlist** |
-| Constantly refreshing CI & reviews | **Automations** + **AI Hub** with live briefings & voice alerts |
-| Writing repetitive review comments | One-tap decisions → AI-drafted inline comments with preview |
+| Scattered tabs, pings & blind spots | Unified **Command Panel** with live PR KPIs & event stream |
+| Constantly refreshing CI & reviews | **AI Automations**, **Voice Briefings** & intro chimes |
+| 12 open PR tabs across repos | Priority-sorted **My PRs**, **Review Radar (Teams)** & **Watchlist** |
+| Exhausting 2,000-line raw diffs | Cinematic intro slides + swipeable **12×8 Code Review Reels** |
+| Writing repetitive review comments | One-tap decisions → AI-drafted inline comments ready to publish |
 
 > 👉 Want the complete module breakdown, all 12 environment variables, and every REST/SSE endpoint? Read **[docs/FEATURES_AND_API.md](docs/FEATURES_AND_API.md)**.
 
@@ -235,7 +247,7 @@ flowchart LR
     S --> E{AI Router}
     E -- "Claude" --> AI["🤖 claude CLI"]
     E -- "Antigravity" --> AGY["🚀 agy CLI"]
-    E -- "DR_ENGINE=fake" --> F["🧪 FakeEngine"]
+    E -- "DC_ENGINE=fake" --> F["🧪 FakeEngine"]
     W -. "types & 10x10 catalog" .- SH["📦 shared"]
     S -. "types & 10x10 catalog" .- SH
 ```
@@ -261,7 +273,7 @@ flowchart LR
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start API (`:4317`) + Web UI (`:5173`), auto-detecting `claude` or `agy` |
-| `npm run dev:fake` | Start API + Web UI with `DR_ENGINE=fake` (no AI CLI needed) |
+| `npm run dev:fake` | Start API + Web UI with `DC_ENGINE=fake` (no AI CLI needed) |
 | `npm test` | Run server unit tests (`vitest`) |
 | `npm run build` | Build production web bundle into `web/dist` |
 | `npm run build:demo` | Build static interactive demo into `demo/` |
@@ -270,12 +282,12 @@ flowchart LR
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DR_ENGINE` | auto (`claude-cli` → `agy`) | `claude-cli`, `agy`, or `fake` |
-| `DR_PORT` | `4317` | API port (`127.0.0.1`) |
-| `DR_LANG` | `English` | Default language for AI explanations & briefings |
-| `DR_CLAUDE_BIN` / `DR_AGY_BIN` | `~/.local/bin/...` or `PATH` | Explicit binary path overrides |
-| `DR_DATA_DIR` | `~/.dopamine-review` | Local storage for sessions, worktrees, watchlist & automations |
-| `DR_REPOS_DIR` | standard workspace folders | Extra directories scanned for local git clones |
+| `DC_ENGINE` | auto (`claude-cli` → `agy`) | `claude-cli`, `agy`, or `fake` |
+| `DC_PORT` | `4317` | API port (`127.0.0.1`) |
+| `DC_LANG` | `English` | Default language for AI explanations & briefings |
+| `DC_CLAUDE_BIN` / `DC_AGY_BIN` | `~/.local/bin/...` or `PATH` | Explicit binary path overrides |
+| `DC_DATA_DIR` | `~/.dopamine-review` | Local storage for sessions, worktrees, watchlist & automations |
+| `DC_REPOS_DIR` | standard workspace folders | Extra directories scanned for local git clones |
 
 **Repository Layout**
 

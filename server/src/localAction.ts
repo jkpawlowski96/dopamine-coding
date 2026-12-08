@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { LaunchTerminalRequest, LaunchTerminalResponse, LocalEnvInfo, TerminalApp } from '@dr/shared';
+import { dcEnv } from './env.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -54,7 +55,7 @@ export function extractGithubReposFromGitConfig(content: string): string[] {
 
 function defaultSearchRoots(): string[] {
   const home = homedir();
-  const extra = (process.env.DR_REPOS_DIR ?? '')
+  const extra = (dcEnv('REPOS_DIR') ?? '')
     .split(/[:,]/)
     .map((s) => s.trim())
     .filter(Boolean)

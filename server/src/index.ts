@@ -6,6 +6,7 @@ import { AirflowScheduler } from './airflow.js';
 import { ClaudeCliEngine } from './engine/claudeEngine.js';
 import { FakeEngine } from './engine/fakeEngine.js';
 import { getProvidersInfo, resolveDefaultProvider, RouterEngine } from './engine/providers.js';
+import { dcEnv } from './env.js';
 import { launchInTerminal, resolveLocalEnv } from './localAction.js';
 import { fetchMyPrs } from './myPrs.js';
 import { fetchReviewPrs } from './reviewPrs.js';
@@ -15,9 +16,9 @@ import { Store } from './store.js';
 import { AppUpdater } from './updater.js';
 import { WatchedPrsManager } from './watchedPrs.js';
 
-const PORT = Number(process.env.DR_PORT ?? 4317);
+const PORT = Number(dcEnv('PORT') ?? 4317);
 
-const isFake = process.env.DR_ENGINE === 'fake';
+const isFake = dcEnv('ENGINE') === 'fake';
 const defaultProvider = resolveDefaultProvider();
 const engineLabel = isFake ? 'fake' : defaultProvider === 'agy' ? 'agy-cli' : 'claude-cli';
 const engine = isFake

@@ -4,14 +4,16 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import type { AiModelOption } from '@dr/shared';
 import type { z } from 'zod';
+import { dcEnv } from '../env.js';
 import { zodToJsonSchema } from './zodSchema.js';
 
 /**
  * Ścieżka do binarki `agy` (Antigravity CLI).
- * Nadpisanie: DR_AGY_BIN (używane też w testach z fake binarką).
+ * Nadpisanie: DC_AGY_BIN (legacy: DR_AGY_BIN; używane też w testach z fake binarką).
  */
 export function agyBin(): string {
-  if (process.env.DR_AGY_BIN) return process.env.DR_AGY_BIN;
+  const override = dcEnv('AGY_BIN');
+  if (override) return override;
   const local = path.join(homedir(), '.local', 'bin', 'agy');
   return existsSync(local) ? local : 'agy';
 }
@@ -101,7 +103,7 @@ export async function callAgy<T>(call: AgyCall<T>): Promise<AgyResult<T>> {
     let err = '';
     let settled = false;
     const tSpawn = Date.now();
-    const dbg = (m: string) => process.env.DR_DEBUG && console.warn(`[agy +${Date.now() - tSpawn}ms] ${m}`);
+    const dbg = (m: string) => dcEnv('DEBUG') && console.warn(`[agy +${Date.now() - tSpawn}ms] ${m}`);
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
@@ -131,7 +133,7 @@ export async function callAgy<T>(call: AgyCall<T>): Promise<AgyResult<T>> {
   });
 
   const envelope = parseJsonEnvelope(raw);
-  if (process.env.DR_DEBUG) {
+  if (dcEnv('DEBUG')) {
     const u = envelope.usage ?? {};
     console.warn(
       `[agy] total=${Math.round(Number(envelope.duration_seconds ?? 0) * 1000)}ms turns=${envelope.num_turns ?? '-'} ` +

@@ -3,14 +3,16 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { z } from 'zod';
+import { dcEnv } from '../env.js';
 import { zodToJsonSchema } from './zodSchema.js';
 
 /**
  * Wołamy binarkę wprost, nie funkcję zsh `claude` (ta dokłada --add-dir z innymi projektami).
- * Nadpisanie: DR_CLAUDE_BIN (używane też w testach z fake binarką).
+ * Nadpisanie: DC_CLAUDE_BIN (legacy: DR_CLAUDE_BIN; używane też w testach z fake binarką).
  */
 export function claudeBin(): string {
-  if (process.env.DR_CLAUDE_BIN) return process.env.DR_CLAUDE_BIN;
+  const override = dcEnv('CLAUDE_BIN');
+  if (override) return override;
   const local = path.join(homedir(), '.local', 'bin', 'claude');
   return existsSync(local) ? local : 'claude';
 }
@@ -57,7 +59,7 @@ export async function callClaude<T>(call: ClaudeCall<T>): Promise<ClaudeResult<T
     let err = '';
     let settled = false;
     const tSpawn = Date.now();
-    const dbg = (m: string) => process.env.DR_DEBUG && console.warn(`[claude +${Date.now() - tSpawn}ms] ${m}`);
+    const dbg = (m: string) => dcEnv('DEBUG') && console.warn(`[claude +${Date.now() - tSpawn}ms] ${m}`);
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
       reject(new Error(`claude: timed out after ${(call.timeoutMs ?? 600_000) / 1000}s`));
@@ -101,7 +103,7 @@ export async function callClaude<T>(call: ClaudeCall<T>): Promise<ClaudeResult<T
   } catch {
     throw new Error(`claude returned non-JSON: ${raw.slice(0, 300)}`);
   }
-  if (process.env.DR_DEBUG) {
+  if (dcEnv('DEBUG')) {
     const u = envelope.usage ?? {};
     console.warn(
       `[claude] total=${envelope.duration_ms}ms api=${envelope.duration_api_ms}ms ttft=${envelope.ttft_ms}ms turns=${envelope.num_turns} ` +

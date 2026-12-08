@@ -66,7 +66,8 @@ describe('AppUpdater', () => {
   it('detects launchd service name from environment on macOS', () => {
     if (process.platform !== 'darwin') return;
     expect(detectLaunchdService({ XPC_SERVICE_NAME: 'com.dopamine-coding' })).toBe('com.dopamine-coding');
-    expect(detectLaunchdService({ DR_LAUNCHD_SERVICE: 'com.custom.dc', XPC_SERVICE_NAME: '0' })).toBe('com.custom.dc');
+    expect(detectLaunchdService({ DC_LAUNCHD_SERVICE: 'com.custom.dc', XPC_SERVICE_NAME: '0' })).toBe('com.custom.dc');
+    expect(detectLaunchdService({ DR_LAUNCHD_SERVICE: 'com.legacy.dr', XPC_SERVICE_NAME: '0' })).toBe('com.legacy.dr');
     expect(detectLaunchdService({ XPC_SERVICE_NAME: '0' })).toBeNull();
     expect(detectLaunchdService({ XPC_SERVICE_NAME: 'application.com.apple.Terminal.123' })).toBeNull();
   });

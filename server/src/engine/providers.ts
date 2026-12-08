@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { AiModelOption, AiProvider, AiProviderInfo, PrMap, ProvidersResponse, Reel } from '@dr/shared';
 import type { Piece } from '../render.js';
+import { dcEnv } from '../env.js';
 import { agyBin, listAgyModels } from './agyCli.js';
 import { claudeBin } from './claudeCli.js';
 import type { DraftComments, IntroSlide, RawReel } from './schemas.js';
@@ -38,7 +39,7 @@ export function isBinaryAvailable(bin: string): boolean {
 }
 
 export function resolveDefaultProvider(): AiProvider {
-  const env = process.env.DR_ENGINE;
+  const env = dcEnv('ENGINE');
   if (env === 'agy' || env === 'agy-cli') return 'agy';
   if (env === 'claude' || env === 'claude-cli') return 'claude';
   if (isBinaryAvailable(claudeBin())) return 'claude';
@@ -47,7 +48,7 @@ export function resolveDefaultProvider(): AiProvider {
 }
 
 export async function getProvidersInfo(): Promise<ProvidersResponse> {
-  const fakeMode = process.env.DR_ENGINE === 'fake';
+  const fakeMode = dcEnv('ENGINE') === 'fake';
   const claudeAvail = isBinaryAvailable(claudeBin());
   const agyAvail = isBinaryAvailable(agyBin());
 

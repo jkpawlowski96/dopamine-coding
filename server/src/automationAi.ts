@@ -18,6 +18,7 @@ import type {
 } from '@dr/shared';
 import { z } from 'zod';
 import { agyBin } from './engine/agyCli.js';
+import { dcEnv } from './env.js';
 import { claudeBin } from './engine/claudeCli.js';
 import { zodToJsonSchema } from './engine/zodSchema.js';
 import { expandHome } from './localAction.js';
@@ -376,7 +377,7 @@ function runFakeOneShot(req: AutomationAiRequest): Promise<AutomationAiResult> {
  * uruchamia wybranego providera i model w trybie one-shot, zwraca wynik JSON i zawsze zamyka proces AI.
  */
 export async function runAutomationAi(req: AutomationAiRequest): Promise<AutomationAiResult> {
-  if (process.env.DR_ENGINE === 'fake') {
+  if (dcEnv('ENGINE') === 'fake') {
     return runFakeOneShot(req);
   }
   if (req.provider === 'agy') {
