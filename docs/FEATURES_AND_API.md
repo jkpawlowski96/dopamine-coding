@@ -115,7 +115,8 @@ Base URL: `http://127.0.0.1:4317` (also proxied at `http://localhost:5173/api/..
 ```text
 GET    /api/health                           API health & active default engine
 GET    /api/providers                        Detected AI CLIs (claude, agy) & available models
-GET    /api/version                          Git version & remote update check (?refresh=1)
+GET    /api/version                          Git version, remote changelog & update check (?refresh=1)
+GET    /api/changelog                        Multilingual local & remote GitHub changelog entries (?refresh=1)
 POST   /api/update                           Start self-update (git pull, npm install, build, restart)
 GET    /api/update/status                    Live self-update worker progress
 POST   /api/data/reset                       Clear local sessions (optional includeCache: true)

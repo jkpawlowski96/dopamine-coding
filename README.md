@@ -274,6 +274,7 @@ flowchart LR
 | **[🍎 macOS Installation Guide](docs/INSTALL_MACOS.md)** | Homebrew setup, `gh` & AI CLIs, `launchd` background service, native `say` voice, iTerm2/Terminal launcher, troubleshooting |
 | **[🐧 Linux Installation Guide](docs/INSTALL_LINUX.md)** | Ubuntu/Debian, Fedora, Arch setup, `systemd --user` service, SSH tunneling for remote boxes, `inotify` & browser TTS tips |
 | **[📚 Features, Configuration & API](docs/FEATURES_AND_API.md)** | Full tour of every board, all 12 environment variables, `~/.dopamine-review` storage layout, and complete REST + SSE API reference |
+| **[📜 Changelog](CHANGELOG.md)** | Release history & what's new in every version (also viewable directly inside the UI by clicking the version badge, in EN / PL / ES) |
 
 <details>
 <summary><strong>🛠️ Commands, Key Environment Variables &amp; Repo Layout</strong></summary>
@@ -337,6 +338,7 @@ flowchart LR
 </p>
 
 [🚀 Live Demo](https://jkpawlowski96.github.io/dopamine-coding/) ·
+[📜 Changelog](CHANGELOG.md) ·
 [🍎 macOS Guide](docs/INSTALL_MACOS.md) ·
 [🐧 Linux Guide](docs/INSTALL_LINUX.md) ·
 [🤖 AI Install](docs/AI_INSTALL.md) ·

@@ -1,0 +1,45 @@
+# 📜 Changelog — Dopamine Coding
+
+All notable changes to **Dopamine Coding** are tracked here and in [`changelog.json`](changelog.json) (which powers the in-app **Changelog History** and **Update Available** banner in English, Polish & Spanish).
+
+> **Docs:** [🏠 README](README.md) · [🍎 macOS Guide](docs/INSTALL_MACOS.md) · [🐧 Linux Guide](docs/INSTALL_LINUX.md) · [🤖 AI Install](docs/AI_INSTALL.md) · [📚 Features & API](docs/FEATURES_AND_API.md)
+
+---
+
+## v0.4.0 — 2026-12-08
+### Multi-Line Review Comments, GitHub `@mentions`, Smart Report & Send & Live Changelog
+
+- **Fixed custom review notes:** comments now persist immediately before and after OK/Bad verdicts (`PUT /api/sessions/:id/reels/:reelId/comments`) and survive Undo & tab switches.
+- **Click any line & multi-line drag selection:** click anywhere on a code row or drag across multiple lines to leave native GitHub multi-line (`start_line`–`line`) inline comments.
+- **Live GitHub `@mention` autocomplete:** type `@` in any review or Report & Send editor to mention PR authors, reviewers, participants, and repository collaborators (`GET /api/github/mention-users`).
+- **Rebuilt End-of-Round & Report & Send screens:** Report & Send prioritized above optional Round 2, rich review analytics (coverage, files, severities, OK/flagged), clear **Approve / Comment / Request Changes** reasoning, **🔄 Refresh AI** & **✨ AI Prompt** per comment and on the overall review message, plus crystal-clear **1-Click Send (Private Pending Draft vs Submit Immediately)** vs **Manual Terminal (`gh api`)**.
+- **Interactive Multilingual Changelog & Update Guide:** click the version badge in the UI to browse release history in EN/PL/ES; automatic checks against GitHub's `main` changelog show a prominent update banner with 1-click access to **Script / AI / Manual** update instructions.
+- **Environment variables & Demo:** migrated env vars to `DC_*` (with automatic `DR_*` fallback), set live GitHub Pages demo defaults to English UI & English Voice, refreshed docs & screenshots, and added the prominent **TRY ME LIVE** banner.
+
+---
+
+## v0.3.0 — 2026-12-08
+### Command Panel, AI Command Hub, Voice Automations & PR Watchlist
+
+- Unified **Command Dashboard (Panel)** with live PR KPIs, real-time event feed, and instant workspace jump buttons.
+- **Automations** scheduler monitoring **My PRs** and **Review Radar** in the background with SSE updates, AI summaries, and spoken alerts (native macOS `say` + `afplay` or Browser Web Speech) with 6 built-in intro chimes and custom audio uploads.
+- **AI Command Hub** with Live GitHub PR Voice Briefings, Single PR AI Status Inspector, and Custom Scheduled AI Tasks.
+- **PR Watchlist** to pin and track any GitHub PR URL, plus enhanced intro controls (**Explain Better** / **More Slides** / feedback memory).
+
+---
+
+## v0.2.0 — 2026-12-07
+### Review Radar (User + GitHub Teams), 10×10 AI Catalog & GUI Self-Updater
+
+- **Review Radar** board tracking direct requests, **GitHub Teams** (`read:org`), re-reviews after new commits, and threads waiting for replies.
+- **10×10 AI visual catalog:** 10 intro slide styles and 10 specialized code reel styles with dedicated widgets.
+- Version badge in the UI with GitHub update checks and 1-click GUI self-updater worker (including automatic macOS `launchd` restart).
+
+---
+
+## v0.1.0 — 2026-12-03
+### Dopamine Coding Launch: Swipeable Code Reels, My PRs & Dual Vibes
+
+- Initial release with swipeable 12×8 AI code review reels, relation links, severity suggestions, multi-round flow, GitHub publish preview, and Markdown export.
+- **My PRs** board across all repos with CI status, conflict detection, and 1-click local Terminal / AI CLI fix launcher.
+- Local-first engines for **Claude CLI**, **Antigravity (`agy`) CLI**, and `fake` mode, plus EN/PL/ES i18n, Corporate vs Sarcastic tone, Dark/Light themes, and **Dopamine** vs **01 Hacker** visual vibes.

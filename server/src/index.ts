@@ -82,6 +82,19 @@ app.get('/api/version', async (req) => {
   const forceRefresh = query.refresh === '1' || query.refresh === 'true';
   return updater.checkVersion(forceRefresh);
 });
+app.get('/api/changelog', async (req) => {
+  const query = z
+    .object({ refresh: z.enum(['0', '1', 'true', 'false']).optional() })
+    .parse(req.query ?? {});
+  const info = await updater.checkVersion(query.refresh === '1' || query.refresh === 'true');
+  return {
+    currentVersion: info.version,
+    remoteVersion: info.remoteVersion ?? info.version,
+    updateAvailable: info.updateAvailable,
+    localChangelog: info.localChangelog ?? [],
+    remoteChangelog: info.remoteChangelog ?? [],
+  };
+});
 app.get('/api/update/status', async () => updater.getUpdateStatus());
 app.post('/api/update', async () => {
   try {

@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { compareSemver, entriesFromCurrentVersion, newerEntriesThan } from '@dr/shared';
 import { AppUpdater, detectLaunchdService, normalizeRepoUrl } from '../src/updater.js';
 
 const temps: string[] = [];
@@ -138,5 +139,69 @@ describe('AppUpdater', () => {
     expect(v2.currentSha).toBe(remoteSha);
     expect(v2.updateAvailable).toBe(false);
     expect(v2.commitsBehind).toBe(0);
+  });
+
+  it('compares local vs remote multilingual changelog.json and detects newer releases', async () => {
+    expect(compareSemver('0.5.0', '0.4.0')).toBeGreaterThan(0);
+    expect(compareSemver('0.4.0', '0.4.0')).toBe(0);
+    expect(compareSemver('0.3.9', '0.4.0')).toBeLessThan(0);
+
+    const { author, app, statusFile } = setupFixtureRepos();
+    const cl1 = {
+      latest: '0.4.0',
+      entries: [
+        {
+          version: '0.4.0',
+          date: '2026-12-08',
+          title: { en: 'v0.4.0 EN', pl: 'v0.4.0 PL', es: 'v0.4.0 ES' },
+          summary: { en: 's1', pl: 's1', es: 's1' },
+          highlights: { en: ['a'], pl: ['a'], es: ['a'] },
+        },
+        {
+          version: '0.3.0',
+          date: '2026-12-07',
+          title: { en: 'v0.3.0 EN', pl: 'v0.3.0 PL', es: 'v0.3.0 ES' },
+          summary: { en: 's0', pl: 's0', es: 's0' },
+          highlights: { en: ['b'], pl: ['b'], es: ['b'] },
+        },
+      ],
+    };
+    writeFileSync(path.join(app, 'changelog.json'), JSON.stringify(cl1, null, 2));
+    writeFileSync(path.join(author, 'changelog.json'), JSON.stringify(cl1, null, 2));
+    git(author, ['add', 'changelog.json']);
+    git(author, ['commit', '-m', 'Add changelog v0.4.0']);
+    git(author, ['push', 'origin', 'main']);
+    git(app, ['add', 'changelog.json']);
+    git(app, ['reset', '--hard', 'origin/main']);
+    git(app, ['fetch', 'origin']);
+    git(app, ['reset', '--hard', 'origin/main']);
+
+    // Autor publikuje nowszą wersję 0.5.0 na remote main
+    const cl2 = {
+      latest: '0.5.0',
+      entries: [
+        {
+          version: '0.5.0',
+          date: '2026-12-09',
+          title: { en: 'v0.5.0 EN', pl: 'v0.5.0 PL', es: 'v0.5.0 ES' },
+          summary: { en: 'new', pl: 'nowe', es: 'nuevo' },
+          highlights: { en: ['shiny'], pl: ['super'], es: ['genial'] },
+        },
+        ...cl1.entries,
+      ],
+    };
+    writeFileSync(path.join(author, 'changelog.json'), JSON.stringify(cl2, null, 2));
+    git(author, ['add', 'changelog.json']);
+    git(author, ['commit', '-m', 'Release v0.5.0']);
+    git(author, ['push', 'origin', 'main']);
+
+    const updater = new AppUpdater({ repoRoot: app, statusFile, serviceName: null, skipInstall: true, skipBuild: true, skipRestart: true });
+    const info = await updater.checkVersion(true);
+    expect(info.version).toBe('0.4.0');
+    expect(info.remoteVersion).toBe('0.5.0');
+    expect(info.changelogBehindCount).toBe(1);
+    expect(info.updateAvailable).toBe(true);
+    expect(entriesFromCurrentVersion(info.localChangelog ?? [], '0.4.0').map((e) => e.version)).toEqual(['0.4.0', '0.3.0']);
+    expect(newerEntriesThan(info.remoteChangelog ?? [], '0.4.0').map((e) => e.version)).toEqual(['0.5.0']);
   });
 });

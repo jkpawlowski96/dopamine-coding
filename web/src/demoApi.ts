@@ -1,6 +1,10 @@
-import type {
-  AiProvider,
-  AirflowBriefingRequest,
+import {
+  compareSemver,
+  entriesFromCurrentVersion,
+  newerEntriesThan,
+  parseChangelogFile,
+  type AiProvider,
+  type AirflowBriefingRequest,
   AirflowBriefingResponse,
   AirflowCustomAiTaskInput,
   AirflowEvent,
@@ -38,6 +42,9 @@ import type {
   WatchedPrsResponse,
 } from '@dr/shared';
 import { ALL_DEMO_LINE_IDS, DEMO_PR, DEMO_PR_URL, getDemoPack } from '../../demo/data';
+import rawChangelog from '../../changelog.json';
+
+const DEMO_CHANGELOG = parseChangelogFile(rawChangelog);
 
 const DEMO_PROVIDERS: ProvidersResponse = {
   fakeMode: false,
@@ -976,28 +983,53 @@ export function subscribeDemoAirflow(
 export const demoApi = {
   health: async () => ({ ok: true, engine: 'claude-cli' as const }),
   providers: async () => clone(DEMO_PROVIDERS),
-  version: async (_refresh = false): Promise<AppVersionInfo> => ({
-    version: '0.1.0',
-    branch: 'demo',
-    currentSha: null,
-    currentShortSha: 'demo',
-    currentDate: null,
-    currentSubject: 'Interactive static demo',
-    upstream: null,
-    remoteSha: null,
-    remoteShortSha: null,
-    remoteDate: null,
-    remoteSubject: null,
-    commitsBehind: 0,
-    commitsAhead: 0,
-    dirty: false,
-    updateAvailable: false,
-    canUpdate: false,
-    blockedReason: 'demo',
-    repoUrl: 'https://github.com/jkpawlowski96/dopamine-coding',
-    managedService: null,
-    checkedAt: new Date().toISOString(),
-  }),
+  version: async (refresh = false): Promise<AppVersionInfo> => {
+    const localVersion = DEMO_CHANGELOG?.latest ?? '0.4.0';
+    const localEntries = DEMO_CHANGELOG ? entriesFromCurrentVersion(DEMO_CHANGELOG.entries, localVersion) : [];
+    let remoteFile = DEMO_CHANGELOG;
+    if (refresh || typeof fetch === 'function') {
+      try {
+        const res = await fetch('https://raw.githubusercontent.com/jkpawlowski96/dopamine-coding/main/changelog.json', {
+          signal: AbortSignal.timeout(3_500),
+        });
+        if (res.ok) {
+          const parsed = parseChangelogFile(await res.json());
+          if (parsed) remoteFile = parsed;
+        }
+      } catch {
+        /* offline / demo sandbox — używamy wbudowanego changelogu */
+      }
+    }
+    const remoteVersion = remoteFile?.latest ?? localVersion;
+    const remoteEntries = remoteFile?.entries ?? localEntries;
+    const newer = newerEntriesThan(remoteEntries, localVersion);
+    return {
+      version: localVersion,
+      remoteVersion,
+      changelogBehindCount: newer.length,
+      branch: 'demo',
+      currentSha: null,
+      currentShortSha: 'demo',
+      currentDate: localEntries[0]?.date ?? null,
+      currentSubject: 'Interactive static demo',
+      upstream: null,
+      remoteSha: null,
+      remoteShortSha: null,
+      remoteDate: remoteEntries[0]?.date ?? null,
+      remoteSubject: remoteEntries[0]?.title.en ?? null,
+      commitsBehind: 0,
+      commitsAhead: 0,
+      dirty: false,
+      updateAvailable: compareSemver(remoteVersion, localVersion) > 0,
+      canUpdate: false,
+      blockedReason: 'demo',
+      repoUrl: 'https://github.com/jkpawlowski96/dopamine-coding',
+      managedService: null,
+      localChangelog: localEntries,
+      remoteChangelog: remoteEntries,
+      checkedAt: new Date().toISOString(),
+    };
+  },
   updateStatus: async (): Promise<AppUpdateStatus> => ({ state: 'idle' }),
   startUpdate: async (): Promise<AppUpdateStatus> => ({ state: 'idle' }),
   airflow: async (): Promise<AirflowSnapshot> => clone(demoAirflowState),

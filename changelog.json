@@ -1,0 +1,148 @@
+{
+  "latest": "0.4.0",
+  "repo": "jkpawlowski96/dopamine-coding",
+  "entries": [
+    {
+      "version": "0.4.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Multi-Line Review Comments, GitHub @mentions, Smart Report & Send & Live Changelog",
+        "pl": "Komentarze wieloliniowe, @wzmianki GitHub, nowy Report & Send i Changelog z aktualizacją",
+        "es": "Comentarios multilínea, @menciones de GitHub, nuevo Report & Send y Changelog en vivo"
+      },
+      "summary": {
+        "en": "Major code review UX upgrade: click any line or drag across multiple lines to comment with GitHub @mentions, get clear Approve/Comment/Request Changes recommendations with per-comment AI rewrite, and track updates via the built-in multilingual changelog.",
+        "pl": "Duży upgrade review kodu: klikaj w dowolne miejsce linii lub przeciągaj wiele linii, oznaczaj ludzi z GitHuba (@mention), korzystaj z nowego Report & Send z wnioskowaniem werdyktu i przebudową pojedynczych komentarzy przez AI oraz sprawdzaj historię wersji w changelogu.",
+        "es": "Gran mejora en el flujo de revisión: haz clic en cualquier línea o arrastra varias líneas para comentar con @menciones de GitHub, obtén recomendaciones claras de veredicto con reescritura IA por comentario y sigue las novedades desde el changelog integrado."
+      },
+      "highlights": {
+        "en": [
+          "Fixed custom review notes: comments now persist immediately before and after OK/Bad verdicts and survive Undo & tab switches.",
+          "Click anywhere on a code line — or drag across multiple lines — to attach native GitHub multi-line (start_line–line) inline comments.",
+          "Live GitHub @mention autocomplete in every comment editor (PR author, reviewers, participants & repo mentionable users).",
+          "Rebuilt End-of-Round analytics card (Report & Send prioritized above optional Round 2) and Report & Send screen with clear Approve / Comment / Request Changes reasoning.",
+          "Added 🔄 Refresh AI and ✨ AI Prompt buttons on the Overall Review Comment and every individual inline comment, plus crystal-clear 1-Click Send (Pending Draft vs Submit) vs Manual Terminal (gh api).",
+          "Migrated environment variables to DC_* (with automatic legacy DR_* fallback), refreshed macOS/Linux/AI docs, live GitHub Pages demo (English default), and added this interactive multilingual Changelog & Update Guide."
+        ],
+        "pl": [
+          "Naprawiono uwagi własne podczas review: komentarze zapisują się natychmiast (przed i po OK/Bad) i nie giną po Undo ani przejściu do Summary.",
+          "Kliknij dowolne miejsce linii lub przeciągnij po wielu liniach, by dodać natywny komentarz wieloliniowy GitHub (start_line–line).",
+          "Autouzupełnianie @wzmianek osób z GitHuba w każdym edytorze komentarzy (autor PR, reviewerzy, uczestnicy i użytkownicy repo).",
+          "Przebudowany ekran końcowy po rundzie (Report & Send na górze nad opcjonalną Rundą 2) z rozbudowanymi statystykami i wyraźnym wnioskowaniem: Approve / Comment / Request Changes.",
+          "Dodano przyciski 🔄 Refresh AI i ✨ AI Prompt przy wiadomości przewodniej i przy każdym pojedynczym komentarzu inline oraz jasne rozróżnienie 1-Click Send (Pending Draft vs Submit) od ręcznej komendy terminala (gh api).",
+          "Zmiana zmiennych środowiskowych na DC_* (z fallbackiem DR_*), odświeżone poradniki macOS/Linux/AI, żywe demo na GitHub Pages (domyślny angielski) i wielojęzyczny Changelog z banerem aktualizacji."
+        ],
+        "es": [
+          "Corregidas las notas personalizadas: ahora se guardan al instante antes y después de OK/Bad y se conservan al deshacer.",
+          "Haz clic en cualquier parte de una línea o arrastra varias líneas para añadir comentarios multilínea nativos de GitHub (start_line–line).",
+          "Autocompletado de @menciones de GitHub en todos los editores de comentarios (autor, revisores y participantes del PR).",
+          "Tarjeta de fin de ronda rediseñada (Report & Send encima de la Ronda 2 opcional) con analíticas detalladas y recomendación clara: Approve / Comment / Request Changes.",
+          "Botones 🔄 Refresh AI y ✨ AI Prompt tanto en el comentario general como en cada comentario en línea, y distinción clara entre envío en 1 clic (Borrador vs Publicar) y terminal manual (gh api).",
+          "Variables de entorno migradas a DC_* (con respaldo DR_*), guías macOS/Linux/IA renovadas, demo en vivo en GitHub Pages y Changelog multilingüe interactivo."
+        ]
+      }
+    },
+    {
+      "version": "0.3.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Command Panel, AI Command Hub, Voice Automations & PR Watchlist",
+        "pl": "Command Panel, AI Command Hub, Automatyzacje Głosowe i PR Watchlist",
+        "es": "Panel de Control, AI Command Hub, Automatizaciones de Voz y Lista de Seguimiento"
+      },
+      "summary": {
+        "en": "Expanded Dopamine Coding into a full local-first PR cockpit with a unified Command Panel, background watchers with voice briefings and intro chimes, AI PR Status Inspector, and PR Watchlist.",
+        "pl": "Rozbudowa Dopamine Coding do pełnego lokalnego kokpitu PR: zunifikowany Panel, automatyzacje w tle z komunikatami głosowymi i dźwiękami intro, inspektor AI Status oraz PR Watchlist.",
+        "es": "Expansión de Dopamine Coding a un centro de control local completo con Panel unificado, automatizaciones con alertas de voz y tonos de intro, inspector de estado IA y Watchlist de PRs."
+      },
+      "highlights": {
+        "en": [
+          "Unified Command Dashboard (Panel) with live PR KPIs, event feed, and instant workspace jump buttons.",
+          "Automations scheduler watching My PRs and Review Radar in the background with real-time SSE alerts and AI change summaries.",
+          "Voice announcements via native macOS say + afplay or Browser Web Speech, with 6 synthesized intro chimes and custom audio uploads.",
+          "AI Command Hub featuring Live GitHub PR Voice Briefings, Single PR AI Status Inspector, and Custom Scheduled AI Tasks.",
+          "PR Watchlist to pin and monitor any GitHub PR URL alongside your boards, plus Explain Better / More Slides intro controls."
+        ],
+        "pl": [
+          "Zunifikowany Command Dashboard (Panel) z metrykami PR na żywo, feedem zdarzeń i szybkim przechodzeniem do zakładek.",
+          "Harmonogram Automations monitorujący My PRs i Review Radar w tle ze strumieniem SSE i podsumowaniami zmian AI.",
+          "Alerty głosowe przez natywne macOS say + afplay lub Browser Web Speech, z 6 wbudowanymi dźwiękami intro i własnym audio.",
+          "AI Command Hub z głosowym briefingiem PR, inspektorem statusu pojedynczego PR oraz własnymi cyklicznymi zadaniami AI.",
+          "PR Watchlist do przypinania dowolnych linków PR oraz ulepszone intro z przyciskami Explain Better / More Slides i pamięcią feedbacku."
+        ],
+        "es": [
+          "Panel de control unificado con KPIs de PR en vivo, feed de eventos y accesos directos a cada módulo.",
+          "Programador de Automatizaciones que supervisa tus PRs y Review Radar en segundo plano con alertas SSE y resúmenes IA.",
+          "Alertas de voz con macOS say + afplay o Web Speech en navegador, 6 tonos de intro integrados y audio personalizado.",
+          "AI Command Hub con briefings de voz en vivo, Inspector de Estado de PR único y Tareas IA programadas.",
+          "PR Watchlist para seguir cualquier URL de PR y mejoras de intro con Explain Better / More Slides."
+        ]
+      }
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Review Radar (User + GitHub Teams), 10×10 AI Catalog & GUI Self-Updater",
+        "pl": "Review Radar (User + GitHub Teams), katalog 10×10 AI i 1-click Self-Updater",
+        "es": "Review Radar (Usuario + Equipos de GitHub), catálogo IA 10×10 y Auto-Actualizador"
+      },
+      "summary": {
+        "en": "Added Review Radar for tracking direct and GitHub Team review queues, a 10×10 catalog of visual AI intro slides and code reels, and a 1-click GUI self-updater with macOS LaunchAgent support.",
+        "pl": "Dodano Review Radar do śledzenia kolejek review (bezpośrednich i zespołowych GitHub Teams), katalog 10×10 stylów slajdów i rolek kodu oraz 1-click self-updater w GUI z obsługą macOS LaunchAgent.",
+        "es": "Añadido Review Radar para colas de revisión directas y de equipos de GitHub, catálogo 10×10 de diapositivas y reels IA, y actualizador en 1 clic desde la interfaz."
+      },
+      "highlights": {
+        "en": [
+          "Review Radar board tracking direct requests, GitHub Teams (read:org), re-reviews after new commits, and threads awaiting your reply.",
+          "10×10 AI visual catalog: 10 intro slide layouts and 10 specialized code reel layouts with contextual widgets.",
+          "Bottom-right version badge with automatic GitHub update checks and 1-click self-update worker."
+        ],
+        "pl": [
+          "Tablica Review Radar śledząca bezpośrednie prośby, zespoły GitHub (read:org), ponowne review po nowych commitach i wątki czekające na odpowiedź.",
+          "Katalog wizualny 10×10 AI: 10 układów slajdów intro oraz 10 wyspecjalizowanych stylów rolek kodu z widgetami.",
+          "Wskaźnik wersji w prawym dolnym rogu ze sprawdzaniem aktualizacji na GitHubie i automatycznym workerem aktualizacji."
+        ],
+        "es": [
+          "Tablero Review Radar para solicitudes directas, equipos de GitHub (read:org), re-revisiones tras nuevos commits e hilos pendientes.",
+          "Catálogo visual IA 10×10: 10 estilos de diapositivas intro y 10 estilos especializados de reels de código.",
+          "Indicador de versión con comprobación automática de actualizaciones en GitHub y actualización en 1 clic."
+        ]
+      }
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-03",
+      "title": {
+        "en": "Dopamine Coding Launch: Swipeable Code Reels, My PRs & Dual Vibes",
+        "pl": "Start Dopamine Coding: Rolki Code Review, My PRs i tryby Dopamine / Hacker",
+        "es": "Lanzamiento de Dopamine Coding: Reels de Código, Mis PRs y Modos Dopamine / Hacker"
+      },
+      "summary": {
+        "en": "Initial release turning giant GitHub PR diffs into swipeable AI reels, paired with a My PRs board, 1-click local Terminal/AI fix, Claude & Antigravity CLI engines, EN/PL/ES i18n, and Dopamine vs 01 Hacker vibes.",
+        "pl": "Pierwsze wydanie zamieniające wielkie diffy GitHub w przesuwane rolki AI, z tablicą My PRs, 1-click lokalnym Fixem w terminalu, silnikami Claude i Antigravity, obsługą EN/PL/ES oraz trybami Dopamine i 01 Hacker.",
+        "es": "Lanzamiento inicial que transforma diffs enormes en reels deslizables con IA, junto con tablero Mis PRs, corrección local en terminal, motores Claude y Antigravity, soporte EN/PL/ES y estilos Dopamine / 01 Hacker."
+      },
+      "highlights": {
+        "en": [
+          "Swipeable 12×8 code review reels with relation links, severity suggestions, multi-round flow, and GitHub publish/Markdown export.",
+          "My PRs board across all repos with CI status, conflict detection, and 1-click local Terminal / AI CLI fix launcher.",
+          "Local-first architecture supporting Claude CLI, Antigravity (agy) CLI, and fake demo mode.",
+          "Multi-language UI & AI output (EN / PL / ES), Corporate vs Sarcastic tone, Dark/Light themes, and Dopamine vs 01 Hacker vibes."
+        ],
+        "pl": [
+          "Przesuwane rolki code review 12×8 z powiązaniami między blokami, sugestiami severity, rundami i publikacją na GitHub / eksportem Markdown.",
+          "Tablica My PRs ze wszystkich repozytoriów ze statusem CI, wykrywaniem konfliktów i 1-click uruchamianiem naprawy w lokalnym terminalu / AI CLI.",
+          "Architektura 100% local-first z obsługą Claude CLI, Antigravity (agy) CLI oraz trybem fake.",
+          "Wielojęzyczność UI i AI (EN / PL / ES), tryb Corporate vs Sarcastic, motywy Dark/Light oraz style Dopamine i 01 Hacker."
+        ],
+        "es": [
+          "Reels de revisión de código 12×8 con relaciones, sugerencias por severidad, rondas y publicación en GitHub / exportación Markdown.",
+          "Tablero Mis PRs con estado de CI, detección de conflictos y lanzamiento de correcciones en terminal / IA local.",
+          "Arquitectura 100% local-first compatible con Claude CLI, Antigravity (agy) CLI y modo fake.",
+          "Interfaz e IA multilingüe (EN / PL / ES), tono Corporativo vs Sarcástico, temas Claro/Oscuro y estilos Dopamine / 01 Hacker."
+        ]
+      }
+    }
+  ]
+}

@@ -612,8 +612,24 @@ export interface LaunchTerminalResponse {
   cwd: string;
 }
 
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  title: Record<UiLang, string>;
+  summary: Record<UiLang, string>;
+  highlights: Record<UiLang, string[]>;
+}
+
+export interface ChangelogFile {
+  latest: string;
+  repo?: string;
+  entries: ChangelogEntry[];
+}
+
 export interface AppVersionInfo {
   version: string;
+  remoteVersion?: string | null;
+  changelogBehindCount?: number;
   branch: string | null;
   currentSha: string | null;
   currentShortSha: string | null;
@@ -631,7 +647,11 @@ export interface AppVersionInfo {
   canUpdate: boolean;
   blockedReason?: 'dirty' | 'diverged' | 'no-upstream' | 'demo';
   repoUrl?: string;
+  repoPath?: string;
+  platform?: string;
   managedService?: string | null;
+  localChangelog?: ChangelogEntry[];
+  remoteChangelog?: ChangelogEntry[];
   checkedAt: string;
   checkError?: string;
 }
@@ -922,6 +942,7 @@ export interface AirflowBriefingResponse {
 }
 
 export { GRID, defaultLayout } from './layout';
+export { compareSemver, parseChangelogFile, entriesFromCurrentVersion, newerEntriesThan } from './changelog';
 export {
   AI_STORY_STYLES,
   REEL_STYLES,

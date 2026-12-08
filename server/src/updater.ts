@@ -3,7 +3,16 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import type { AppUpdateStatus, AppVersionInfo } from '@dr/shared';
+import {
+  compareSemver,
+  entriesFromCurrentVersion,
+  newerEntriesThan,
+  parseChangelogFile,
+  type AppUpdateStatus,
+  type AppVersionInfo,
+  type ChangelogEntry,
+  type ChangelogFile,
+} from '@dr/shared';
 import { dcEnv } from './env.js';
 import { DATA_DIR } from './github.js';
 
@@ -131,8 +140,55 @@ export class AppUpdater {
     return this.inFlightCheck;
   }
 
+  private readLocalChangelog(): ChangelogFile | null {
+    const filePath = path.join(this.repoRoot, 'changelog.json');
+    try {
+      if (!existsSync(filePath)) return null;
+      return parseChangelogFile(JSON.parse(readFileSync(filePath, 'utf8')));
+    } catch {
+      return null;
+    }
+  }
+
+  private async readRemoteChangelogFromGit(upstream: string | null): Promise<ChangelogFile | null> {
+    const refs = [upstream, 'origin/main', 'origin/master'].filter((x, i, arr): x is string => Boolean(x) && arr.indexOf(x) === i);
+    for (const ref of refs) {
+      const raw = await this.tryGit(['show', `${ref}:changelog.json`], 5_000);
+      if (!raw) continue;
+      try {
+        const parsed = parseChangelogFile(JSON.parse(raw));
+        if (parsed) return parsed;
+      } catch {
+        /* ignore malformed json */
+      }
+    }
+    return null;
+  }
+
+  private async fetchRemoteChangelogFromGitHub(repoUrl?: string): Promise<ChangelogFile | null> {
+    if (!repoUrl) return null;
+    const m = repoUrl.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)$/);
+    if (!m) return null;
+    const slug = m[1];
+    for (const branch of ['main', 'master']) {
+      try {
+        const res = await fetch(`https://raw.githubusercontent.com/${slug}/${branch}/changelog.json`, {
+          signal: AbortSignal.timeout(4_500),
+          headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) continue;
+        const parsed = parseChangelogFile(await res.json());
+        if (parsed) return parsed;
+      } catch {
+        /* sieć niedostępna lub timeout — zostajemy przy git */
+      }
+    }
+    return null;
+  }
+
   private async buildInfo(doFetch: boolean): Promise<AppVersionInfo> {
-    const version = this.readPackageVersion();
+    const localChangelogFile = this.readLocalChangelog();
+    const version = localChangelogFile?.latest || this.readPackageVersion();
     const checkedAt = new Date().toISOString();
     const currentSha = await this.tryGit(['rev-parse', 'HEAD']);
     const currentShortSha = currentSha ? currentSha.slice(0, 7) : null;
@@ -183,7 +239,27 @@ export class AppUpdater {
       commitsAhead = aheadStr ? Number(aheadStr) || 0 : 0;
     }
 
-    const updateAvailable = commitsBehind > 0;
+    let remoteChangelogFile: ChangelogFile | null = await this.readRemoteChangelogFromGit(upstream);
+    if (doFetch && repoUrl) {
+      const ghChangelog = await this.fetchRemoteChangelogFromGitHub(repoUrl);
+      if (
+        ghChangelog &&
+        (!remoteChangelogFile || compareSemver(ghChangelog.latest, remoteChangelogFile.latest) >= 0)
+      ) {
+        remoteChangelogFile = ghChangelog;
+      }
+    }
+
+    const localEntries: ChangelogEntry[] = localChangelogFile
+      ? entriesFromCurrentVersion(localChangelogFile.entries, version)
+      : [];
+    const remoteEntries: ChangelogEntry[] = remoteChangelogFile?.entries ?? localEntries;
+    const remoteVersion = remoteChangelogFile?.latest ?? version;
+    const newerFromChangelog = newerEntriesThan(remoteEntries, version);
+    const changelogBehindCount = newerFromChangelog.length;
+    const semverBehind = Boolean(remoteVersion && compareSemver(remoteVersion, version) > 0);
+
+    const updateAvailable = commitsBehind > 0 || semverBehind;
     let blockedReason: AppVersionInfo['blockedReason'];
     if (!upstream || !currentSha) blockedReason = 'no-upstream';
     else if (dirty) blockedReason = 'dirty';
@@ -193,6 +269,8 @@ export class AppUpdater {
 
     const info: AppVersionInfo = {
       version,
+      remoteVersion,
+      changelogBehindCount,
       branch,
       currentSha,
       currentShortSha,
@@ -210,7 +288,11 @@ export class AppUpdater {
       canUpdate,
       blockedReason,
       repoUrl,
+      repoPath: this.repoRoot,
+      platform: process.platform,
       managedService: this.serviceName,
+      localChangelog: localEntries,
+      remoteChangelog: remoteEntries,
       checkedAt,
       checkError,
     };
