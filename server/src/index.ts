@@ -228,6 +228,16 @@ app.post<{ Params: { id: string; reelId: string } }>('/api/sessions/:id/reels/:r
   return sessions.skip(req.params.id, req.params.reelId);
 });
 
+app.post<{ Params: { id: string; reelId: string } }>('/api/sessions/:id/intro/:reelId/explain-better', async (req) => {
+  need(req.params.id);
+  return sessions.explainIntroBetter(req.params.id, req.params.reelId);
+});
+
+app.post<{ Params: { id: string } }>('/api/sessions/:id/intro/more', async (req) => {
+  need(req.params.id);
+  return sessions.explainIntroMore(req.params.id);
+});
+
 app.post<{ Params: { id: string } }>('/api/sessions/:id/rounds/next', async (req) => {
   need(req.params.id);
   return sessions.unlockNext(req.params.id);

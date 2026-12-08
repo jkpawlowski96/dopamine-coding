@@ -201,8 +201,12 @@ export interface Reel {
   story?: StorySlide;
   /** układ komponentów na ekranie (deterministycznie złożony lub legacy od AI); brak = domyślny */
   layout?: ReelLayout;
-  /** placeholder po Skip: AI przygotowuje nowe ujęcie w tym samym miejscu kolejki */
+  /** placeholder po Skip / Explain better / Explain more: AI przygotowuje nowe karty w tym miejscu */
   pending?: boolean;
+  /** true, gdy dla tego slajdu intro kliknięto już „Explain better” */
+  expanded?: boolean;
+  /** opcjonalne ID slajdu intro, który wywołał to pogłębienie */
+  parentIntroId?: string;
 }
 
 export interface CustomComment {
@@ -286,6 +290,14 @@ export interface SessionOptions {
   tone?: ReviewTone;
 }
 
+export interface IntroFeedbackItem {
+  reelId: string;
+  headline: string;
+  /** clear = kliknięto Got it (nie był skomplikowany); complicated = kliknięto Explain better */
+  status: 'clear' | 'complicated';
+  decidedAt: string;
+}
+
 export interface Session {
   id: string;
   pr: PrInfo;
@@ -300,8 +312,14 @@ export interface Session {
   reels: Reel[];
   /** tytuły pominiętych rolek — AI ma nie powtarzać tego ujęcia */
   skipped: { title: string; unsure?: boolean }[];
-  /** slajdy intro z AI jeszcze się generują */
+  /** pamięć z intro: które obszary były jasne (clear), a które skomplikowane (complicated) */
+  introFeedback?: IntroFeedbackItem[];
+  /** slajdy intro z AI jeszcze się generują (pierwsza paczka) */
   introPending?: boolean;
+  /** trwa dogenerowywanie slajdów (Explain better / Explain more) */
+  introExpanding?: boolean;
+  /** rozsądny limit łącznej liczby slajdów intro w sesji */
+  introMaxSlides?: number;
   /** opis PR „zaliczony": wszystkie slajdy intro przeczytane (Got it) */
   introDone?: boolean;
   /** ⚡ Faster: proste, szybkie rolki — szybszy model, prostszy prompt, bez czytania repo */

@@ -1,6 +1,21 @@
 import type { Reel, StorySlide, StoryStyle } from '@dr/shared';
 import type { IntroSlide } from './engine/schemas.js';
 
+/** Rozsądne limity slajdów intro (AI samo dobiera liczbę w ramach przedziału). */
+export const INTRO_CAPS = {
+  /** Początkowe slajdy z opisu PR (poza okładką glance): lekki start 2–6 slajdów */
+  INITIAL_MIN: 2,
+  INITIAL_MAX: 6,
+  /** Explain better dla konkretnego trudniejszego slajdu: 1–3 slajdy pogłębiające */
+  EXPLAIN_BETTER_MIN: 1,
+  EXPLAIN_BETTER_MAX: 3,
+  /** Explain more na końcu intro: 2–4 kolejne slajdy z nowymi obszarami */
+  EXPLAIN_MORE_MIN: 2,
+  EXPLAIN_MORE_MAX: 4,
+  /** Twardy, rozsądny sufit łącznej liczby slajdów intro w całej sesji */
+  MAX_TOTAL: 18,
+} as const;
+
 const clip = (s: string | undefined, n: number) => (s && s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s ?? '');
 
 /**
@@ -71,7 +86,7 @@ export function normalizeSlide(sl: IntroSlide): StorySlide {
   };
 }
 
-export function introReel(sl: IntroSlide, id: string): Reel {
+export function introReel(sl: IntroSlide, id: string, opts: { parentIntroId?: string } = {}): Reel {
   const story = normalizeSlide(sl);
   return {
     id,
@@ -83,5 +98,6 @@ export function introReel(sl: IntroSlide, id: string): Reel {
     suggestions: [],
     coversLineIds: [],
     story,
+    ...(opts.parentIntroId ? { parentIntroId: opts.parentIntroId } : {}),
   };
 }

@@ -402,4 +402,40 @@ describe('intro reels, faster, not sure', () => {
     expect(after.skipped).toEqual([{ title: target.title, unsure: true }]);
     expect(after.coverage.generated).toBe(1);
   });
+
+  it('explain better records complicated vs clear feedback, queues deeper slides, and explain more appends extra context', async () => {
+    const m = manager();
+    const s = await m.create(pr.url, { skipTests: false, intro: true });
+    await waitFor(() => m.get(s.id)!.generatingRound === null && !m.get(s.id)!.introPending);
+
+    const sess = m.get(s.id)!;
+    const intro0 = sess.reels.filter((r) => r.kind === 'intro')[0];
+    const intro1 = sess.reels.filter((r) => r.kind === 'intro')[1];
+
+    // 1. Got it na intro0 -> zapamiętane jako clear
+    m.decide(s.id, intro0.id, { verdict: 'ok', chosenSuggestionIds: [], customComments: [] });
+    expect(m.get(s.id)!.introFeedback?.find((f) => f.reelId === intro0.id)?.status).toBe('clear');
+
+    // 2. Explain better na intro1 -> zapamiętane jako complicated i wstawia placeholder zaraz za intro1
+    const countBefore = m.get(s.id)!.reels.filter((r) => r.kind === 'intro').length;
+    m.explainIntroBetter(s.id, intro1.id);
+    const mid = m.get(s.id)!;
+    expect(mid.introFeedback?.find((f) => f.reelId === intro1.id)?.status).toBe('complicated');
+    expect(mid.introExpanding).toBe(true);
+    expect(mid.reels.find((r) => r.id === intro1.id)?.expanded).toBe(true);
+
+    await waitFor(() => !m.get(s.id)!.introExpanding);
+    const afterBetter = m.get(s.id)!;
+    const introAfterBetter = afterBetter.reels.filter((r) => r.kind === 'intro');
+    expect(introAfterBetter.length).toBeGreaterThan(countBefore);
+    expect(introAfterBetter.some((r) => r.parentIntroId === intro1.id)).toBe(true);
+
+    // 3. Explain more na końcu intro -> dokłada kolejne slajdy kontekstu
+    m.explainIntroMore(s.id);
+    expect(m.get(s.id)!.introExpanding).toBe(true);
+    await waitFor(() => !m.get(s.id)!.introExpanding);
+    const introAfterMore = m.get(s.id)!.reels.filter((r) => r.kind === 'intro');
+    expect(introAfterMore.length).toBeGreaterThan(introAfterBetter.length);
+    expect(introAfterMore.length).toBeLessThanOrEqual(m.get(s.id)!.introMaxSlides ?? 18);
+  });
 });

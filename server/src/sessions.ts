@@ -9,7 +9,7 @@ import type { RawReel } from './engine/schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './engine/types.js';
 import { DATA_DIR, ensureWorktree, fetchDiff, fetchPrInfo } from './github.js';
 import { glanceReel } from './glance.js';
-import { introReel } from './intro.js';
+import { INTRO_CAPS, introReel } from './intro.js';
 import { pickWarmStart, planBatches } from './planner.js';
 import { buildGhApiCommand, buildPreview, snippetAt } from './publish.js';
 import { buildReels } from './reels.js';
@@ -20,7 +20,6 @@ import type { Store, StoredSession } from './store.js';
 const CONCURRENCY = 4;
 /** „Not sure": ten sam kod wraca w nowych rolkach tyle pozycji dalej w kolejce. */
 const UNSURE_GAP = 3;
-const MAX_INTRO = 9;
 const QUICK_COUNT = 3;
 
 interface State {
@@ -52,13 +51,20 @@ export class SessionManager {
         sess.generatingRound = null;
       }
       sess.skipped ??= [];
+      sess.introFeedback ??= [];
       sess.introPending = false; // praca AI nie przetrwała restartu
+      sess.introExpanding = false;
+      sess.introMaxSlides = INTRO_CAPS.MAX_TOTAL;
       sess.generation ??= 0;
       sess.reelSeq ??= sess.reels.length + 1000;
       const files = parseDiff(s.rawDiff);
-      // restart w trakcie Skip / Not sure: placeholder zamieniamy na rolki awaryjne, żeby nic nie wypadło
+      // restart w trakcie Skip / Not sure / Explain better: placeholder zamieniamy na rolki awaryjne (lub usuwamy dla intro)
       for (const pend of sess.reels.filter((r) => r.pending)) {
         const i = sess.reels.indexOf(pend);
+        if (pend.kind === 'intro') {
+          if (i >= 0) sess.reels.splice(i, 1);
+          continue;
+        }
         const fb = buildFallbackReels(files, new Set(pend.coversLineIds), pend.round, sess.reelSeq);
         sess.reelSeq += fb.length;
         sess.reels.splice(i, 1, ...fb);
@@ -96,7 +102,9 @@ export class SessionManager {
     // intro to osobny tor: nie blokuje kolejnej rundy kodu; przeczytane w całości = opis PR zaliczony
     const cur = s.reels.filter((r) => r.round === s.currentRound && r.kind !== 'intro');
     const intro = s.reels.filter((r) => r.kind === 'intro');
-    s.introDone = intro.length > 0 && intro.every((r) => s.decisions[r.id]);
+    s.introExpanding = intro.some((r) => r.pending);
+    s.introMaxSlides = INTRO_CAPS.MAX_TOTAL;
+    s.introDone = intro.length > 0 && !s.introExpanding && intro.every((r) => s.decisions[r.id]);
     s.canUnlockNext =
       s.status === 'ready' &&
       s.generatingRound === null &&
@@ -121,6 +129,8 @@ export class SessionManager {
       generatingRound: 1,
       reels: [],
       skipped: [],
+      introFeedback: [],
+      introMaxSlides: INTRO_CAPS.MAX_TOTAL,
       generation: 0,
       reelSeq: 0,
       decisions: {},
@@ -159,6 +169,7 @@ export class SessionManager {
       lang: s.options.lang,
       tone: s.options.tone,
       prMap: s.prMap,
+      introFeedback: s.introFeedback,
     };
   }
 
@@ -291,13 +302,13 @@ export class SessionManager {
     this.touch(st);
   }
 
-  /** Slajdy intro z samego opisu PR — szybki model, bez kodu, bez oceniania. */
+  /** Slajdy intro z samego opisu PR — szybki model, bez kodu, bez oceniania (AI dobiera 2–6 na start). */
   private async introPass(st: State, gen: number): Promise<void> {
     try {
       const slides = await this.engine.introSlides(this.ctx(st));
       if (!this.alive(st, gen)) return;
       const s = st.stored.session;
-      const reels: Reel[] = slides.slice(0, MAX_INTRO).map((sl) => introReel(sl, `r1-i${s.reelSeq++}`));
+      const reels: Reel[] = slides.slice(0, INTRO_CAPS.INITIAL_MAX).map((sl) => introReel(sl, `r1-i${s.reelSeq++}`));
       this.insertNext(s, reels, 'intro');
       s.status = 'ready';
     } catch {
@@ -307,6 +318,147 @@ export class SessionManager {
       st.stored.session.introPending = false;
       this.touch(st);
     }
+  }
+
+  private recordIntroFeedback(s: Session, reel: Reel, status: 'clear' | 'complicated'): void {
+    s.introFeedback ??= [];
+    const headline = reel.story?.headline ?? reel.title;
+    const existing = s.introFeedback.find((f) => f.reelId === reel.id);
+    if (existing) {
+      // Jeśli raz oznaczono jako skomplikowane (Explain better), nie nadpisujemy tego na clear przez późniejsze Got it
+      if (existing.status === 'complicated' && status === 'clear') return;
+      existing.status = status;
+      existing.headline = headline;
+      existing.decidedAt = new Date().toISOString();
+    } else {
+      s.introFeedback.push({ reelId: reel.id, headline, status, decidedAt: new Date().toISOString() });
+    }
+  }
+
+  /**
+   * Explain better: zapamiętuje, że ten obszar intro był bardziej skomplikowany, i wstawia w kolejkę
+   * 1–3 pogłębiające slajdy AI zaraz za bieżącym slajdem (z poszanowaniem sufitu INTRO_CAPS.MAX_TOTAL).
+   */
+  explainIntroBetter(id: string, reelId: string): Session {
+    const st = this.mustGet(id);
+    const s = st.stored.session;
+    const idx = s.reels.findIndex((r) => r.id === reelId);
+    if (idx < 0) throw new HttpError(404, 'No such reel');
+    const target = s.reels[idx];
+    if (target.kind !== 'intro' || target.pending) throw new HttpError(409, 'Only active intro slides can be expanded');
+    if (target.expanded) return s;
+
+    const introCount = s.reels.filter((r) => r.kind === 'intro' && !r.pending).length;
+    const remaining = INTRO_CAPS.MAX_TOTAL - introCount;
+    if (remaining <= 0) throw new HttpError(409, `Intro slide limit (${INTRO_CAPS.MAX_TOTAL}) reached`);
+
+    target.expanded = true;
+    this.recordIntroFeedback(s, target, 'complicated');
+    // Oznaczamy bieżący slajd jako zaliczony, żeby kolejka od razu przeszła do wyrenderowanego pogłębienia
+    if (!s.decisions[target.id]) {
+      s.decisions[target.id] = {
+        reelId: target.id,
+        verdict: 'ok',
+        chosenSuggestionIds: [],
+        customComments: [],
+        decidedAt: new Date().toISOString(),
+      };
+    }
+
+    const placeholder: Reel = {
+      id: `r1-ip${s.reelSeq++}`,
+      round: 1,
+      kind: 'intro',
+      title: 'Explaining this topic deeper…',
+      intro: { what: target.story?.headline ?? target.title },
+      segments: [],
+      suggestions: [],
+      coversLineIds: [],
+      pending: true,
+      parentIntroId: target.id,
+    };
+    s.reels.splice(idx + 1, 0, placeholder);
+    s.introExpanding = true;
+    this.touch(st);
+
+    const maxSlides = Math.min(INTRO_CAPS.EXPLAIN_BETTER_MAX, remaining);
+    void this.runExpandIntroBetter(st, placeholder.id, target, maxSlides).catch(() => undefined);
+    return s;
+  }
+
+  private async runExpandIntroBetter(st: State, placeholderId: string, target: Reel, maxSlides: number): Promise<void> {
+    const s = st.stored.session;
+    const gen = s.generation;
+    const existingHeadlines = s.reels
+      .filter((r) => r.kind === 'intro' && !r.pending)
+      .map((r) => r.story?.headline ?? r.title);
+    let fresh: Reel[] = [];
+    try {
+      const slides = await this.engine.expandIntroSlide(this.ctx(st), target, existingHeadlines, maxSlides);
+      if (!this.alive(st, gen)) return;
+      fresh = slides.slice(0, maxSlides).map((sl) => introReel(sl, `r1-ie${s.reelSeq++}`, { parentIntroId: target.id }));
+    } catch (e) {
+      if (!this.alive(st, gen)) return;
+      s.statusDetail = `Explain better: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    const idx = s.reels.findIndex((r) => r.id === placeholderId);
+    if (idx >= 0) s.reels.splice(idx, 1, ...fresh);
+    this.touch(st);
+  }
+
+  /**
+   * Explain more (na końcu intro): dogenerowuje 2–4 kolejne slajdy kontekstu z nieomówionych obszarów
+   * (z priorytetem na tematy oznaczone jako skomplikowane).
+   */
+  explainIntroMore(id: string): Session {
+    const st = this.mustGet(id);
+    const s = st.stored.session;
+    if (s.introPending || s.introExpanding) throw new HttpError(409, 'More intro slides are already loading');
+
+    const introCount = s.reels.filter((r) => r.kind === 'intro' && !r.pending).length;
+    const remaining = INTRO_CAPS.MAX_TOTAL - introCount;
+    if (remaining <= 0) throw new HttpError(409, `Intro slide limit (${INTRO_CAPS.MAX_TOTAL}) reached`);
+
+    const placeholder: Reel = {
+      id: `r1-im${s.reelSeq++}`,
+      round: 1,
+      kind: 'intro',
+      title: 'Preparing more context slides…',
+      intro: { what: 'Cooking deeper PR context slides.' },
+      segments: [],
+      suggestions: [],
+      coversLineIds: [],
+      pending: true,
+    };
+    let lastIntro = -1;
+    s.reels.forEach((r, i) => r.kind === 'intro' && (lastIntro = i));
+    s.reels.splice(lastIntro === -1 ? 0 : lastIntro + 1, 0, placeholder);
+    s.introExpanding = true;
+    this.touch(st);
+
+    const maxSlides = Math.min(INTRO_CAPS.EXPLAIN_MORE_MAX, remaining);
+    void this.runExplainIntroMore(st, placeholder.id, maxSlides).catch(() => undefined);
+    return s;
+  }
+
+  private async runExplainIntroMore(st: State, placeholderId: string, maxSlides: number): Promise<void> {
+    const s = st.stored.session;
+    const gen = s.generation;
+    const existingHeadlines = s.reels
+      .filter((r) => r.kind === 'intro' && !r.pending)
+      .map((r) => r.story?.headline ?? r.title);
+    let fresh: Reel[] = [];
+    try {
+      const slides = await this.engine.moreIntroSlides(this.ctx(st), existingHeadlines, maxSlides);
+      if (!this.alive(st, gen)) return;
+      fresh = slides.slice(0, maxSlides).map((sl) => introReel(sl, `r1-im${s.reelSeq++}`));
+    } catch (e) {
+      if (!this.alive(st, gen)) return;
+      s.statusDetail = `Explain more: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    const idx = s.reels.findIndex((r) => r.id === placeholderId);
+    if (idx >= 0) s.reels.splice(idx, 1, ...fresh);
+    this.touch(st);
   }
 
   /** ⚡ Faster: 3 proste rolki z najważniejszych zmian — liczą się do review jak każde inne. */
@@ -339,17 +491,25 @@ export class SessionManager {
   decide(id: string, reelId: string, d: Omit<Decision, 'reelId' | 'decidedAt'>): Session {
     const st = this.mustGet(id);
     const s = st.stored.session;
-    if (!s.reels.some((r) => r.id === reelId)) throw new HttpError(404, 'No such reel');
+    const reel = s.reels.find((r) => r.id === reelId);
+    if (!reel) throw new HttpError(404, 'No such reel');
     s.decisions[reelId] = { ...d, reelId, decidedAt: new Date().toISOString() };
+    if (reel.kind === 'intro' && d.verdict === 'ok') {
+      this.recordIntroFeedback(s, reel, 'clear');
+    }
     this.touch(st);
     return s;
   }
 
   undo(id: string, reelId: string): Session {
     const st = this.mustGet(id);
-    delete st.stored.session.decisions[reelId];
+    const s = st.stored.session;
+    delete s.decisions[reelId];
+    if (s.introFeedback) {
+      s.introFeedback = s.introFeedback.filter((f) => !(f.reelId === reelId && f.status === 'clear'));
+    }
     this.touch(st);
-    return st.stored.session;
+    return s;
   }
 
   async unlockNext(id: string): Promise<Session> {
@@ -409,7 +569,10 @@ export class SessionManager {
     s.prMap = undefined;
     s.fast = false;
     s.introPending = false;
+    s.introExpanding = false;
     s.introDone = false;
+    s.introFeedback = [];
+    s.introMaxSlides = INTRO_CAPS.MAX_TOTAL;
     s.currentRound = 1;
     s.canUnlockNext = false;
     s.generatingRound = 1;

@@ -80,6 +80,9 @@ const httpApi = {
   reset: (id: string, overrides?: { provider?: AiProvider; model?: string; skipTests?: boolean; lang?: UiLang; tone?: ReviewTone }) =>
     req<Session>('POST', `/api/sessions/${id}/reset`, overrides ?? {}),
   skip: (id: string, reelId: string) => req<Session>('POST', `/api/sessions/${id}/reels/${reelId}/skip`),
+  explainIntroBetter: (id: string, reelId: string) =>
+    req<Session>('POST', `/api/sessions/${id}/intro/${reelId}/explain-better`),
+  explainIntroMore: (id: string) => req<Session>('POST', `/api/sessions/${id}/intro/more`),
   nextRound: (id: string) => req<Session>('POST', `/api/sessions/${id}/rounds/next`),
   preview: (id: string) => req<PublishPreview>('GET', `/api/sessions/${id}/publish/preview`),
   generateComments: (id: string, lang?: UiLang) =>

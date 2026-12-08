@@ -151,10 +151,10 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   useEffect(() => {
     const was = introWasDone.current;
     introWasDone.current = introAllDone;
-    if (was === false && introAllDone && !session.introPending && track === 'intro') {
+    // Zamiast automatycznie przeskakiwać do kodu, zostajemy na ekranie końcowym intro,
+    // gdzie reviewer może wybrać „✨ Explain more” albo „💻 On to the code →”.
+    if (was === false && introAllDone && !session.introPending && !session.introExpanding && track === 'intro') {
       toast(t.toastIntroRead, 'ok');
-      const timer = setTimeout(() => switchTrack('code'), 500);
-      return () => clearTimeout(timer);
     }
   });
 
@@ -241,6 +241,49 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
       setStreak(0);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const introMaxSlides = session.introMaxSlides ?? 18;
+  const solidIntroCount = introReels.filter((r) => !r.pending).length;
+  const canExpandIntro = solidIntroCount < introMaxSlides && !session.introPending && !session.introExpanding;
+
+  const explainBetter = async (r: Reel) => {
+    if (r.expanded || !canExpandIntro) return;
+    fxAt('.rail-btn.explain', ['🔍', '💡', '✨', '🧠'], 12);
+    setLocalDone((s) => new Set(s).add(r.id));
+    setLeaving({ item: current, dir: 'up', key: Date.now() });
+    setEnter('from-bottom');
+    try {
+      const updated = await api.explainIntroBetter(session.id, r.id);
+      onSession(updated);
+      setCurrentId(null); // przejdź od razu do wstawionego placeholdera / pogłębienia
+      toast(t.toastExplainBetter, 'info');
+      setErr('');
+    } catch (e) {
+      setLocalDone((s) => {
+        const n = new Set(s);
+        n.delete(r.id);
+        return n;
+      });
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const explainMore = async (e: React.MouseEvent) => {
+    if (!canExpandIntro) return;
+    const p = centerOf(e.currentTarget);
+    if (p) burst(p.x, p.y, ['✨', '📖', '🔍', '💡'], 14);
+    setLeaving({ item: current, dir: 'up', key: Date.now() });
+    setEnter('from-bottom');
+    try {
+      const updated = await api.explainIntroMore(session.id);
+      onSession(updated);
+      setCurrentId(null); // przejdź od razu do nowego placeholdera / slajdów
+      toast(t.toastExplainMore, 'info');
+      setErr('');
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex));
     }
   };
 
@@ -375,6 +418,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
       if (!reel || reel.pending) return;
       if (reel.story) {
         if (e.key === 'o' || e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') (e.preventDefault(), decide(reel, 'ok'));
+        else if (e.key === 'e' && !reel.expanded && canExpandIntro) (e.preventDefault(), void explainBetter(reel));
         else if (e.key === 'ArrowLeft') (e.preventDefault(), prev());
         return;
       }
@@ -458,6 +502,8 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
           onSkip={() => void skip(r)}
           onUnsure={() => void unsure(r)}
           onSkipIntro={() => switchTrack('code')}
+          onExplainBetter={r.story ? () => void explainBetter(r) : undefined}
+          canExplainBetter={canExpandIntro}
         />
       );
     }
@@ -481,16 +527,37 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
       );
     }
     if (it.kind === 'introEnd') {
+      const fb = session.introFeedback ?? [];
+      const clearCount = fb.filter((f) => f.status === 'clear').length;
+      const complicatedCount = fb.filter((f) => f.status === 'complicated').length;
       return (
         <div className="stage-center">
           <div className="endcard">
-            <div className="end-emoji">{session.introPending ? '📖' : '✅'}</div>
-            <h2 className="end-title">{session.introPending ? t.moreSlidesComing : t.prDescRead}</h2>
+            <div className="end-emoji">{session.introPending || session.introExpanding ? '📖' : '✅'}</div>
+            <h2 className="end-title">{session.introPending || session.introExpanding ? t.moreSlidesComing : t.prDescRead}</h2>
             <p className="muted">{t.codeReelsReady(codeReels.length, session.generatingRound === 1)}</p>
-            <button className="cta" onClick={() => switchTrack('code')}>
-              {t.onToCode}
-            </button>
-            {introReels.length > 0 && <button onClick={() => go(0, 'down')}>{t.readIntroAgain}</button>}
+            <div className="end-stats">
+              <span className="es">{t.introSlideCounter(solidIntroCount, introMaxSlides)}</span>
+              {clearCount > 0 && <span className="es ok">{t.introFeedbackClear(clearCount)}</span>}
+              {complicatedCount > 0 && <span className="es complicated">{t.introFeedbackComplicated(complicatedCount)}</span>}
+            </div>
+            <div className="endcard-actions">
+              {canExpandIntro ? (
+                <button className="explain-more-btn" onClick={explainMore} title={t.explainMoreTitle}>
+                  {t.explainMoreBtn}
+                </button>
+              ) : (
+                solidIntroCount >= introMaxSlides && <span className="muted intro-cap-note">{t.introLimitReached}</span>
+              )}
+              <button className="cta" onClick={() => switchTrack('code')}>
+                {t.onToCode}
+              </button>
+              {introReels.length > 0 && (
+                <button className="ghost" onClick={() => go(0, 'down')}>
+                  {t.readIntroAgain}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       );

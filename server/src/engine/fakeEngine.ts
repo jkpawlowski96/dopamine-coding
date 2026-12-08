@@ -80,10 +80,57 @@ export class FakeEngine implements ReviewEngine {
       { style: 'compare', emoji: '⚖️', headline: '[fake] Before vs after', body: '[fake] One rule changes.', before: '[fake] Stays open forever.', after: '[fake] Moves to no response.' },
       { style: 'stat', emoji: '📊', headline: '[fake] By the numbers', body: '[fake] Expected impact.', stats: [{ value: '54', label: 'SSRs move' }] },
       { style: 'risks', emoji: '🚨', headline: '[fake] Watch-outs', body: '[fake] Things mentioned in PR description.', risks: [{ level: 'high', label: 'Backwards compat', detail: 'Old payloads still arrive during deploy.' }] },
-      { style: 'scope', emoji: '🧭', headline: '[fake] PR boundaries', body: '[fake] Focused change.', inScope: ['Retry helper', 'Metadata cache'], outOfScope: ['Disk persistence'] },
-      { style: 'timeline', emoji: '🗺️', headline: '[fake] Rollout plan', body: '[fake] Safe step-by-step release.', milestones: [{ tag: 'Step 1', label: 'Deploy behind flag' }, { tag: 'Step 2', label: 'Enable for 100%' }] },
       { style: 'flow', emoji: '❌', headline: '[fake] Broken flow', body: '[fake] No steps → statement.', steps: [] },
     ];
+  }
+
+  async expandIntroSlide(_ctx: EngineContext, target: Reel, _existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]> {
+    await delay(80);
+    const topic = target.story?.headline ?? target.title;
+    const slides: IntroSlide[] = [
+      {
+        style: 'list',
+        emoji: '🔍',
+        headline: `[fake] Closer look: ${topic}`,
+        body: '[fake] Broken down step by step so it is easier to follow.',
+        points: ['First piece explained plainly', 'Second piece and how it connects'],
+      },
+      {
+        style: 'compare',
+        emoji: '⚖️',
+        headline: `[fake] Concrete example for ${topic}`,
+        body: '[fake] Side-by-side mental model.',
+        before: '[fake] Previously handled implicitly.',
+        after: '[fake] Now handled explicitly with clear guards.',
+      },
+    ];
+    return slides.slice(0, Math.max(1, maxSlides));
+  }
+
+  async moreIntroSlides(ctx: EngineContext, _existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]> {
+    await delay(80);
+    const complicated = (ctx.introFeedback ?? []).filter((f) => f.status === 'complicated').map((f) => f.headline);
+    const slides: IntroSlide[] = [
+      {
+        style: 'scope',
+        emoji: '🧭',
+        headline: complicated.length ? `[fake] Deep context: ${complicated[0]}` : '[fake] Scope boundaries',
+        body: '[fake] What is included vs left for follow-up.',
+        inScope: ['Core logic update', 'Focused error guards'],
+        outOfScope: ['Unrelated refactors', 'Schema migrations'],
+      },
+      {
+        style: 'timeline',
+        emoji: '🗺️',
+        headline: '[fake] Rollout & verification',
+        body: '[fake] How this change lands safely.',
+        milestones: [
+          { tag: 'Step 1', label: 'Merge & run CI checks' },
+          { tag: 'Step 2', label: 'Verify behavior in staging' },
+        ],
+      },
+    ];
+    return slides.slice(0, Math.max(1, maxSlides));
   }
 
   async quickReels(ctx: EngineContext): Promise<RawReel[]> {

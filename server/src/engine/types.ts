@@ -1,4 +1,4 @@
-import type { AiProvider, FileDiff, InlineCommentSnippetLine, PrInfo, PrMap, Reel, ReviewTone, UiLang } from '@dr/shared';
+import type { AiProvider, FileDiff, InlineCommentSnippetLine, IntroFeedbackItem, PrInfo, PrMap, Reel, ReviewTone, UiLang } from '@dr/shared';
 import type { Piece } from '../render.js';
 import type { DraftComments, IntroSlide, RawReel } from './schemas.js';
 
@@ -12,6 +12,8 @@ export interface EngineContext {
   lang?: UiLang;
   tone?: ReviewTone;
   prMap?: PrMap;
+  /** tematy z intro oznaczone przez reviewera jako jasne vs skomplikowane */
+  introFeedback?: IntroFeedbackItem[];
 }
 
 export interface DecisionNote {
@@ -38,8 +40,12 @@ export interface ReviewEngine {
   mapPr(ctx: EngineContext): Promise<PrMap>;
   /** Runda 1: rolki dla jednej paczki diffu. Pokrycie i tak wymusza kod, nie AI. */
   reelsForBatch(ctx: EngineContext, batch: Piece[], opts?: { fast?: boolean }): Promise<RawReel[]>;
-  /** 3–9 slajdów-czytanek z samego opisu PR i listy plików — szybko, bez kodu i bez oceniania */
+  /** Początkowe slajdy intro (AI samo dobiera liczbę w rozsądnym przedziale 2–6). */
   introSlides(ctx: EngineContext): Promise<IntroSlide[]>;
+  /** Explain better: 1–3 slajdy pogłębiające konkretny slajd, który był dla reviewera zbyt skomplikowany. */
+  expandIntroSlide(ctx: EngineContext, target: Reel, existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]>;
+  /** Explain more: 2–4 kolejne slajdy kontekstu na końcu intro (z priorytetem na trudniejsze obszary). */
+  moreIntroSlides(ctx: EngineContext, existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]>;
   /** ⚡ Faster: dokładnie 3 proste rolki z najważniejszych zmian w diffie — szybko */
   quickReels(ctx: EngineContext): Promise<RawReel[]>;
   /** Skip: nowe ujęcie tego samego kodu (inny podział/kontekst/kąt), 1–3 rolki. */

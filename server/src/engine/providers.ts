@@ -109,6 +109,14 @@ export class RouterEngine implements ReviewEngine {
     return this.pick(ctx).introSlides(ctx);
   }
 
+  expandIntroSlide(ctx: EngineContext, target: Reel, existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]> {
+    return this.pick(ctx).expandIntroSlide(ctx, target, existingHeadlines, maxSlides);
+  }
+
+  moreIntroSlides(ctx: EngineContext, existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]> {
+    return this.pick(ctx).moreIntroSlides(ctx, existingHeadlines, maxSlides);
+  }
+
   quickReels(ctx: EngineContext): Promise<RawReel[]> {
     return this.pick(ctx).quickReels(ctx);
   }

@@ -35,6 +35,9 @@ interface Props {
   onUnsure: () => void;
   /** slajd intro: od razu do rolek z kodu */
   onSkipIntro?: () => void;
+  /** slajd intro: ten obszar jest trudniejszy — wstaw 1–3 dokładniejsze slajdy w kolejkę */
+  onExplainBetter?: () => void;
+  canExplainBetter?: boolean;
   /** stan każdej rolki w feedzie — pasek „stories” u góry karty */
   progress: ('ok' | 'bad' | 'todo')[];
   /** liczniki serii / odpowiedzi, pokazywane w nagłówku karty */
@@ -96,6 +99,8 @@ export function ReelCard({
   onSkip,
   onUnsure,
   onSkipIntro,
+  onExplainBetter,
+  canExplainBetter = true,
   progress,
   hud,
 }: Props) {
@@ -246,6 +251,22 @@ export function ReelCard({
   };
 
   if (reel.pending) {
+    if (reel.kind === 'intro') {
+      const isDeepDive = !!reel.parentIntroId;
+      return (
+        <article className="card storycard pending">
+          <StoriesBar progress={progress} index={index} />
+          <div className="story-pending-card">
+            <span className="cook-emoji">{isDeepDive ? '🔍' : '✨'}</span>
+            <h2>
+              {isDeepDive ? t.explainingTopic : t.cookingMoreIntro} <span className="dots" />
+            </h2>
+            <p className="muted">{isDeepDive ? t.explainingTopicSub : t.cookingMoreIntroSub}</p>
+            {isDeepDive && reel.intro.what && <span className="story-pending-topic">„{reel.intro.what}”</span>}
+          </div>
+        </article>
+      );
+    }
     return (
       <article className="card pending">
         <StoriesBar progress={progress} index={index} />
@@ -289,6 +310,8 @@ export function ReelCard({
               {index + 1}/{total} · {t.round(reel.round)}
             </span>
             <span className="badge intro">{t.kindLabel.intro}</span>
+            {reel.parentIntroId && <span className="badge deep-dive">{t.deepDiveBadge}</span>}
+            {reel.expanded && <span className="badge warn">🔍 {t.explainBetterDone}</span>}
             {active && hud && <span className="hud">{hud}</span>}
           </div>
         </div>
@@ -298,24 +321,41 @@ export function ReelCard({
               <StoryBody st={st} index={index} />
             </div>
           </div>
-          <div className="rail">
-            <button className="rail-btn ok" onClick={() => onDecide('ok')} title={t.gotItTitle}>
-              <span className="rb-icon">{isSarcastic ? '💅' : '👍'}</span>
-              <span className="rb-label">{t.gotIt}</span>
-              <kbd>↵</kbd>
-            </button>
+          <div className="rail intro-rail">
+            <div className="rail-group-main">
+              <button className="rail-btn ok" onClick={() => onDecide('ok')} title={t.gotItTitle}>
+                <span className="rb-icon">{isSarcastic ? '💅' : '👍'}</span>
+                <span className="rb-label">{t.gotIt}</span>
+                <kbd>↵</kbd>
+              </button>
+              {onExplainBetter && (
+                <button
+                  className={`rail-btn explain ${reel.expanded ? 'done' : ''}`}
+                  onClick={onExplainBetter}
+                  disabled={reel.expanded || !canExplainBetter}
+                  title={reel.expanded ? t.explainBetterDone : t.explainBetterTitle}
+                >
+                  <span className="rb-icon">{reel.expanded ? '✓' : '🔍'}</span>
+                  <span className="rb-label">{reel.expanded ? t.explainBetterDone : t.explainBetter}</span>
+                  {!reel.expanded && <kbd>e</kbd>}
+                </button>
+              )}
+              {decision && (
+                <button className="rail-btn skip" onClick={onUndo} title={t.undo}>
+                  <span className="rb-icon">↩</span>
+                  <span className="rb-label">{t.undo}</span>
+                </button>
+              )}
+            </div>
             {onSkipIntro && (
-              <button className="rail-btn skip" onClick={onSkipIntro} title={t.toCodeTitle}>
-                <span className="rb-icon">{isSarcastic ? '🔥' : '⏭'}</span>
-                <span className="rb-label">{t.toCode}</span>
-                <kbd>c</kbd>
-              </button>
-            )}
-            {decision && (
-              <button className="rail-btn skip" onClick={onUndo} title={t.undo}>
-                <span className="rb-icon">↩</span>
-                <span className="rb-label">{t.undo}</span>
-              </button>
+              <div className="rail-group-bottom">
+                <span className="rail-sep" aria-hidden />
+                <button className="rail-btn to-code" onClick={onSkipIntro} title={t.toCodeTitle}>
+                  <span className="rb-icon">{isSarcastic ? '🔥' : '💻'}</span>
+                  <span className="rb-label">{t.toCode}</span>
+                  <kbd>c</kbd>
+                </button>
+              </div>
             )}
           </div>
         </div>

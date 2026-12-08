@@ -90,7 +90,9 @@ function recompute(s: Session): Session {
   };
   const cur = s.reels.filter((r) => r.round === s.currentRound && r.kind !== 'intro');
   const intro = s.reels.filter((r) => r.kind === 'intro');
-  s.introDone = intro.length > 0 && intro.every((r) => !!s.decisions[r.id]);
+  s.introExpanding = intro.some((r) => r.pending);
+  s.introMaxSlides = 18;
+  s.introDone = intro.length > 0 && !s.introExpanding && intro.every((r) => !!s.decisions[r.id]);
   s.canUnlockNext =
     s.status === 'ready' &&
     s.generatingRound === null &&
@@ -126,7 +128,10 @@ function buildSession(
     generatingRound: null,
     reels,
     skipped: [],
+    introFeedback: [],
     introPending: false,
+    introExpanding: false,
+    introMaxSlides: 18,
     introDone: false,
     generation: 0,
     reelSeq: 100,
@@ -905,6 +910,19 @@ export const demoApi = {
   ): Promise<Session> => {
     const s = must(id);
     s.decisions[reelId] = { reelId, verdict, chosenSuggestionIds, customComments, decidedAt: new Date().toISOString() };
+    const reel = s.reels.find((r) => r.id === reelId);
+    if (reel?.kind === 'intro' && verdict === 'ok') {
+      s.introFeedback ??= [];
+      const existing = s.introFeedback.find((f) => f.reelId === reelId);
+      if (!existing) {
+        s.introFeedback.push({
+          reelId,
+          headline: reel.story?.headline ?? reel.title,
+          status: 'clear',
+          decidedAt: new Date().toISOString(),
+        });
+      }
+    }
     recompute(s);
     emit(id);
     return clone(s);
@@ -995,6 +1013,173 @@ export const demoApi = {
       if (!cur) return;
       const pIdx = cur.reels.findIndex((r) => r.id === placeholder.id);
       if (pIdx >= 0) cur.reels.splice(pIdx, 1, replacement);
+      recompute(cur);
+      emit(id);
+    }, 450);
+    return clone(s);
+  },
+  explainIntroBetter: async (id: string, reelId: string): Promise<Session> => {
+    const s = must(id);
+    const idx = s.reels.findIndex((r) => r.id === reelId);
+    if (idx < 0) throw new Error('No such reel');
+    const target = s.reels[idx];
+    if (target.expanded) return clone(s);
+    target.expanded = true;
+    s.introFeedback ??= [];
+    const existing = s.introFeedback.find((f) => f.reelId === reelId);
+    const headline = target.story?.headline ?? target.title;
+    if (existing) existing.status = 'complicated';
+    else s.introFeedback.push({ reelId, headline, status: 'complicated', decidedAt: new Date().toISOString() });
+    if (!s.decisions[reelId]) {
+      s.decisions[reelId] = { reelId, verdict: 'ok', chosenSuggestionIds: [], customComments: [], decidedAt: new Date().toISOString() };
+    }
+    const placeholder: Reel = {
+      id: `demo-ie-p-${s.reelSeq++}`,
+      round: 1,
+      kind: 'intro',
+      title: 'Explaining this topic deeper…',
+      intro: { what: headline },
+      segments: [],
+      suggestions: [],
+      coversLineIds: [],
+      pending: true,
+      parentIntroId: reelId,
+    };
+    s.reels.splice(idx + 1, 0, placeholder);
+    recompute(s);
+    emit(id);
+    setTimeout(() => {
+      const cur = store.get(id);
+      if (!cur) return;
+      const pIdx = cur.reels.findIndex((r) => r.id === placeholder.id);
+      if (pIdx < 0) return;
+      const lang = cur.options.lang ?? 'en';
+      const deepSlides: Reel[] = [
+        {
+          id: `demo-ie-${cur.reelSeq++}`,
+          round: 1,
+          kind: 'intro',
+          parentIntroId: reelId,
+          title: lang === 'pl' ? `🔍 Głębiej: ${headline}` : `🔍 Closer look: ${headline}`,
+          intro: { what: headline },
+          segments: [],
+          suggestions: [],
+          coversLineIds: [],
+          story: {
+            style: 'list',
+            emoji: '🔍',
+            headline: lang === 'pl' ? `Rozbicie na kroki: ${headline}` : `Step-by-step: ${headline}`,
+            body:
+              lang === 'pl'
+                ? 'Konkretny mechanizm na bazie diffu, bez skrótów myślowych.'
+                : 'Concrete breakdown grounded in the diff.',
+            points:
+              lang === 'pl'
+                ? ['Błędy 502/503 i timeout ponawiane są z wykładniczym backoffem (400ms → 800ms → 1.6s)', 'Cache metadanych PR żyje 60s w pamięci procesu', 'Błędy auth/404 nie są ponawiane']
+                : ['502/503/timeout errors retry with exponential backoff (400ms → 800ms → 1.6s)', 'PR metadata cache lives 60s in-memory', 'Permanent auth/404 errors fail fast'],
+          },
+        },
+        {
+          id: `demo-ie-${cur.reelSeq++}`,
+          round: 1,
+          kind: 'intro',
+          parentIntroId: reelId,
+          title: lang === 'pl' ? '🚨 Na co uważać w tym obszarze' : '🚨 Watch-outs in this area',
+          intro: { what: headline },
+          segments: [],
+          suggestions: [],
+          coversLineIds: [],
+          story: {
+            style: 'risks',
+            emoji: '🚨',
+            headline: lang === 'pl' ? 'Dwa punkty ryzyka do sprawdzenia w kodzie' : 'Two risks to watch in the code',
+            body: lang === 'pl' ? 'Warto zwrócić uwagę na te miejsca podczas review.' : 'Keep these in mind when swiping the code.',
+            risks: [
+              {
+                level: 'high',
+                label: lang === 'pl' ? 'Nieidempotentne komendy git' : 'Non-idempotent git commands',
+                detail: lang === 'pl' ? 'sh() otacza też git worktree add.' : 'sh() also wraps git worktree add.',
+              },
+              {
+                level: 'med',
+                label: lang === 'pl' ? 'Nieświeży cache po resecie' : 'Stale cache after reset',
+                detail: lang === 'pl' ? 'fetchPrInfo() nie ma opcji bypassu TTL.' : 'fetchPrInfo() has no cache bypass flag.',
+              },
+            ],
+          },
+        },
+      ];
+      cur.reels.splice(pIdx, 1, ...deepSlides);
+      recompute(cur);
+      emit(id);
+    }, 450);
+    return clone(s);
+  },
+  explainIntroMore: async (id: string): Promise<Session> => {
+    const s = must(id);
+    const placeholder: Reel = {
+      id: `demo-im-p-${s.reelSeq++}`,
+      round: 1,
+      kind: 'intro',
+      title: 'Preparing more context slides…',
+      intro: { what: 'More PR context' },
+      segments: [],
+      suggestions: [],
+      coversLineIds: [],
+      pending: true,
+    };
+    let lastIntro = -1;
+    s.reels.forEach((r, i) => r.kind === 'intro' && (lastIntro = i));
+    s.reels.splice(lastIntro === -1 ? 0 : lastIntro + 1, 0, placeholder);
+    recompute(s);
+    emit(id);
+    setTimeout(() => {
+      const cur = store.get(id);
+      if (!cur) return;
+      const pIdx = cur.reels.findIndex((r) => r.id === placeholder.id);
+      if (pIdx < 0) return;
+      const lang = cur.options.lang ?? 'en';
+      const extra: Reel[] = [
+        {
+          id: `demo-im-${cur.reelSeq++}`,
+          round: 1,
+          kind: 'intro',
+          title: lang === 'pl' ? '🧭 Granice zmian w tym PR' : '🧭 PR scope boundaries',
+          intro: { what: 'Scope' },
+          segments: [],
+          suggestions: [],
+          coversLineIds: [],
+          story: {
+            style: 'scope',
+            emoji: '🧭',
+            headline: lang === 'pl' ? 'Co wchodzi w PR, a co nie' : 'What is in vs out of scope',
+            body: lang === 'pl' ? 'Zmiana celowo ogranicza się do warstwy klienta GitHuba.' : 'Change stays strictly inside the GitHub CLI layer.',
+            inScope: lang === 'pl' ? ['Helper withRetry + backoff', 'In-memory cache 60s dla fetchPrInfo'] : ['withRetry + backoff helper', '60s in-memory cache for fetchPrInfo'],
+            outOfScope: lang === 'pl' ? ['Zapis cache na dysk', 'Zmiany w frontendzie'] : ['Disk-backed cache', 'Frontend changes'],
+          },
+        },
+        {
+          id: `demo-im-${cur.reelSeq++}`,
+          round: 1,
+          kind: 'intro',
+          title: lang === 'pl' ? '🗺️ Jak to sprawdzić po review' : '🗺️ Verification plan',
+          intro: { what: 'Timeline' },
+          segments: [],
+          suggestions: [],
+          coversLineIds: [],
+          story: {
+            style: 'timeline',
+            emoji: '🗺️',
+            headline: lang === 'pl' ? 'Szybki plan weryfikacji' : 'Quick verification path',
+            body: lang === 'pl' ? 'Brak nowych plików testowych — warto dopisać unit testy.' : 'No test files added yet — worth adding unit tests.',
+            milestones: [
+              { tag: 'Step 1', label: lang === 'pl' ? 'Sprawdź dopasowanie błędów w retry.ts' : 'Check error matcher in retry.ts' },
+              { tag: 'Step 2', label: lang === 'pl' ? 'Zweryfikuj reset sesji vs TTL cache' : 'Verify session reset vs cache TTL' },
+            ],
+          },
+        },
+      ];
+      cur.reels.splice(pIdx, 1, ...extra);
       recompute(cur);
       emit(id);
     }, 450);

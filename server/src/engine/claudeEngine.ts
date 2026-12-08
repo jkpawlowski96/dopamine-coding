@@ -2,7 +2,18 @@ import { tmpdir } from 'node:os';
 import type { PrMap, Reel } from '@dr/shared';
 import type { z } from 'zod';
 import { callClaude } from './claudeCli.js';
-import { batchPrompt, draftCommentsPrompt, fastBatchPrompt, introPrompt, mapPrPrompt, nextRoundPrompt, quickPrompt, regeneratePrompt } from './prompts.js';
+import {
+  batchPrompt,
+  draftCommentsPrompt,
+  expandIntroSlidePrompt,
+  fastBatchPrompt,
+  introPrompt,
+  mapPrPrompt,
+  moreIntroSlidesPrompt,
+  nextRoundPrompt,
+  quickPrompt,
+  regeneratePrompt,
+} from './prompts.js';
 import { DraftCommentsSchema, IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, type DraftComments, type IntroSlide, type RawReel } from './schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
 import type { Piece } from '../render.js';
@@ -49,12 +60,36 @@ export class ClaudeCliEngine implements ReviewEngine {
   }
 
   async reelsForBatch(ctx: EngineContext, batch: Piece[], opts: { fast?: boolean } = {}): Promise<RawReel[]> {
-    const prompt = opts.fast ? fastBatchPrompt(ctx.pr, batch, ctx.lang, ctx.tone) : batchPrompt(ctx.pr, ctx.prMap, batch, ctx.lang, ctx.tone);
+    const prompt = opts.fast
+      ? fastBatchPrompt(ctx.pr, batch, ctx.lang, ctx.tone)
+      : batchPrompt(ctx.pr, ctx.prMap, batch, ctx.lang, ctx.tone, ctx.introFeedback);
     return (await this.call(ctx, prompt, ReelsResponseSchema, opts.fast ? 'fast' : 'deep')).reels;
   }
 
   async introSlides(ctx: EngineContext): Promise<IntroSlide[]> {
     return (await this.call(ctx, introPrompt(ctx.pr, ctx.files, ctx.lang, ctx.tone), IntroSlidesSchema, 'fast')).slides;
+  }
+
+  async expandIntroSlide(ctx: EngineContext, target: Reel, existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]> {
+    return (
+      await this.call(
+        ctx,
+        expandIntroSlidePrompt(ctx.pr, ctx.files, target, existingHeadlines, maxSlides, ctx.prMap, ctx.introFeedback, ctx.lang, ctx.tone),
+        IntroSlidesSchema,
+        'fast',
+      )
+    ).slides;
+  }
+
+  async moreIntroSlides(ctx: EngineContext, existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]> {
+    return (
+      await this.call(
+        ctx,
+        moreIntroSlidesPrompt(ctx.pr, ctx.files, existingHeadlines, maxSlides, ctx.prMap, ctx.introFeedback, ctx.lang, ctx.tone),
+        IntroSlidesSchema,
+        'fast',
+      )
+    ).slides;
   }
 
   async quickReels(ctx: EngineContext): Promise<RawReel[]> {

@@ -139,6 +139,11 @@ export type RawLightLink = z.infer<typeof LightLinkSchema>;
 export type RawReelWidget = z.infer<typeof ReelWidgetSchema>;
 
 export const IntroSlidesSchema = z.object({
+  suggestedCount: z
+    .number()
+    .int()
+    .optional()
+    .describe('how many slides you decided fit best for this request within the given min..max range'),
   slides: z.array(
     z.object({
       style: z.enum(AI_STORY_STYLES),

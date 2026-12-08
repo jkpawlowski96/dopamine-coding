@@ -149,6 +149,22 @@ export interface Messages {
   cookingFreshSub: string;
   gotIt: string;
   gotItTitle: string;
+  explainBetter: string;
+  explainBetterTitle: string;
+  explainBetterDone: string;
+  explainingTopic: string;
+  explainingTopicSub: string;
+  cookingMoreIntro: string;
+  cookingMoreIntroSub: string;
+  explainMoreBtn: string;
+  explainMoreTitle: string;
+  introLimitReached: string;
+  deepDiveBadge: string;
+  introSlideCounter: (used: number, max: number) => string;
+  introFeedbackClear: (n: number) => string;
+  introFeedbackComplicated: (n: number) => string;
+  toastExplainBetter: string;
+  toastExplainMore: string;
   toCode: string;
   toCodeTitle: string;
   introHint: string;
@@ -573,10 +589,26 @@ const EN: Messages = {
   cookingFresh: 'Cooking a fresh take…',
   cookingFreshSub: 'Same code, another angle. It lands right here in the queue.',
   gotIt: 'Got it',
-  gotItTitle: 'Got it (swipe right, Enter, Space or →)',
+  gotItTitle: 'Got it — clear, next slide (swipe right, Enter, Space or →)',
+  explainBetter: 'Explain better',
+  explainBetterTitle: 'This topic feels tricky — queue 1–3 deeper slides for it and remember it (e)',
+  explainBetterDone: 'Expanded',
+  explainingTopic: 'Explaining this topic deeper…',
+  explainingTopicSub: 'Breaking this area down into 1–3 clearer slides grounded in the PR diff.',
+  cookingMoreIntro: 'Cooking more context slides…',
+  cookingMoreIntroSub: 'Preparing 2–4 new slides focusing on unexplained details and trickier topics.',
+  explainMoreBtn: '✨ Explain more',
+  explainMoreTitle: 'Generate 2–4 more intro slides covering deeper PR context',
+  introLimitReached: 'Full intro context covered — ready for the code!',
+  deepDiveBadge: '🔍 Deeper dive',
+  introSlideCounter: (used, max) => `📖 ${used}/${max} slides`,
+  introFeedbackClear: (n) => `✓ ${n} clear`,
+  introFeedbackComplicated: (n) => `🔍 ${n} needed deeper look`,
+  toastExplainBetter: '🔍 Noted as trickier — queueing deeper slides right next',
+  toastExplainMore: '✨ Cooking more PR context slides…',
   toCode: 'To code',
-  toCodeTitle: 'Enough intro — go to the code reels (c). You can come back any time.',
-  introHint: '📖 From the PR description · swipe → got it · ← back · c skip to code',
+  toCodeTitle: 'Skip intro and jump straight to the code reels (c). You can come back any time.',
+  introHint: '📖 From the PR description · → got it · e explain better · ← back · c to code',
   fromPrDesc: '— from the PR description',
   before: 'Before',
   after: 'After',
@@ -1080,10 +1112,26 @@ const PL: Messages = {
   cookingFresh: 'Przygotowuję nowe ujęcie…',
   cookingFreshSub: 'Ten sam kod, inne spojrzenie. Zaraz pojawi się w tym miejscu kolejki.',
   gotIt: 'Rozumiem',
-  gotItTitle: 'Rozumiem (przesuń w prawo, Enter, Spacja lub →)',
+  gotItTitle: 'Rozumiem — ten slajd jest jasny, dalej (przesuń w prawo, Enter, Spacja lub →)',
+  explainBetter: 'Wyjaśnij lepiej',
+  explainBetterTitle: 'Ten obszar jest bardziej skomplikowany — dodaj 1–3 dokładniejsze slajdy w kolejkę (e)',
+  explainBetterDone: 'Rozwinięte',
+  explainingTopic: 'Rozwijam ten temat dokładniej…',
+  explainingTopicSub: 'Rozbijam ten obszar na 1–3 prostsze, konkretne slajdy na bazie diffu.',
+  cookingMoreIntro: 'Przygotowuję kolejne slajdy…',
+  cookingMoreIntroSub: 'Dorenderowuję 2–4 nowe slajdy z dodatkowym kontekstem i trudniejszymi obszarami.',
+  explainMoreBtn: '✨ Wyjaśnij więcej',
+  explainMoreTitle: 'Wygeneruj 2–4 kolejne slajdy z głębszym kontekstem tego PR',
+  introLimitReached: 'Omówiono pełny kontekst intro — pora na kod!',
+  deepDiveBadge: '🔍 Pogłębienie',
+  introSlideCounter: (used, max) => `📖 ${used}/${max} slajdów`,
+  introFeedbackClear: (n) => `✓ ${n} jasne`,
+  introFeedbackComplicated: (n) => `🔍 ${n} wymagało pogłębienia`,
+  toastExplainBetter: '🔍 Zapamiętane jako trudniejsze — dodaję głębsze slajdy w kolejkę',
+  toastExplainMore: '✨ Przygotowuję kolejne slajdy kontekstu…',
   toCode: 'Do kodu',
-  toCodeTitle: 'Wystarczy intro — przejdź do rolek z kodem (c). Możesz wrócić w każdej chwili.',
-  introHint: '📖 Z opisu PR · przesuń → dalej · ← wstecz · c przejdź do kodu',
+  toCodeTitle: 'Przejdź bezpośrednio do rolek z kodem (c). Możesz wrócić do intro w każdej chwili.',
+  introHint: '📖 Z opisu PR · → rozumiem · e wyjaśnij lepiej · ← wstecz · c do kodu',
   fromPrDesc: '— z opisu PR',
   before: 'Przed',
   after: 'Po',
@@ -1587,10 +1635,26 @@ const ES: Messages = {
   cookingFresh: 'Preparando un nuevo enfoque…',
   cookingFreshSub: 'El mismo código, otro ángulo. Aparecerá aquí mismo.',
   gotIt: 'Entendido',
-  gotItTitle: 'Entendido (desliza a la derecha, Enter, Espacio o →)',
+  gotItTitle: 'Entendido — está claro, siguiente (desliza →, Enter, Espacio)',
+  explainBetter: 'Explicar mejor',
+  explainBetterTitle: 'Este tema parece complejo — añade 1–3 diapositivas más claras en la cola (e)',
+  explainBetterDone: 'Ampliado',
+  explainingTopic: 'Explicando este tema más a fondo…',
+  explainingTopicSub: 'Dividiendo esta parte en 1–3 diapositivas claras basadas en el diff.',
+  cookingMoreIntro: 'Preparando más diapositivas…',
+  cookingMoreIntroSub: 'Generando 2–4 diapositivas extra sobre detalles pendientes y temas complejos.',
+  explainMoreBtn: '✨ Explicar más',
+  explainMoreTitle: 'Generar 2–4 diapositivas adicionales de contexto del PR',
+  introLimitReached: 'Todo el contexto de intro cubierto — ¡vamos al código!',
+  deepDiveBadge: '🔍 En detalle',
+  introSlideCounter: (used, max) => `📖 ${used}/${max} diapositivas`,
+  introFeedbackClear: (n) => `✓ ${n} claras`,
+  introFeedbackComplicated: (n) => `🔍 ${n} profundizadas`,
+  toastExplainBetter: '🔍 Anotado como complejo — añadiendo diapositivas más claras',
+  toastExplainMore: '✨ Preparando más diapositivas de contexto…',
   toCode: 'Al código',
-  toCodeTitle: 'Suficiente intro — ir a los reels de código (c). Puedes volver cuando quieras.',
-  introHint: '📖 De la descripción del PR · desliza → entendido · ← atrás · c ir al código',
+  toCodeTitle: 'Saltar la intro e ir directo a los reels de código (c). Puedes volver cuando quieras.',
+  introHint: '📖 De la descripción · → entendido · e explicar mejor · ← atrás · c al código',
   fromPrDesc: '— de la descripción del PR',
   before: 'Antes',
   after: 'Después',

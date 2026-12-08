@@ -124,6 +124,139 @@
 .rail-btn.bad .rb-icon { color: #fff; border: none; background: linear-gradient(135deg, #da3633, #fe2c55); box-shadow: 0 6px 20px rgba(248, 81, 73, 0.4); }
 .rail-btn.bad:hover .rb-icon { box-shadow: 0 8px 28px rgba(248, 81, 73, 0.6); }
 .rail-btn.skip .rb-icon { backdrop-filter: blur(6px); }
+.rail-btn.explain .rb-icon {
+  color: var(--accent);
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+}
+.rail-btn.explain:hover:not(:disabled) .rb-icon {
+  box-shadow: 0 6px 20px rgba(68, 147, 248, 0.35);
+}
+.rail-btn.explain.done .rb-icon,
+.rail-btn.explain:disabled .rb-icon {
+  opacity: 0.55;
+}
+
+/* Oddzielenie głównych wyborów intro (Got it / Explain better) od przycisku To code na samym dole */
+.rail.intro-rail {
+  width: 92px;
+  justify-content: space-between;
+  padding: 18px 10px 16px 0;
+}
+.rail-group-main {
+  margin-top: auto;
+  margin-bottom: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.rail-group-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.rail-sep {
+  display: block;
+  width: 36px;
+  height: 1px;
+  background: var(--border);
+  opacity: 0.85;
+}
+.rail.intro-rail .rail-btn {
+  width: 76px;
+}
+.rail.intro-rail .rb-label {
+  text-align: center;
+  line-height: 1.15;
+}
+.rail-btn.to-code {
+  opacity: 0.78;
+}
+.rail-btn.to-code:hover:not(:disabled) {
+  opacity: 1;
+}
+.rail-btn.to-code .rb-icon {
+  width: 36px;
+  height: 36px;
+  font-size: 15px;
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+/* Placeholder podczas Explain better / Explain more w torze intro */
+.story-pending-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px;
+}
+.story-pending-card h2 {
+  margin: 6px 0 0;
+  font-size: 24px;
+  font-weight: 800;
+  background: var(--ig-diag);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.story-pending-topic {
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
+}
+
+.badge.deep-dive {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+}
+
+/* Ekran końca intro: Explain more nad On to the code */
+.endcard-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+.explain-more-btn {
+  height: 42px;
+  padding: 0 22px;
+  font-size: 14.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--accent-subtle);
+  border: 1.5px solid var(--accent-border);
+  transition: transform 0.15s, background 0.18s, box-shadow 0.18s;
+}
+.explain-more-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--accent-emph);
+  border-color: var(--accent-emph);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(68, 147, 248, 0.35);
+}
+.es.complicated {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+}
+.intro-cap-note {
+  font-size: 12.5px;
+}
 .card.decided .rail-btn.ok .rb-icon, .card.decided .rail-btn.bad .rb-icon { opacity: 0.55; }
 .card.decided.ok .rail-btn.ok .rb-icon, .card.decided.bad .rail-btn.bad .rb-icon { opacity: 1; outline: 3px solid var(--bg); box-shadow: 0 0 0 5px currentColor; }
 

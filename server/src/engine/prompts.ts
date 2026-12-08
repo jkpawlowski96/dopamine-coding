@@ -2,12 +2,14 @@ import {
   formatReelCatalogForAi,
   formatStoryCatalogForAi,
   type FileDiff,
+  type IntroFeedbackItem,
   type PrInfo,
   type PrMap,
   type Reel,
   type ReviewTone,
   type UiLang,
 } from '@dr/shared';
+import { INTRO_CAPS } from '../intro.js';
 import { renderHunk, renderPiece, type Piece } from '../render.js';
 import type { CommentSeed, DecisionNote } from './types.js';
 
@@ -85,7 +87,28 @@ Diff (może być obcięty):
 ${sample}`;
 }
 
-export function batchPrompt(pr: PrInfo, prMap: PrMap | undefined, batch: Piece[], lang?: UiLang, tone?: ReviewTone): string {
+function introFeedbackHint(feedback?: IntroFeedbackItem[]): string {
+  if (!feedback?.length) return '';
+  const complicated = [...new Set(feedback.filter((f) => f.status === 'complicated').map((f) => f.headline))];
+  const clear = [...new Set(feedback.filter((f) => f.status === 'clear').map((f) => f.headline))];
+  const lines: string[] = [];
+  if (complicated.length) {
+    lines.push(`Topics the reviewer flagged as COMPLICATED during intro (explain extra clearly & concretely): ${complicated.map((x) => `"${x}"`).join(', ')}`);
+  }
+  if (clear.length) {
+    lines.push(`Topics the reviewer already marked CLEAR (keep brief, no need to over-explain): ${clear.map((x) => `"${x}"`).join(', ')}`);
+  }
+  return lines.length ? `\n${lines.join('\n')}\n` : '';
+}
+
+export function batchPrompt(
+  pr: PrInfo,
+  prMap: PrMap | undefined,
+  batch: Piece[],
+  lang?: UiLang,
+  tone?: ReviewTone,
+  introFeedback?: IntroFeedbackItem[],
+): string {
   return `Tworzysz "rolki" — krótkie karty do review PR, przeglądane jak feed z TikToka. Reviewer zobaczy każdą kartę osobno, więc musi dostać kontekst.
 ${langInstruction(lang, tone)}
 
@@ -104,7 +127,7 @@ ${REEL_STYLE_HELP}
 ${FORMAT_HELP}
 
 PR: ${pr.title}
-${prMap ? `\nMapa PR:\n${JSON.stringify(prMap)}\n` : ''}
+${prMap ? `\nMapa PR:\n${JSON.stringify(prMap)}\n` : ''}${introFeedbackHint(introFeedback)}
 DIFF DO POKRYCIA:
 ${batch.map(renderPiece).join('\n\n')}`;
 }
@@ -215,15 +238,21 @@ function fileStats(files: FileDiff[]): string {
     .join('\n');
 }
 
-/** Slajdy intro: czytanka z opisu PR w porcjach (10 wariantów z katalogu), bez kodu i bez oceniania — szybko i tanio. */
+/** Slajdy intro: czytanka z opisu PR w porcjach (10 wariantów z katalogu), AI samo dobiera optymalną liczbę 2–6 na start. */
 export function introPrompt(pr: PrInfo, files: FileDiff[], lang?: UiLang, tone?: ReviewTone): string {
   return `Give a code reviewer a quick, engaging read about this PR BEFORE they see any code — like a story told in short slides they swipe through. Use ONLY the PR title, description and file list below.
 ${langInstruction(lang, tone)}
 
-Write between 3 and 9 slides; pick the number from how much the description has to say (tiny PR → 3, big multi-area PR → up to 9).
-Each slide is ONE portion of context, in reading order: what the PR is about and why; main pieces of the change; before/after or flow; notable trade-offs or risks; scope boundaries; rollout/test plan.
+SLIDE COUNT (you decide — set "suggestedCount" to match):
+Write between ${INTRO_CAPS.INITIAL_MIN} and ${INTRO_CAPS.INITIAL_MAX} initial slides — keep the opening deck crisp and digestible!
+- Tiny/simple PR → 2-3 slides.
+- Medium PR → 4 slides.
+- Large/multi-area PR → 5-6 slides.
+(The reviewer can tap "Explain better" on any slide or "Explain more" at the end if they want deeper slides — so prioritize clarity over dumping everything upfront.)
+
+Each slide is ONE portion of context, in reading order: what the PR is about and why; main pieces of the change; before/after or flow; notable trade-offs, risks, or scope boundaries; rollout/test plan.
 Every slide has: style, emoji (one fitting emoji), headline (max 8 words, catchy but factual), body, optional highlight (1-3 words copied from body).
-VARY STYLES — never use the same style twice in a row, and use at least 3-5 different styles across the deck. Pick from the 10-slide catalog:
+VARY STYLES — never use the same style twice in a row, and use at least 3 different styles across the deck. Pick from the 10-slide catalog:
 ${formatStoryCatalogForAi()}
 
 Plain words, no markdown.
@@ -235,6 +264,106 @@ ${clip(pr.body || '(no description)', 6000)}
 
 Files (${files.length}):
 ${clip(fileStats(files), 6000)}`;
+}
+
+/** Explain better: 1–3 slajdy pogłębiające konkretny slajd, który reviewer oznaczył jako bardziej skomplikowany. */
+export function expandIntroSlidePrompt(
+  pr: PrInfo,
+  files: FileDiff[],
+  target: Reel,
+  existingHeadlines: string[],
+  maxSlides: number,
+  prMap?: PrMap,
+  feedback?: IntroFeedbackItem[],
+  lang?: UiLang,
+  tone?: ReviewTone,
+): string {
+  const cap = Math.max(INTRO_CAPS.EXPLAIN_BETTER_MIN, Math.min(INTRO_CAPS.EXPLAIN_BETTER_MAX, maxSlides));
+  const diffSample = clip(
+    files
+      .filter((f) => !f.binary)
+      .map((f) => renderPiece({ file: f, hunks: f.hunks }))
+      .join('\n\n'),
+    24_000,
+  );
+  return `The reviewer tapped "EXPLAIN BETTER" on a specific intro slide because that area felt MORE COMPLICATED and needs a clearer, deeper explanation before they look at the diff.
+${langInstruction(lang, tone)}
+
+SLIDE COUNT (you decide based on how complex this topic is — set "suggestedCount" to match):
+Generate between ${INTRO_CAPS.EXPLAIN_BETTER_MIN} and ${cap} focused follow-up slide${cap === 1 ? '' : 's'} that break down THIS EXACT TOPIC step by step, using plain language and concrete facts from the PR description, PR map, and diff below.
+- Simple clarification → 1 slide.
+- Multi-step mechanism or interaction → 2-3 slides.
+
+Target slide that felt complicated:
+- Style: ${target.story?.style ?? 'statement'}
+- Headline: ${target.story?.headline ?? target.title}
+- Body: ${target.story?.body ?? target.intro.what}
+
+Already shown slides (DO NOT repeat them):
+${existingHeadlines.map((h) => `- ${h}`).join('\n') || '(none)'}
+${introFeedbackHint(feedback)}
+Pick the clearest styles from the 10-slide catalog (prefer concrete visual formats like "flow", "compare", "list", "risks", "scope", or "timeline" — vary styles, avoid repeating the target slide's style):
+${formatStoryCatalogForAi()}
+
+Plain words, no markdown. Do NOT invent facts not grounded in the PR description or diff.
+
+PR: ${pr.title}
+Description:
+${clip(pr.body || '(no description)', 4000)}
+${prMap ? `\nPR map:\n${JSON.stringify(prMap)}\n` : ''}
+Files (${files.length}):
+${clip(fileStats(files), 4000)}
+
+Diff excerpt (for concrete factual grounding):
+${diffSample}`;
+}
+
+/** Explain more: 2–4 kolejne slajdy na końcu intro — nowe obszary + priorytet dla tematów oznaczonych jako skomplikowane. */
+export function moreIntroSlidesPrompt(
+  pr: PrInfo,
+  files: FileDiff[],
+  existingHeadlines: string[],
+  maxSlides: number,
+  prMap?: PrMap,
+  feedback?: IntroFeedbackItem[],
+  lang?: UiLang,
+  tone?: ReviewTone,
+): string {
+  const cap = Math.max(1, Math.min(INTRO_CAPS.EXPLAIN_MORE_MAX, maxSlides));
+  const min = Math.min(INTRO_CAPS.EXPLAIN_MORE_MIN, cap);
+  const diffSample = clip(
+    files
+      .filter((f) => !f.binary)
+      .map((f) => renderPiece({ file: f, hunks: f.hunks }))
+      .join('\n\n'),
+    28_000,
+  );
+  return `The reviewer finished the current intro slides and tapped "EXPLAIN MORE" because they want deeper context before diving into the code review.
+${langInstruction(lang, tone)}
+
+SLIDE COUNT (you decide — set "suggestedCount" to match):
+Generate between ${min} and ${cap} NEW context slides covering important aspects of the PR that have NOT been explained yet (how key modules interact, edge-case behavior, rollout/risks, design trade-offs, scope boundaries, or how the diff actually achieves the goal).
+- Prioritize areas related to topics flagged as COMPLICATED (if any).
+- Skip topics the reviewer already marked CLEAR.
+- NEVER repeat existing slides below.
+
+Existing slides (DO NOT repeat):
+${existingHeadlines.map((h) => `- ${h}`).join('\n') || '(none)'}
+${introFeedbackHint(feedback)}
+VARY STYLES — never the same style twice in a row. Pick from the 10-slide catalog:
+${formatStoryCatalogForAi()}
+
+Plain words, no markdown. Ground every fact in the PR description, PR map, or diff below.
+
+PR: ${pr.title}
+Description:
+${clip(pr.body || '(no description)', 4000)}
+${prMap ? `\nPR map:\n${JSON.stringify(prMap)}\n` : ''}
+Files (${files.length}):
+${clip(fileStats(files), 4000)}
+
+Diff excerpt:
+${diffSample}`;
 }
 
 /** ⚡ Faster: 3 proste, konkretne rolki z najważniejszych zmian (z szybkim wyborem stylu z katalogu). */
