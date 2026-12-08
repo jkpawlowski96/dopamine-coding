@@ -4,6 +4,8 @@ import {
   newerEntriesThan,
   parseChangelogFile,
   type AiProvider,
+  type AiTerminalSession,
+  type AiTerminalsSnapshot,
   type AirflowBriefingRequest,
   AirflowBriefingResponse,
   AirflowCustomAiTaskInput,
@@ -16,6 +18,7 @@ import {
   AppUpdateStatus,
   AppVersionInfo,
   CustomComment,
+  CreateAiTerminalRequest,
   GitHubMentionUser,
   GitHubMentionsResponse,
   GitHubReviewEvent,
@@ -37,6 +40,7 @@ import {
   Session,
   SessionSummary,
   Severity,
+  TerminalApp,
   UiLang,
   WatchedPrItem,
   WatchedPrsResponse,
@@ -1547,6 +1551,84 @@ export const demoApi = {
     terminal: payload.terminal ?? 'terminal',
     cwd: payload.cwd || '~',
   }),
+  pickDirectory: async (defaultPath?: string): Promise<{ cancelled: boolean; path?: string }> => ({
+    cancelled: false,
+    path: defaultPath?.trim() || '~/workspace/dopamine-coding',
+  }),
+  terminals: async (): Promise<AiTerminalsSnapshot> => ({
+    sessions: clone(demoTerminals),
+    tmuxAvailable: true,
+    ptyAvailable: true,
+    discoveredRepos: [
+      { name: 'dopamine-coding', path: '~/workspace/dopamine-coding', slug: 'jkpawlowski96/dopamine-coding' },
+      { name: 'payments-api', path: '~/workspace/payments-api', slug: 'acme/payments-api' },
+      { name: 'web-checkout', path: '~/workspace/web-checkout', slug: 'acme/web-checkout' },
+      { name: 'core-sdk', path: '~/workspace/core-sdk', slug: 'acme/core-sdk' },
+    ],
+    defaultCwd: '~/workspace/dopamine-coding',
+  }),
+  createTerminal: async (payload: CreateAiTerminalRequest): Promise<AiTerminalSession> => {
+    const now = new Date().toISOString();
+    const id = `demo-term-${++demoTermSeq}`;
+    const cwd = payload.cwd?.trim() || '~/workspace/dopamine-coding';
+    const folder = cwd.split('/').pop() || 'workspace';
+    const label = payload.provider === 'agy' ? 'Antigravity' : payload.provider === 'claude' ? 'Claude' : 'Shell';
+    const sess: AiTerminalSession = {
+      id,
+      title: payload.title?.trim() || (payload.prRef ? `${label} · ${payload.prRef}` : `${label} · ${folder}`),
+      provider: payload.provider,
+      cwd,
+      command:
+        payload.command?.trim() ||
+        (payload.provider === 'shell'
+          ? '/bin/zsh'
+          : `${payload.provider}${payload.prompt ? ` -i '${payload.prompt.slice(0, 60)}'` : ''}`),
+      model: payload.model,
+      prRef: payload.prRef,
+      prUrl: payload.prUrl,
+      tmuxSession: payload.useTmux ? `dc-${id.slice(-6)}` : undefined,
+      status: 'running',
+      exitCode: null,
+      cols: payload.cols ?? 116,
+      rows: payload.rows ?? 34,
+      createdAt: now,
+      lastActivityAt: now,
+      ...(payload.provider !== 'shell'
+        ? { costUsd: 0.004, costSource: 'estimated' as const, tokensTotal: 1450 }
+        : {}),
+    };
+    demoTerminals = [sess, ...demoTerminals];
+    emitDemoTerminals();
+    return clone(sess);
+  },
+  killTerminal: async (id: string): Promise<AiTerminalSession> => {
+    const found = demoTerminals.find((s) => s.id === id);
+    if (!found) throw new Error('No such terminal session');
+    found.status = 'exited';
+    found.exitCode = 130;
+    found.endedAt = new Date().toISOString();
+    emitDemoTerminals();
+    return clone(found);
+  },
+  restartTerminal: async (id: string): Promise<AiTerminalSession> => {
+    const found = demoTerminals.find((s) => s.id === id);
+    if (!found) throw new Error('No such terminal session');
+    found.status = 'running';
+    found.exitCode = null;
+    found.endedAt = undefined;
+    found.lastActivityAt = new Date().toISOString();
+    emitDemoTerminals();
+    return clone(found);
+  },
+  popOutTerminal: async (id: string, terminal?: TerminalApp): Promise<LaunchTerminalResponse> => {
+    const found = demoTerminals.find((s) => s.id === id);
+    return { ok: true, terminal: terminal ?? 'iterm', cwd: found?.cwd ?? '~/workspace/dopamine-coding' };
+  },
+  removeTerminal: async (id: string) => {
+    demoTerminals = demoTerminals.filter((s) => s.id !== id);
+    emitDemoTerminals();
+    return { ok: true as const };
+  },
   resetAll: async () => {
     const n = store.size;
     store.clear();
@@ -1989,6 +2071,40 @@ export function subscribeDemo(id: string, onChange: () => void): () => void {
   listeners.set(id, set);
   return () => {
     set.delete(onChange);
+  };
+}
+
+let demoTermSeq = 1;
+let demoTerminals: AiTerminalSession[] = [
+  {
+    id: 'demo-term-1',
+    title: 'Antigravity · payments-api#418',
+    provider: 'agy',
+    cwd: '~/workspace/payments-api',
+    command: "agy -i 'Inspect retry backoff jitter and fix failing unit tests'",
+    model: 'gemini-4-neon-high',
+    prRef: 'acme/payments-api#418',
+    prUrl: 'https://github.com/acme/payments-api/pull/418',
+    tmuxSession: 'dc-demo01',
+    status: 'running',
+    exitCode: null,
+    cols: 116,
+    rows: 34,
+    createdAt: new Date(Date.now() - 180_000).toISOString(),
+    lastActivityAt: new Date().toISOString(),
+    costUsd: 0.042,
+    costSource: 'exact',
+    tokensTotal: 14_800,
+  },
+];
+const demoTermListeners = new Set<() => void>();
+function emitDemoTerminals() {
+  for (const fn of demoTermListeners) fn();
+}
+export function subscribeDemoTerminals(onChange: () => void): () => void {
+  demoTermListeners.add(onChange);
+  return () => {
+    demoTermListeners.delete(onChange);
   };
 }
 

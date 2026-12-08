@@ -5,6 +5,7 @@ import { ArrowRight, CheckIcon, CorporateArt, Logo, PrIcon, ProviderIcon, Sarcas
 import { burst, centerOf, toast } from './fx';
 import { LangToggle, useLang } from './i18n';
 import { AiHubBoard } from './AiHubBoard';
+import { AiTerminalsBoard } from './AiTerminalsBoard';
 import { AutomationsBoard, useAutomations } from './AutomationsBoard';
 import { HomeHub } from './HomeHub';
 import { MacBookReviewMock } from './MacBookReviewMock';
@@ -98,9 +99,11 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const [resetOpen, setResetOpen] = useState(false);
   const [wipeCache, setWipeCache] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [homeView, setHomeView] = useState<'start' | 'panel' | 'ai' | 'review' | 'prs' | 'automations'>(() =>
+  const [homeView, setHomeView] = useState<'start' | 'panel' | 'ai' | 'terminals' | 'review' | 'prs' | 'automations'>(() =>
     readSaved('dr.hasEnteredPanel') === '1' ? 'panel' : 'start',
   );
+  const [activeTerminalsCount, setActiveTerminalsCount] = useState<number>(0);
+  const [focusTerminalId, setFocusTerminalId] = useState<string | null>(null);
   const [reviewSub, setReviewSub] = useState<'new' | 'recent'>('new');
   const [prsSub, setPrsSub] = useState<'mine' | 'reviews' | 'both' | 'watch'>(() => {
     const saved = readSaved('dr.prsSub');
@@ -148,6 +151,10 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   useEffect(() => {
     api.list().then(setSessions).catch(() => undefined);
     api.health().then((h) => setEngine(h.engine)).catch(() => undefined);
+    api
+      .terminals()
+      .then((snap) => setActiveTerminalsCount(snap.sessions.filter((s) => s.status !== 'exited').length))
+      .catch(() => undefined);
     prefetchMyPrsOpen().then((n) => {
       if (n !== null) setMyPrsCount(n);
     });
@@ -252,7 +259,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   };
 
   const switchHomeView = (
-    next: 'start' | 'panel' | 'ai' | 'review' | 'prs' | 'automations',
+    next: 'start' | 'panel' | 'ai' | 'terminals' | 'review' | 'prs' | 'automations',
     opts?: { reviewSub?: 'new' | 'recent'; prsSub?: 'mine' | 'reviews' | 'both' | 'watch' },
   ) => {
     setStep('url');
@@ -364,6 +371,17 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           <button
             type="button"
             role="tab"
+            aria-selected={homeView === 'terminals'}
+            className={`nav-mode-btn ${homeView === 'terminals' ? 'on' : ''}`}
+            onClick={() => switchHomeView('terminals')}
+          >
+            {isHacker ? '[TTY] ' : '🖥️ '}
+            {lang === 'pl' ? 'Terminale' : lang === 'es' ? 'Terminales' : 'Terminals'}
+            {activeTerminalsCount > 0 && <span className="nav-prs-badge subtle">{activeTerminalsCount}</span>}
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={homeView === 'review'}
             className={`nav-mode-btn ${homeView === 'review' ? 'on' : ''}`}
             onClick={() => switchHomeView('review', { reviewSub: 'new' })}
@@ -471,6 +489,12 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             }}
             onOpenAutomations={() => switchHomeView('automations')}
           />
+        ) : homeView === 'terminals' ? (
+          <AiTerminalsBoard
+            focusSessionId={focusTerminalId}
+            onFocusHandled={() => setFocusTerminalId(null)}
+            onActiveCountChange={setActiveTerminalsCount}
+          />
         ) : homeView === 'prs' ? (
           <div className="review-mode-wrap prs-hub-wrap">
             <div className="review-subnav-wrap">
@@ -535,6 +559,10 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
                 onPickForReview={pickForReview}
                 reviewAttentionCount={reviewAttentionCount}
                 onSwitchToReviews={() => selectPrsSub('reviews')}
+                onOpenTerminalSession={(sid) => {
+                  setFocusTerminalId(sid);
+                  switchHomeView('terminals');
+                }}
               />
             ) : prsSub === 'reviews' ? (
               <ReviewRadarBoard
@@ -564,6 +592,10 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
                   onCountChange={setMyPrsCount}
                   onPickForReview={pickForReview}
                   reviewAttentionCount={reviewAttentionCount}
+                  onOpenTerminalSession={(sid) => {
+                    setFocusTerminalId(sid);
+                    switchHomeView('terminals');
+                  }}
                 />
               </div>
             )}

@@ -88,10 +88,11 @@ export interface PrFixModalProps {
   pr: MyPrItem;
   localEnv: LocalEnvInfo | null;
   onClose: () => void;
+  onLaunchInBrowser?: (sessionId: string) => void;
 }
 
-export function PrFixModal({ pr, localEnv, onClose }: PrFixModalProps) {
-  const { t } = useLang();
+export function PrFixModal({ pr, localEnv, onClose, onLaunchInBrowser }: PrFixModalProps) {
+  const { lang, t } = useLang();
 
   const savedPathKey = `dr.repoPath.${pr.repo}`;
   const detectedPath = localEnv?.repos[pr.repo] ?? '';
@@ -122,8 +123,36 @@ export function PrFixModal({ pr, localEnv, onClose }: PrFixModalProps) {
   );
 
   const [launching, setLaunching] = useState(false);
+  const [pickingDir, setPickingDir] = useState(false);
   const [copied, setCopied] = useState(false);
   const [err, setErr] = useState('');
+
+  const browseFolder = async () => {
+    if (IS_DEMO) {
+      toast(
+        lang === 'pl'
+          ? 'W wersji lokalnej otwiera systemowy Finder / eksplorator folderów.'
+          : 'In local mode this opens the native OS Finder / folder picker.',
+        'info',
+      );
+      return;
+    }
+    setPickingDir(true);
+    setErr('');
+    try {
+      const res = await api.pickDirectory(
+        cwd.trim() || undefined,
+        lang === 'pl' ? `Wybierz lokalny folder dla ${pr.repoName}` : `Select local folder for ${pr.repoName}`,
+      );
+      if (!res.cancelled && res.path) {
+        handleCwdChange(res.path);
+      }
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex));
+    } finally {
+      setPickingDir(false);
+    }
+  };
 
   // Jeśli lokalna ścieżka dotarła asynchronicznie i pole jest nadal puste, uzupełnij je
   useEffect(() => {
@@ -227,6 +256,40 @@ export function PrFixModal({ pr, localEnv, onClose }: PrFixModalProps) {
     }
   };
 
+  const launchInBrowser = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    const pt = centerOf(e.currentTarget);
+    setLaunching(true);
+    setErr('');
+    writeLocal('dr.provider', provider);
+    if (cwd.trim()) writeLocal(savedPathKey, cwd.trim());
+    try {
+      const created = await api.createTerminal({
+        provider: tab === 'ai' ? provider : 'shell',
+        cwd: cwd.trim() || undefined,
+        command: effectiveCommand,
+        title: `${tab === 'ai' ? (provider === 'agy' ? 'Antigravity' : 'Claude') : 'Shell'} · ${pr.repoName}#${pr.number}`,
+        prRef: `${pr.repo}#${pr.number}`,
+        prUrl: pr.url,
+        useTmux: false,
+      });
+      if (pt) burst(pt.x, pt.y, ['🖥️', '🤖', '🚀', '✨'], 14);
+      toast(
+        lang === 'pl'
+          ? `Uruchomiono w Dopamine Terminals: ${created.title}`
+          : lang === 'es'
+            ? `Abierto en Dopamine Terminals: ${created.title}`
+            : `Launched in Dopamine Terminals: ${created.title}`,
+        'ok',
+      );
+      onClose();
+      onLaunchInBrowser?.(created.id);
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex));
+    } finally {
+      setLaunching(false);
+    }
+  };
+
   const canLaunch = localEnv ? localEnv.platform === 'darwin' : true;
 
   return (
@@ -268,14 +331,24 @@ export function PrFixModal({ pr, localEnv, onClose }: PrFixModalProps) {
               <span className="fix-missing-pill">⚠ {t.fixNotFoundLocally}</span>
             )}
           </div>
-          <input
-            id="fix-cwd-input"
-            type="text"
-            className="fix-cwd-input"
-            placeholder={`~/workspace/${pr.repoName}`}
-            value={cwd}
-            onChange={(e) => handleCwdChange(e.target.value)}
-          />
+          <div className="term-cwd-input-row">
+            <input
+              id="fix-cwd-input"
+              type="text"
+              className="fix-cwd-input"
+              placeholder={`~/workspace/${pr.repoName}`}
+              value={cwd}
+              onChange={(e) => handleCwdChange(e.target.value)}
+            />
+            <button
+              type="button"
+              className="ghost term-browse-btn"
+              disabled={pickingDir}
+              onClick={() => void browseFolder()}
+            >
+              📂 {pickingDir ? (lang === 'pl' ? 'Otwieram…' : 'Opening…') : lang === 'pl' ? 'Przeglądaj…' : 'Browse…'}
+            </button>
+          </div>
           <label className="check fix-checkout-toggle">
             <input type="checkbox" checked={checkoutFirst} onChange={(e) => toggleCheckout(e.target.checked)} />
             <span>{t.fixCheckoutFirst(pr.number)}</span>
@@ -424,8 +497,13 @@ export function PrFixModal({ pr, localEnv, onClose }: PrFixModalProps) {
           <button type="button" onClick={copyCommand}>
             {copied ? t.copied : t.copy}
           </button>
+          {onLaunchInBrowser && (
+            <button type="button" className="cta fix-launch-btn" onClick={launchInBrowser} disabled={launching}>
+              🖥️ {lang === 'pl' ? 'Uruchom w Dopamine Terminals' : lang === 'es' ? 'Abrir en Dopamine Terminals' : 'Run in Dopamine Terminals'}
+            </button>
+          )}
           {canLaunch && (
-            <button type="button" className="primary fix-launch-btn" onClick={launch} disabled={launching}>
+            <button type="button" className={onLaunchInBrowser ? 'ghost' : 'primary fix-launch-btn'} onClick={launch} disabled={launching}>
               {launching
                 ? t.fixLaunching
                 : tab === 'ai'

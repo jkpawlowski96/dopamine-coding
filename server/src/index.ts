@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import websocket from '@fastify/websocket';
 import { z } from 'zod';
 import { AgyCliEngine } from './engine/agyEngine.js';
 import { AirflowScheduler } from './airflow.js';
@@ -8,12 +9,13 @@ import { FakeEngine } from './engine/fakeEngine.js';
 import { getProvidersInfo, resolveDefaultProvider, RouterEngine } from './engine/providers.js';
 import { dcEnv } from './env.js';
 import { fetchGitHubMentionUsers } from './githubMentions.js';
-import { launchInTerminal, resolveLocalEnv } from './localAction.js';
+import { launchInTerminal, pickDirectory, resolveLocalEnv } from './localAction.js';
 import { fetchMyPrs } from './myPrs.js';
 import { fetchReviewPrs } from './reviewPrs.js';
 import { buildPreview, publishPending, toMarkdown } from './publish.js';
 import { HttpError, SessionManager } from './sessions.js';
 import { Store } from './store.js';
+import { AiTerminalManager } from './terminals.js';
 import { AppUpdater } from './updater.js';
 import { WatchedPrsManager } from './watchedPrs.js';
 
@@ -29,9 +31,11 @@ const sessions = new SessionManager(new Store(), engine);
 const updater = new AppUpdater();
 const airflow = new AirflowScheduler();
 const watchedPrs = new WatchedPrsManager();
+const terminals = new AiTerminalManager();
 
 const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 6 * 1024 * 1024 });
 await app.register(cors, { origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/] });
+await app.register(websocket);
 
 app.setErrorHandler((err: unknown, _req, reply) => {
   if (err instanceof HttpError) return reply.status(err.status).send({ error: err.message });
@@ -407,6 +411,143 @@ app.post('/api/local/terminal', async (req) => {
   }
 });
 
+app.post('/api/local/pick-directory', async (req) => {
+  const body = z
+    .object({
+      defaultPath: z.string().max(1000).optional(),
+      prompt: z.string().max(200).optional(),
+    })
+    .parse(req.body ?? {});
+  try {
+    return await pickDirectory(body);
+  } catch (e) {
+    throw new HttpError(400, e instanceof Error ? e.message : String(e));
+  }
+});
+
+/* ===== AI Terminals (Live PTY Sessions: Claude, Antigravity & Shell) ===== */
+
+const CreateAiTerminalSchema = z.object({
+  provider: z.enum(['agy', 'claude', 'shell']),
+  cwd: z.string().max(1000).optional(),
+  title: z.string().max(160).optional(),
+  model: z.string().max(120).optional(),
+  prompt: z.string().max(8000).optional(),
+  continueLast: z.boolean().optional(),
+  command: z.string().max(8000).optional(),
+  prRef: z.string().max(160).optional(),
+  prUrl: z.string().max(500).optional(),
+  cols: z.number().int().min(20).max(400).optional(),
+  rows: z.number().int().min(6).max(200).optional(),
+  useTmux: z.boolean().optional(),
+});
+
+app.get('/api/terminals', async () => terminals.snapshot());
+
+app.get('/api/terminals/events', (req, reply) => {
+  reply.hijack();
+  reply.raw.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+    'Access-Control-Allow-Origin': req.headers.origin ?? '*',
+  });
+  const send = () => reply.raw.write(`data: ${Date.now()}\n\n`);
+  terminals.events.on('change', send);
+  const ping = setInterval(() => reply.raw.write(': ping\n\n'), 20_000);
+  req.raw.on('close', () => {
+    clearInterval(ping);
+    terminals.events.off('change', send);
+  });
+  send();
+});
+
+app.post('/api/terminals', async (req) => {
+  const body = CreateAiTerminalSchema.parse(req.body ?? {});
+  try {
+    return terminals.create(body);
+  } catch (e) {
+    throw new HttpError(400, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.post<{ Params: { id: string } }>('/api/terminals/:id/kill', async (req) => {
+  try {
+    return terminals.kill(req.params.id);
+  } catch (e) {
+    throw new HttpError(404, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.post<{ Params: { id: string } }>('/api/terminals/:id/restart', async (req) => {
+  try {
+    return terminals.restart(req.params.id);
+  } catch (e) {
+    throw new HttpError(404, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.post<{ Params: { id: string } }>('/api/terminals/:id/popout', async (req) => {
+  const body = z.object({ terminal: z.enum(['terminal', 'iterm']).optional() }).parse(req.body ?? {});
+  try {
+    return await terminals.popOutToNativeTerminal(req.params.id, body.terminal);
+  } catch (e) {
+    throw new HttpError(400, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.delete<{ Params: { id: string } }>('/api/terminals/:id', async (req) => {
+  if (!terminals.get(req.params.id)) throw new HttpError(404, 'No such terminal session');
+  terminals.remove(req.params.id);
+  return { ok: true };
+});
+
+app.get<{ Params: { id: string } }>('/api/terminals/:id/ws', { websocket: true }, (socket, req) => {
+  const id = req.params.id;
+  const sess = terminals.get(id);
+  if (!sess) {
+    socket.send(JSON.stringify({ type: 'error', message: 'Terminal session not found' }));
+    socket.close();
+    return;
+  }
+
+  const sendJson = (obj: Record<string, unknown>) => {
+    if (socket.readyState === 1) {
+      socket.send(JSON.stringify(obj));
+    }
+  };
+
+  sendJson({ type: 'meta', session: sess });
+  const replay = terminals.getScrollback(id);
+  if (replay) {
+    sendJson({ type: 'replay', data: replay });
+  }
+
+  const onData = (chunk: string) => sendJson({ type: 'data', data: chunk });
+  const onExit = (code: number) => sendJson({ type: 'exit', code });
+
+  terminals.events.on(`data:${id}`, onData);
+  terminals.events.on(`exit:${id}`, onExit);
+
+  socket.on('message', (raw: Buffer | string) => {
+    try {
+      const msg = JSON.parse(raw.toString()) as { type?: string; data?: string; cols?: number; rows?: number };
+      if (msg.type === 'input' && typeof msg.data === 'string') {
+        terminals.write(id, msg.data);
+      } else if (msg.type === 'resize' && typeof msg.cols === 'number' && typeof msg.rows === 'number') {
+        terminals.resize(id, msg.cols, msg.rows);
+      }
+    } catch {
+      /* ignore invalid frames */
+    }
+  });
+
+  socket.on('close', () => {
+    terminals.events.off(`data:${id}`, onData);
+    terminals.events.off(`exit:${id}`, onExit);
+  });
+});
+
 app.post('/api/data/reset', async (req) => {
   const body = z.object({ confirm: z.literal(true), includeCache: z.boolean().default(false) }).parse(req.body);
   return sessions.resetAll(body.includeCache);
@@ -638,6 +779,7 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/publish', async (req) =>
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.once(sig, () => {
+    terminals.dispose();
     airflow.dispose();
     process.exit(0);
   });

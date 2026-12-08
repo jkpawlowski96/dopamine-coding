@@ -7,6 +7,7 @@ import {
   extractGithubReposFromGitConfig,
   findLocalRepoPaths,
   launchInTerminal,
+  pickDirectory,
   shellQuote,
 } from '../src/localAction.js';
 
@@ -89,5 +90,21 @@ describe('localAction', () => {
     await expect(
       launchInTerminal({ cwd: dir, command: 'ls' }, { platform: 'linux', runner }),
     ).rejects.toThrow(/supported on macOS/);
+  });
+
+  it('picks a folder via native OS dialog and handles cancel cleanly', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'dr-pick-'));
+    temps.push(dir);
+
+    const okRunner = vi.fn(async () => ({ stdout: `${dir}/\n` }));
+    const picked = await pickDirectory({ defaultPath: dir }, { platform: 'darwin', runner: okRunner });
+    expect(picked).toEqual({ cancelled: false, path: dir });
+    expect(okRunner).toHaveBeenCalledTimes(1);
+
+    const cancelRunner = vi.fn(async () => {
+      throw new Error('execution error: User canceled. (-128)');
+    });
+    const cancelled = await pickDirectory({ defaultPath: dir }, { platform: 'darwin', runner: cancelRunner });
+    expect(cancelled).toEqual({ cancelled: true });
   });
 });

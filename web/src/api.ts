@@ -1,5 +1,7 @@
 import type {
   AiProvider,
+  AiTerminalSession,
+  AiTerminalsSnapshot,
   AirflowBriefingRequest,
   AirflowBriefingResponse,
   AirflowCustomAiTaskInput,
@@ -12,6 +14,7 @@ import type {
   AppUpdateStatus,
   AppVersionInfo,
   CustomComment,
+  CreateAiTerminalRequest,
   GitHubMentionsResponse,
   GitHubReviewEvent,
   LaunchTerminalRequest,
@@ -26,10 +29,19 @@ import type {
   RewriteCommentRequest,
   Session,
   SessionSummary,
+  TerminalApp,
   UiLang,
   WatchedPrsResponse,
 } from '@dr/shared';
-import { DEMO_PR_URL, demoApi, getDemoCustomIntroSoundUrl, setDemoSessionLang, subscribeDemo, subscribeDemoAirflow } from './demoApi';
+import {
+  DEMO_PR_URL,
+  demoApi,
+  getDemoCustomIntroSoundUrl,
+  setDemoSessionLang,
+  subscribeDemo,
+  subscribeDemoAirflow,
+  subscribeDemoTerminals,
+} from './demoApi';
 
 export const IS_DEMO = import.meta.env.VITE_DEMO === '1';
 export { DEMO_PR_URL };
@@ -103,6 +115,18 @@ const httpApi = {
   unwatchPr: (url: string) => req<WatchedPrsResponse>('DELETE', '/api/github/watched-prs', { url }),
   resolveLocalEnv: (repos: string[]) => req<LocalEnvInfo>('POST', '/api/local/resolve-repos', { repos }),
   launchTerminal: (payload: LaunchTerminalRequest) => req<LaunchTerminalResponse>('POST', '/api/local/terminal', payload),
+  pickDirectory: (defaultPath?: string, prompt?: string) =>
+    req<{ cancelled: boolean; path?: string }>('POST', '/api/local/pick-directory', {
+      ...(defaultPath?.trim() ? { defaultPath: defaultPath.trim() } : {}),
+      ...(prompt?.trim() ? { prompt: prompt.trim() } : {}),
+    }),
+  terminals: () => req<AiTerminalsSnapshot>('GET', '/api/terminals'),
+  createTerminal: (payload: CreateAiTerminalRequest) => req<AiTerminalSession>('POST', '/api/terminals', payload),
+  killTerminal: (id: string) => req<AiTerminalSession>('POST', `/api/terminals/${encodeURIComponent(id)}/kill`),
+  restartTerminal: (id: string) => req<AiTerminalSession>('POST', `/api/terminals/${encodeURIComponent(id)}/restart`),
+  popOutTerminal: (id: string, terminal?: TerminalApp) =>
+    req<LaunchTerminalResponse>('POST', `/api/terminals/${encodeURIComponent(id)}/popout`, terminal ? { terminal } : {}),
+  removeTerminal: (id: string) => req<{ ok: true }>('DELETE', `/api/terminals/${encodeURIComponent(id)}`),
   resetAll: (includeCache: boolean) => req<{ sessions: number }>('POST', '/api/data/reset', { confirm: true, includeCache }),
   list: () => req<SessionSummary[]>('GET', '/api/sessions'),
   create: (
@@ -181,4 +205,16 @@ export function subscribeAirflow(onMessage: (msg: AirflowStreamMessage) => void)
     }
   };
   return () => es.close();
+}
+
+export function subscribeTerminals(onChange: () => void): () => void {
+  if (IS_DEMO) return subscribeDemoTerminals(onChange);
+  const es = new EventSource('/api/terminals/events');
+  es.onmessage = onChange;
+  return () => es.close();
+}
+
+export function terminalWsUrl(id: string): string {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${location.host}/api/terminals/${encodeURIComponent(id)}/ws`;
 }

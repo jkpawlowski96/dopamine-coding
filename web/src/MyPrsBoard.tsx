@@ -211,6 +211,7 @@ export interface MyPrsBoardProps {
   onPickForReview?: (url: string) => void;
   reviewAttentionCount?: number | null;
   onSwitchToReviews?: () => void;
+  onOpenTerminalSession?: (sessionId: string) => void;
 }
 
 export function MyPrsBoard({
@@ -220,6 +221,7 @@ export function MyPrsBoard({
   onPickForReview,
   reviewAttentionCount,
   onSwitchToReviews,
+  onOpenTerminalSession,
 }: MyPrsBoardProps) {
   const { lang, t } = useLang();
   const { replayEventVoice } = useAutomations();
@@ -1214,7 +1216,14 @@ export function MyPrsBoard({
           </>
         )}
       </div>
-      {activePr && <PrFixModal pr={activePr} localEnv={localEnv} onClose={() => setActivePr(null)} />}
+      {activePr && (
+        <PrFixModal
+          pr={activePr}
+          localEnv={localEnv}
+          onClose={() => setActivePr(null)}
+          onLaunchInBrowser={onOpenTerminalSession}
+        />
+      )}
     </section>
   );
 }

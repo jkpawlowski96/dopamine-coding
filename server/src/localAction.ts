@@ -221,3 +221,82 @@ export async function launchInTerminal(
   await runner(['-e', script, '--', fullCommand]);
   return { ok: true, terminal: chosen, cwd: resolvedCwd };
 }
+
+export type CommandRunner = (bin: string, args: string[]) => Promise<{ stdout: string }>;
+
+const defaultCommandRunner: CommandRunner = async (bin, args) => {
+  const { stdout } = await execFileAsync(bin, args, { maxBuffer: 2 * 1024 * 1024 });
+  return { stdout };
+};
+
+const MAC_CHOOSE_FOLDER_APPLESCRIPT = `
+on run argv
+  set promptText to item 1 of argv
+  set defaultDir to item 2 of argv
+  if defaultDir is not "" then
+    try
+      set chosenFolder to choose folder with prompt promptText default location (POSIX file defaultDir)
+      return POSIX path of chosenFolder
+    end try
+  end if
+  set chosenFolder to choose folder with prompt promptText
+  return POSIX path of chosenFolder
+end run
+`.trim();
+
+/**
+ * Otwiera natywny systemowy eksplorator wyboru katalogu (macOS Finder / Linux zenity lub kdialog).
+ * Zwraca `{ cancelled: true }`, jeśli użytkownik kliknął Anuluj.
+ */
+export async function pickDirectory(
+  req: { defaultPath?: string; prompt?: string } = {},
+  opts: { platform?: string; runner?: CommandRunner } = {},
+): Promise<{ cancelled: boolean; path?: string }> {
+  const platform = opts.platform ?? process.platform;
+  const runner = opts.runner ?? defaultCommandRunner;
+  const promptText = req.prompt?.trim() || 'Select repository or working folder';
+
+  let defaultDir = '';
+  if (req.defaultPath?.trim()) {
+    const resolved = path.resolve(expandHome(req.defaultPath.trim()));
+    if (existsSync(resolved) && statSync(resolved).isDirectory()) {
+      defaultDir = resolved;
+    }
+  }
+
+  if (platform === 'darwin') {
+    try {
+      const { stdout } = await runner('osascript', ['-e', MAC_CHOOSE_FOLDER_APPLESCRIPT, '--', promptText, defaultDir]);
+      const cleaned = stdout.trim().replace(/\/+$/, '') || '/';
+      return cleaned ? { cancelled: false, path: cleaned } : { cancelled: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('-128') || /user cancel/i.test(msg)) {
+        return { cancelled: true };
+      }
+      throw new Error(`Could not open folder picker: ${msg}`);
+    }
+  }
+
+  if (platform === 'linux') {
+    const candidates: [string, string[]][] = [
+      ['zenity', ['--file-selection', '--directory', `--title=${promptText}`, ...(defaultDir ? [`--filename=${defaultDir}/`] : [])]],
+      ['kdialog', ['--getexistingdirectory', defaultDir || homedir(), '--title', promptText]],
+    ];
+    let lastErr = '';
+    for (const [bin, args] of candidates) {
+      try {
+        const { stdout } = await runner(bin, args);
+        const cleaned = stdout.trim().replace(/\/+$/, '') || '/';
+        return cleaned ? { cancelled: false, path: cleaned } : { cancelled: true };
+      } catch (err) {
+        const e = err as { code?: number | string; message?: string };
+        if (e.code === 1) return { cancelled: true };
+        lastErr = e.message ?? String(err);
+      }
+    }
+    throw new Error(`No native folder picker (zenity/kdialog) available on Linux${lastErr ? `: ${lastErr}` : ''}`);
+  }
+
+  throw new Error(`Native folder picker is not supported on platform: ${platform}`);
+}

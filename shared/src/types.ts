@@ -941,6 +941,69 @@ export interface AirflowBriefingResponse {
   fetchedAt: string;
 }
 
+/** ===== AI Terminals (Live PTY Sessions for Claude, Antigravity & Shell) ===== */
+
+export type AiTerminalProvider = 'agy' | 'claude' | 'shell';
+
+export type AiTerminalStatus = 'running' | 'idle' | 'exited';
+
+export interface DiscoveredRepo {
+  name: string;
+  path: string;
+  slug?: string;
+}
+
+export interface AiTerminalSession {
+  id: string;
+  title: string;
+  provider: AiTerminalProvider;
+  cwd: string;
+  command: string;
+  model?: string;
+  prRef?: string;
+  prUrl?: string;
+  tmuxSession?: string;
+  status: AiTerminalStatus;
+  exitCode?: number | null;
+  pid?: number;
+  cols: number;
+  rows: number;
+  createdAt: string;
+  lastActivityAt: string;
+  /** Czas zakończenia procesu (jeśli `status === 'exited'`) — zatrzymuje licznik czasu pracy. */
+  endedAt?: string;
+  /** Koszt sesji AI w USD (dla providerów `claude` i `agy`). */
+  costUsd?: number;
+  /** 'exact' gdy odczytane bezpośrednio z CLI, 'estimated' gdy oszacowane z tokenów I/O. */
+  costSource?: 'exact' | 'estimated';
+  /** Wykryta lub szacunkowa liczba przetworzonych tokenów w sesji AI. */
+  tokensTotal?: number;
+}
+
+export interface CreateAiTerminalRequest {
+  provider: AiTerminalProvider;
+  cwd?: string;
+  title?: string;
+  model?: string;
+  prompt?: string;
+  continueLast?: boolean;
+  /** Opcjonalna pełna komenda shellowa (np. z PR Fix Modal: `gh pr checkout 204 && agy -i '...'`). */
+  command?: string;
+  prRef?: string;
+  prUrl?: string;
+  cols?: number;
+  rows?: number;
+  useTmux?: boolean;
+}
+
+export interface AiTerminalsSnapshot {
+  sessions: AiTerminalSession[];
+  tmuxAvailable: boolean;
+  ptyAvailable: boolean;
+  discoveredRepos: DiscoveredRepo[];
+  defaultCwd: string;
+}
+
 export { GRID, defaultLayout } from './layout';
 export { compareSemver, parseChangelogFile, entriesFromCurrentVersion, newerEntriesThan } from './changelog';
 export {
