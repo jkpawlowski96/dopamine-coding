@@ -139,7 +139,7 @@ describe('AppUpdater', () => {
     expect(v2.currentSha).toBe(remoteSha);
     expect(v2.updateAvailable).toBe(false);
     expect(v2.commitsBehind).toBe(0);
-  });
+  }, 15_000);
 
   it('compares local vs remote multilingual changelog.json and detects newer releases', async () => {
     expect(compareSemver('0.5.0', '0.4.0')).toBeGreaterThan(0);

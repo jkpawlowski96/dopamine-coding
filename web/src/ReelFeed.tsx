@@ -39,7 +39,7 @@ const LEAVE_MS = 340;
  * Dwa tory: 📖 intro (czytanka z opisu PR) i 💻 kod. Swipe jak w Tinderze: → OK / Got it, ← Bad / wstecz.
  */
 export function ReelFeed({ session, onSession, onSummary }: Props) {
-  const { isSarcastic, t } = useLang();
+  const { lang, isSarcastic, t } = useLang();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [track, setTrack] = useState<Track>(session.options.intro ? 'intro' : 'code');
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -667,6 +667,26 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     };
     const rec = recMeta[recEvent];
 
+    const genPct = Math.round(session.coverage.generated * 100);
+    const cookingCopy =
+      lang === 'pl'
+        ? {
+            notDone: 'Review jeszcze trwa — AI przygotowuje kolejne rolki z pozostałego kodu, żeby nic nie umknęło.',
+            diffReady: `Przygotowano ${genPct}% diffu PR`,
+            reviewedSoFar: `Przejrzano dotąd ${codeDone} ${codeDone === 1 ? 'rolkę' : 'rolek'} (${session.coverage.reviewedLines}/${session.coverage.totalLines} linii)`,
+          }
+        : lang === 'es'
+          ? {
+              notDone: 'La review aún no terminó — la IA está preparando el resto de reels del código para no omitir nada.',
+              diffReady: `${genPct}% del diff del PR preparado`,
+              reviewedSoFar: `Revisados hasta ahora ${codeDone} reel${codeDone === 1 ? '' : 's'} (${session.coverage.reviewedLines}/${session.coverage.totalLines} líneas)`,
+            }
+          : {
+              notDone: 'Your review isn’t finished yet — AI is still preparing the remaining code reels so nothing is missed.',
+              diffReady: `${genPct}% of PR diff prepared`,
+              reviewedSoFar: `Reviewed ${codeDone} reel${codeDone === 1 ? '' : 's'} so far (${session.coverage.reviewedLines}/${session.coverage.totalLines} lines)`,
+            };
+
     return (
       <div className="stage-center">
         <div className="endcard endcard-rich">
@@ -676,7 +696,21 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
               {session.generatingRound === 1 ? (
                 <>
                   <h2 className="end-title">{t.moreCodeCooking}</h2>
-                  <p className="muted">{session.statusDetail ?? t.aiGoingThroughDiff}</p>
+                  <p className="muted">{cookingCopy.notDone}</p>
+                  <div className="cooking-progress-box">
+                    <div className="end-metric-head">
+                      <span>{session.statusDetail ?? t.aiGoingThroughDiff}</span>
+                      <strong>{genPct}%</strong>
+                    </div>
+                    <div className="end-cov-bar">
+                      <div className="end-cov-fill" style={{ width: `${Math.min(100, Math.max(6, genPct))}%` }} />
+                    </div>
+                    <div className="cooking-progress-meta muted">
+                      <span>{cookingCopy.diffReady}</span>
+                      <span>·</span>
+                      <span>{cookingCopy.reviewedSoFar}</span>
+                    </div>
+                  </div>
                   <FasterButton session={session} onClick={goFaster} />
                 </>
               ) : (
@@ -685,9 +719,6 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
                   <p className="muted">{t.cookingRoundSub}</p>
                 </>
               )}
-              <button className="cta end-primary-cta" onClick={onSummary}>
-                📋 {t.summaryAndPublish}
-              </button>
               <div className="stage-switch">{trackSwitch}</div>
             </>
           ) : (

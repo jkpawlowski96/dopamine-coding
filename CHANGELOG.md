@@ -6,6 +6,16 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.4.1 — 2026-12-08
+### Cleaner Review Loading Flow & Background Generation Control
+
+- **No premature publish CTA during loading:** removed the `Summary & Publish` button from the `🍳 More code is cooking…` screen and added a live PR diff preparation progress bar (`%` + reviewed reels/lines) so reviewers aren't tempted to interrupt mid-review.
+- **Clear header hierarchy:** the `Summary` nav tab stays visually secondary while code reels are still loading or unreviewed, and highlights once the round is 100% complete.
+- **Actionable incomplete-review banner in Report & Send:** shows exact progress (`reviewed/total`), a 1-click **🎬 Continue Review (`N` left)** button, and an explicit **⏹ Stop preparing more reels** action when background AI generation is still running.
+- **Background generation stop API:** added `POST /api/sessions/:id/stop-generating` (plus automatic stop on `POST /api/sessions/:id/publish`) to cleanly cancel queued/in-flight AI batches without losing loaded reels or decisions.
+
+---
+
 ## v0.4.0 — 2026-12-08
 ### Multi-Line Review Comments, GitHub `@mentions`, Smart Report & Send & Live Changelog
 

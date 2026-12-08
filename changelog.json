@@ -1,7 +1,41 @@
 {
-  "latest": "0.4.0",
+  "latest": "0.4.1",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.4.1",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Cleaner Review Loading Flow & Background Generation Control",
+        "pl": "Czystszy ekran ładowania review i zatrzymywanie generowania w tle",
+        "es": "Flujo de carga más claro y control de generación en segundo plano"
+      },
+      "summary": {
+        "en": "Eliminated the confusing early Summary & Publish CTA during reel loading, added live diff preparation progress, an actionable incomplete-review banner in Report & Send, and a Stop Generating control that halts background AI batches cleanly.",
+        "pl": "Usunięto mylący przycisk Summary & Publish z ekranu ładowania rolek, dodano pasek postępu przygotowania diffu, czytelny baner powrotu do review w Report & Send oraz możliwość zatrzymania generowania kolejnych rolek w tle.",
+        "es": "Se eliminó el botón prematuro de Summary & Publish durante la carga de reels, se añadió progreso en vivo del diff, un banner accionable en Report & Send y control para detener la generación en segundo plano."
+      },
+      "highlights": {
+        "en": [
+          "Removed the premature Summary & Publish CTA from the \"More code is cooking…\" loading screen and added live PR diff generation progress so reviewers aren't tempted to bail out mid-review.",
+          "Subtle header hierarchy for the Summary tab while code reels are still loading or unreviewed, highlighting it once the round is 100% complete.",
+          "Added an actionable incomplete-review card in Report & Send with a 1-click \"Continue Review (N left)\" button and an explicit \"Stop preparing more reels\" button when AI is still working.",
+          "Added POST /api/sessions/:id/stop-generating and auto-stop on publish so background AI batches never keep adding new reels once you decide to stop or publish."
+        ],
+        "pl": [
+          "Usunięto przedwczesny przycisk Summary & Publish z ekranu ładowania „More code is cooking…” i dodano pasek postępu przygotowania diffu, żeby nic nie zachęcało do przerwania review w połowie.",
+          "Wyraźna hierarchia zakładki Summary w nagłówku — przygaszona podczas ładowania/nieukończonego review i podświetlona po 100% ukończeniu rundy.",
+          "Nowy, czytelny baner w Report & Send przy nieukończonym review z przyciskiem „Wróć do review (N do przejrzenia)” oraz opcją „Nie generuj kolejnych rolek”, gdy AI nadal pracuje.",
+          "Dodano POST /api/sessions/:id/stop-generating oraz automatyczne zatrzymywanie generowania przy publikacji, żeby AI nie dokładało nowych rolek w tle po wysłaniu review."
+        ],
+        "es": [
+          "Se quitó el botón prematuro de Summary & Publish de la pantalla de carga y se añadió una barra de progreso del diff para no interrumpir la revisión a mitad.",
+          "Jerarquía clara en la pestaña Summary del encabezado: atenuada mientras faltan reels y resaltada al completar el 100% de la ronda.",
+          "Tarjeta de revisión incompleta en Report & Send con botón directo «Volver a la review» y botón «Dejar de generar más reels» si la IA sigue trabajando.",
+          "Nuevo endpoint POST /api/sessions/:id/stop-generating y detención automática al publicar para evitar generar más reels en segundo plano."
+        ]
+      }
+    },
     {
       "version": "0.4.0",
       "date": "2026-12-08",

@@ -135,6 +135,16 @@ When it's time to review code, paste any PR link (or click **Review** right from
 
 ---
 
+### 5. 📜 Built-In Multilingual Changelog & Guided Update Center
+
+Click the version pill in the bottom-right corner at any time to browse release notes from your currently installed version in **English, Polish, or Spanish**. Dopamine Coding automatically compares your version against GitHub's `main` changelog and displays a floating update banner with 1-click access to **Automatic 1-Click Script**, **AI Update Prompt**, or **Manual Terminal** instructions.
+
+<p align="center">
+  <img src="docs/assets/screenshots/10-changelog-modal.png" alt="Interactive Version History and Updates modal showing v0.4.1 changelog history and How to Update tab" width="84%" />
+</p>
+
+---
+
 ## 🎨 Two Visual Vibes
 
 Switch instantly between **Dopamine** (vibrant candy gradients, micro-rewards & confetti) and **01 Hacker** (high-contrast emerald terminal cockpit) — both with **Dark / Light** themes, **EN / PL / ES** UI & AI output, and **Corporate vs Sarcastic** review tone.
@@ -175,8 +185,8 @@ Switch instantly between **Dopamine** (vibrant candy gradients, micro-rewards & 
       Jump from a failing PR straight into your local clone, or turn reel decisions into AI-polished GitHub review comments.
     </td>
     <td width="25%" valign="top">
-      <h4>🔄 Self-Updating GUI</h4>
-      Bottom-right version badge checks GitHub for new commits and pulls, rebuilds &amp; restarts in one click.
+      <h4>🔄 Live Changelog &amp; Self-Updater</h4>
+      Click the bottom-right version badge for multilingual release history (EN/PL/ES), GitHub update banners &amp; 1-click Script / AI / Manual updates.
     </td>
   </tr>
 </table>

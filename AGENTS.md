@@ -17,4 +17,5 @@ Whenever you implement new features, bug fixes, UI updates, or notable changes i
      - `web/package.json`
   2. Prepend a new release entry to `changelog.json` (and update `"latest"`), writing clear, concise descriptions of **what changed since the previous version** in **all 3 supported languages (`en`, `pl`, `es`)**: `title`, `summary`, and `highlights`.
   3. Add the matching release section at the top of `CHANGELOG.md`.
-  4. If the interactive demo is affected, rebuild `demo/` (`npm run build:demo && touch demo/.nojekyll`) so the live GitHub Pages demo reflects the new version and changelog.
+  4. **Always rebuild the interactive demo app (`demo/`)**: run `npm run build:demo && touch demo/.nojekyll` (keeping English default UI text & voice) so the live GitHub Pages demo reflects the new version, features, and changelog.
+  5. **Always refresh Markdown docs, README descriptions, and graphics/screenshots**: update `README.md` and affected `docs/*.md` files to document the new changes, and re-render updated UI screenshots in `docs/assets/screenshots/` (e.g. via Playwright against the newly built `demo/`) plus any affected SVG graphics in `docs/assets/`.

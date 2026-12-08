@@ -28,7 +28,7 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
 - **Interactive Intro Controls:** tap **Explain better** on any intro slide to unpack it in a clearer visual format, or **More slides** for deeper context, or jump straight **To code**.
 - **12×8 Grid Code Reels:** a **10-style code reel catalog** placing caller/callee or before/after blocks side by side with relation arrows (`calls`, `data`, `depends`, `conflict`, `relates`, `tests`) and severity levels (`info`, `minor`, `major`, `blocker`).
 - **Fast Review Loop & Multi-Line Inline Comments:** tap **✅ OK**, **🐛 Problem**, **🤷 Unsure**, or **↷ Skip** (with full undo and **Faster** mode); click anywhere on a code line or **drag across multiple lines** to leave single- or multi-line (`start_line`–`line`) inline comments with live **GitHub `@mention` autocomplete** — saved immediately to the session so notes are never lost.
-- **Report & Send (Verdict Reasoning, AI Rewrite & Publishing):** rich review analytics (coverage, severities, OK/flagged breakdown), clear recommendation (**Approve** / **Comment** / **Request Changes**), **🔄 Refresh AI** & **✨ AI Prompt** rewriting on both the overall review comment and every individual inline comment, and **1-Click Send** (Private Pending Draft or immediate submit) plus **Manual Terminal (`gh api`)** and **Export Markdown**.
+- **Report & Send (Verdict Reasoning, AI Rewrite & Publishing):** rich review analytics (coverage, severities, OK/flagged breakdown), clear recommendation (**Approve** / **Comment** / **Request Changes**), **🔄 Refresh AI** & **✨ AI Prompt** rewriting on both the overall review comment and every individual inline comment, an actionable **Continue Review / Stop Preparing More Reels** banner when opened mid-review, and **1-Click Send** (Private Pending Draft or immediate submit — which also automatically stops background reel generation) plus **Manual Terminal (`gh api`)** and **Export Markdown**.
 
 ### 📬 PR Boards (`PRs`)
 - **My PRs:** overview of your `open`, `merged`, `closed`, or `all` pull requests with CI check states, review decisions, merge readiness, and a **PR Fix Modal** that locates your local git clone (`DC_REPOS_DIR` + standard workspace folders) and prepares/launches fix commands.
@@ -47,8 +47,9 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
   - 6 built-in synthesized WAV chimes (`airport`, `bell`, `alarm`, `sonar`, `retro_arcade`, `radio_beep`) + support for uploading a **custom audio file** (MP3, WAV, OGG, M4A, AAC, WebM, AIFF up to 3 MB) or `none`.
   - Voice modes: **macOS native** (`say` + `afplay` — works even with browser closed), **Browser** (Web Speech API + Web Audio API — works on both Linux and macOS), or **Silent**.
 
-### 🔄 1-Click GUI Self-Updater
-- Subtle version badge in the bottom-right corner compares `HEAD` against `origin` every 5 minutes (or on manual refresh).
+### 🔄 Multilingual Changelog & 1-Click GUI Self-Updater
+- Click the version badge in the bottom-right corner to inspect release history from your installed version in **EN / PL / ES** (`changelog.json`).
+- Automatically compares local `HEAD` and `changelog.json` against GitHub `main` (with `master` fallback) every 5 minutes or on manual refresh, surfacing a floating update banner with guided **1-Click Script**, **AI CLI**, and **Manual Terminal** instructions.
 - Clicking **Update** triggers a detached Node worker (`server/src/updateWorker.mjs`) that runs `git pull --ff-only`, installs npm dependencies if any `package.json`/`package-lock.json` changed, rebuilds `web/dist`, and automatically restarts the macOS LaunchAgent (`launchctl kickstart -k`).
 
 ---
@@ -135,6 +136,7 @@ DELETE /api/sessions/:id/decisions/:reelId   Undo decision on a reel (preserves 
 POST   /api/sessions/:id/reels/:reelId/skip  Skip a reel to next round
 POST   /api/sessions/:id/reels/:reelId/unsure Mark reel unsure / regenerate clarity
 POST   /api/sessions/:id/faster              Speed up remaining reel generation
+POST   /api/sessions/:id/stop-generating     Stop background AI reel generation without losing loaded reels/decisions
 POST   /api/sessions/:id/intro/:reelId/explain-better  Expand an intro slide in clearer visual format
 POST   /api/sessions/:id/intro/more          Generate additional intro context slides
 POST   /api/sessions/:id/rounds/next         Unlock next review round

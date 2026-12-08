@@ -74,6 +74,24 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
   if (!session) return <div className="home muted">{t.loading}</div>;
 
   const activeProvider = session.options.provider ?? (engine === 'agy-cli' ? 'agy' : 'claude');
+  const codeReels = session.reels.filter((r) => r.kind !== 'intro');
+  const codeDone = codeReels.filter((r) => !!session.decisions[r.id]).length;
+  const remainingCode = Math.max(0, codeReels.length - codeDone);
+  const isGenerating = session.generatingRound !== null;
+  const isReviewComplete = !isGenerating && codeReels.length > 0 && remainingCode === 0 && session.coverage.reviewed >= 1;
+  const summaryTabTitle = isReviewComplete
+    ? t.summaryAndPublish
+    : isGenerating
+      ? lang === 'pl'
+        ? `Review w toku — AI nadal przygotowuje rolki (${codeDone}/${codeReels.length} przejrzanych)`
+        : lang === 'es'
+          ? `Review en curso — la IA sigue preparando reels (${codeDone}/${codeReels.length} revisados)`
+          : `Review in progress — AI is still preparing reels (${codeDone}/${codeReels.length} reviewed)`
+      : lang === 'pl'
+        ? `Review nieukończone — zostało ${remainingCode} rolek kodu (${codeDone}/${codeReels.length})`
+        : lang === 'es'
+          ? `Review incompleta — quedan ${remainingCode} reels de código (${codeDone}/${codeReels.length})`
+          : `Review incomplete — ${remainingCode} code reel${remainingCode === 1 ? '' : 's'} remaining (${codeDone}/${codeReels.length})`;
 
   return (
     <div className="shell">
@@ -109,7 +127,17 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
           <button className={tab === 'feed' ? 'active' : ''} onClick={() => setTab('feed')}>
             🎬 {t.reelsTab}
           </button>
-          <button className={tab === 'summary' ? 'active' : ''} onClick={() => setTab('summary')}>
+          <button
+            className={
+              tab === 'summary'
+                ? 'active'
+                : isReviewComplete
+                  ? 'summary-tab-ready'
+                  : 'ghost summary-tab-early'
+            }
+            onClick={() => setTab('summary')}
+            title={summaryTabTitle}
+          >
             📋 {t.summaryTab}
           </button>
           {autoSnap && (
@@ -141,7 +169,7 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
       {tab === 'feed' ? (
         <ReelFeed key={session.generation ?? 0} session={session} onSession={setSession} onSummary={() => setTab('summary')} />
       ) : (
-        <Summary session={session} />
+        <Summary session={session} onSession={setSession} onBackToFeed={() => setTab('feed')} />
       )}
     </div>
   );

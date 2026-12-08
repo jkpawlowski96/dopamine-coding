@@ -36,7 +36,15 @@ function formatGhApiCommand(
   return `gh api -X POST repos/${owner}/${repo}/pulls/${number}/reviews --input - <<'${marker}'\n${json}\n${marker}`;
 }
 
-export function Summary({ session }: { session: Session }) {
+export function Summary({
+  session,
+  onSession,
+  onBackToFeed,
+}: {
+  session: Session;
+  onSession?: (s: Session) => void;
+  onBackToFeed?: () => void;
+}) {
   const { lang, t } = useLang();
   const [preview, setPreview] = useState<PublishPreview | null>(null);
   const [bodyText, setBodyText] = useState('');
@@ -46,6 +54,7 @@ export function Summary({ session }: { session: Session }) {
   const [deliveryMode, setDeliveryMode] = useState<SendDeliveryMode>('pending');
   const [sendChannel, setSendChannel] = useState<'direct' | 'terminal'>('direct');
   const [generatingAll, setGeneratingAll] = useState(false);
+  const [stoppingGen, setStoppingGen] = useState(false);
   const [rewritingKey, setRewritingKey] = useState<string | null>(null);
   const [promptOpenKey, setPromptOpenKey] = useState<string | null>(null);
   const [promptDrafts, setPromptDrafts] = useState<Record<string, string>>({});
@@ -323,6 +332,60 @@ export function Summary({ session }: { session: Session }) {
     },
   ];
 
+  const isGenerating = session.generatingRound !== null;
+  const remainingReels = Math.max(0, stats.codeReelsTotal - stats.codeReelsReviewed);
+  const genPct = Math.round((session.coverage?.generated ?? 0) * 100);
+  const reviewIncomplete = isGenerating || remainingReels > 0 || session.coverage.reviewed < 1;
+
+  const stopBackgroundGen = async () => {
+    setStoppingGen(true);
+    setErr('');
+    try {
+      const updated = await api.stopGenerating(session.id);
+      onSession?.(updated);
+      toast(
+        lang === 'pl'
+          ? 'Zatrzymano przygotowywanie kolejnych rolek w tle.'
+          : lang === 'es'
+            ? 'Se detuvo la generación de más reels en segundo plano.'
+            : 'Stopped preparing additional reels in the background.',
+        'info',
+      );
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStoppingGen(false);
+    }
+  };
+
+  const incompleteCopy =
+    lang === 'pl'
+      ? {
+          titleGen: `Review jeszcze trwa — AI nadal przygotowuje rolki (${genPct}% diffu gotowe)`,
+          descGen: `Przejrzano dotąd ${stats.codeReelsReviewed}/${stats.codeReelsTotal} rolek kodu${remainingReels > 0 ? ` (${remainingReels} czeka już w kolejce)` : ''}. Wróć do rolek, aby dokończyć review, albo zatrzymaj generowanie, jeśli chcesz już opublikować bez reszty zmian.`,
+          titlePartial: `Review nieukończone — zostało ${remainingReels} rolek kodu (${stats.codeReelsReviewed}/${stats.codeReelsTotal})`,
+          descPartial: `Pokrycie zmienionych linii wynosi ${stats.coveragePct}%. Wróć do feedu, żeby przejrzeć resztę kodu przed publikacją.`,
+          backBtn: remainingReels > 0 ? `🎬 Wróć do review (${remainingReels} do przejrzenia)` : '🎬 Wróć do review',
+          stopBtn: stoppingGen ? 'Zatrzymywanie…' : '⏹ Nie generuj kolejnych rolek',
+        }
+      : lang === 'es'
+        ? {
+            titleGen: `Review en curso — la IA sigue preparando reels (${genPct}% del diff listo)`,
+            descGen: `Has revisado ${stats.codeReelsReviewed}/${stats.codeReelsTotal} reels de código${remainingReels > 0 ? ` (${remainingReels} ya listos en cola)` : ''}. Vuelve a los reels para terminar la review o detén la generación si ya quieres publicar.`,
+            titlePartial: `Review incompleta — quedan ${remainingReels} reels de código (${stats.codeReelsReviewed}/${stats.codeReelsTotal})`,
+            descPartial: `Cobertura de líneas cambiadas: ${stats.coveragePct}%. Vuelve al feed para revisar el resto antes de publicar.`,
+            backBtn: remainingReels > 0 ? `🎬 Volver a la review (${remainingReels} pendientes)` : '🎬 Volver a la review',
+            stopBtn: stoppingGen ? 'Deteniendo…' : '⏹ Dejar de generar más reels',
+          }
+        : {
+            titleGen: `Review still in progress — AI is preparing more reels (${genPct}% of diff ready)`,
+            descGen: `You’ve reviewed ${stats.codeReelsReviewed}/${stats.codeReelsTotal} code reels so far${remainingReels > 0 ? ` (${remainingReels} already queued)` : ''}. Return to the feed to finish the full PR, or stop background generation if you want to publish as-is.`,
+            titlePartial: `Review not finished — ${remainingReels} code reel${remainingReels === 1 ? '' : 's'} remaining (${stats.codeReelsReviewed}/${stats.codeReelsTotal})`,
+            descPartial: `You’ve covered ${stats.coveragePct}% of changed lines so far. Jump back to the feed to finish reviewing before publishing.`,
+            backBtn: remainingReels > 0 ? `🎬 Continue Review (${remainingReels} left)` : '🎬 Back to Review',
+            stopBtn: stoppingGen ? 'Stopping…' : '⏹ Stop preparing more reels',
+          };
+
   return (
     <div className="summary summary-v2">
       {/* Nagłówek + przycisk masowego dopracowania AI */}
@@ -338,7 +401,33 @@ export function Summary({ session }: { session: Session }) {
         </button>
       </div>
 
-      {session.coverage.reviewed < 1 && <div className="banner">{t.summaryIncomplete}</div>}
+      {reviewIncomplete && (
+        <div className={`summary-incomplete-card ${isGenerating ? 'is-generating' : ''}`}>
+          <div className="sic-copy">
+            <strong>
+              {isGenerating ? '🍳' : '⏳'} {isGenerating ? incompleteCopy.titleGen : incompleteCopy.titlePartial}
+            </strong>
+            <span className="muted">{isGenerating ? incompleteCopy.descGen : incompleteCopy.descPartial}</span>
+          </div>
+          <div className="sic-actions">
+            {onBackToFeed && (
+              <button type="button" className="cta sic-back-btn" onClick={onBackToFeed}>
+                {incompleteCopy.backBtn}
+              </button>
+            )}
+            {isGenerating && (
+              <button
+                type="button"
+                className="ghost"
+                disabled={stoppingGen}
+                onClick={() => void stopBackgroundGen()}
+              >
+                {incompleteCopy.stopBtn}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Pasek rozbudowanych statystyk review */}
       <div className="summary-kpi-grid">

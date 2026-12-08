@@ -510,6 +510,11 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/faster', async (req) => 
   return sessions.faster(req.params.id);
 });
 
+app.post<{ Params: { id: string } }>('/api/sessions/:id/stop-generating', async (req) => {
+  need(req.params.id);
+  return sessions.stopGenerating(req.params.id);
+});
+
 app.post<{ Params: { id: string; reelId: string } }>('/api/sessions/:id/reels/:reelId/unsure', async (req) => {
   need(req.params.id);
   return sessions.unsure(req.params.id, req.params.reelId);
@@ -625,6 +630,9 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/publish', async (req) =>
     inline: parsed.inline ?? fallback.inline,
   };
   const url = await publishPending(s, payload, parsed.event);
+  if (s.generatingRound !== null || s.introPending) {
+    sessions.stopGenerating(req.params.id);
+  }
   return { url };
 });
 

@@ -1581,6 +1581,15 @@ export const demoApi = {
     return clone(session);
   },
   faster: async (id: string) => clone(must(id)),
+  stopGenerating: async (id: string) => {
+    const s = must(id);
+    s.generatingRound = null;
+    s.introPending = false;
+    s.statusDetail = undefined;
+    recompute(s);
+    emit(id);
+    return clone(s);
+  },
   get: async (id: string) => clone(must(id)),
   remove: async (id: string) => {
     store.delete(id);

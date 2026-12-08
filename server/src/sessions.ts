@@ -26,8 +26,15 @@ interface State {
   stored: StoredSession;
   files: FileDiff[];
   worktree?: string;
-  /** budzi przygotowanie czekające na mapę PR, gdy ktoś wciśnie ⚡ Faster */
+  /** budzi przygotowanie czekające na mapę PR, gdy ktoś wciśnie ⚡ Faster albo przerwie generowanie */
   onFast?: () => void;
+  /** token anulowania zadań w tle (inkrementowany przez reset i stopGenerating bez resetowania UI sesji) */
+  bgToken: number;
+}
+
+interface RunToken {
+  gen: number;
+  bg: number;
 }
 
 export class SessionManager {
@@ -69,7 +76,7 @@ export class SessionManager {
         sess.reelSeq += fb.length;
         sess.reels.splice(i, 1, ...fb);
       }
-      this.states.set(sess.id, { stored: s, files });
+      this.states.set(sess.id, { stored: s, files, bgToken: 0 });
     }
   }
 
@@ -137,20 +144,25 @@ export class SessionManager {
       coverage: { totalLines: 0, coveredLines: 0, reviewedLines: 0, generated: 0, reviewed: 0 },
       createdAt: new Date().toISOString(),
     };
-    const st: State = { stored: { session, rawDiff: '' }, files: [] };
+    const st: State = { stored: { session, rawDiff: '' }, files: [], bgToken: 0 };
     this.states.set(id, st);
     this.touch(st);
-    void this.prepare(st).catch((e) => this.fail(st, e, 0));
+    const tok = this.token(st);
+    void this.prepare(st, tok).catch((e) => this.fail(st, e, tok));
     return session;
   }
 
-  /** false = w międzyczasie był reset; wynik tej pracy AI trzeba wyrzucić */
-  private alive(st: State, gen: number): boolean {
-    return st.stored.session.generation === gen;
+  private token(st: State): RunToken {
+    return { gen: st.stored.session.generation, bg: st.bgToken };
   }
 
-  private fail(st: State, e: unknown, gen: number): void {
-    if (!this.alive(st, gen)) return;
+  /** false = w międzyczasie był reset albo zatrzymano generowanie; wynik tej pracy AI trzeba wyrzucić */
+  private alive(st: State, tok: RunToken): boolean {
+    return st.stored.session.generation === tok.gen && st.bgToken === tok.bg;
+  }
+
+  private fail(st: State, e: unknown, tok: RunToken): void {
+    if (!this.alive(st, tok)) return;
     const s = st.stored.session;
     s.generatingRound = null;
     s.statusDetail = `Error: ${e instanceof Error ? e.message : String(e)}`;
@@ -196,11 +208,10 @@ export class SessionManager {
     return built;
   }
 
-  private async prepare(st: State): Promise<void> {
+  private async prepare(st: State, tok: RunToken): Promise<void> {
     const s = st.stored.session;
-    const gen = s.generation;
     const rawDiff = await this.deps.fetchDiff(s.pr);
-    if (!this.alive(st, gen)) return;
+    if (!this.alive(st, tok)) return;
     st.stored.rawDiff = rawDiff;
     st.files = parseDiff(rawDiff);
 
@@ -210,26 +221,27 @@ export class SessionManager {
       s.reels.push(glanceReel(s.pr, st.files, `r1-g${s.reelSeq++}`, s.options.lang));
       s.status = 'ready';
       s.introPending = true;
-      side.push(this.introPass(st, gen));
+      side.push(this.introPass(st, tok));
     }
-    if (s.fast) side.push(this.quickPass(st, gen));
+    if (s.fast) side.push(this.quickPass(st, tok));
 
     s.statusDetail = 'Checking out the PR…';
     this.touch(st);
     const worktree = await this.deps.ensureWorktree(s.pr, st.files);
-    if (!this.alive(st, gen)) return;
+    if (!this.alive(st, tok)) return;
     st.worktree = worktree;
 
     const errors: string[] = [];
     let done = 0;
     let total = 1;
     const runBatch = async (batch: Piece[]) => {
+      if (!this.alive(st, tok)) return;
       try {
         const raws = await this.engine.reelsForBatch(this.ctx(st), batch, { fast: !!s.fast });
-        if (!this.alive(st, gen)) return;
+        if (!this.alive(st, tok)) return;
         s.reels.push(...this.build(st, raws, 1));
       } catch (e) {
-        if (!this.alive(st, gen)) return;
+        if (!this.alive(st, tok)) return;
         errors.push(e instanceof Error ? e.message : String(e));
       }
       done++;
@@ -244,9 +256,9 @@ export class SessionManager {
     const mapP = (async () => {
       try {
         const prMap = await this.engine.mapPr(this.ctx(st));
-        if (this.alive(st, gen)) s.prMap = prMap;
+        if (this.alive(st, tok)) s.prMap = prMap;
       } catch (e) {
-        if (this.alive(st, gen)) errors.push(`PR map: ${e instanceof Error ? e.message : e}`);
+        if (this.alive(st, tok)) errors.push(`PR map: ${e instanceof Error ? e.message : e}`);
       }
     })();
     const warm = pickWarmStart(st.files, s.options);
@@ -256,7 +268,7 @@ export class SessionManager {
     const restLeft = planBatches(st.files, { skipTests: s.options.skipTests, exclude: warm?.hunkIds }).length > 0;
     if (restLeft) {
       if (!s.fast) await Promise.race([mapP, new Promise<void>((resolve) => (st.onFast = resolve))]);
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       const batches = planBatches(st.files, {
         skipTests: s.options.skipTests,
         modules: s.prMap?.modules.map((m) => m.files),
@@ -265,12 +277,15 @@ export class SessionManager {
       total = batches.length + (warm ? 1 : 0);
       const queue = [...batches];
       const worker = async () => {
-        for (let b = queue.shift(); b; b = queue.shift()) await runBatch(b);
+        for (let b = queue.shift(); b; b = queue.shift()) {
+          if (!this.alive(st, tok)) return;
+          await runBatch(b);
+        }
       };
       await Promise.all(Array.from({ length: Math.min(CONCURRENCY, batches.length) }, worker));
     }
     await Promise.all([warmP, ...side]);
-    if (!this.alive(st, gen)) return;
+    if (!this.alive(st, tok)) return;
 
     // luki: jedno dodatkowe wywołanie AI tylko na hunkach z niepokrytymi liniami
     let missing = uncoveredLineIds(st.files, s.reels, s.options);
@@ -279,10 +294,10 @@ export class SessionManager {
       this.touch(st);
       try {
         const raws = await this.engine.reelsForBatch(this.ctx(st), piecesFor(st.files, missing), { fast: !!s.fast });
-        if (!this.alive(st, gen)) return;
+        if (!this.alive(st, tok)) return;
         s.reels.push(...this.build(st, raws, 1));
       } catch (e) {
-        if (!this.alive(st, gen)) return;
+        if (!this.alive(st, tok)) return;
         errors.push(e instanceof Error ? e.message : String(e));
       }
       missing = uncoveredLineIds(st.files, s.reels, s.options);
@@ -294,7 +309,7 @@ export class SessionManager {
       s.reels.push(...fb);
     }
     // mapa PR przyda się w kolejnych rundach, Skip i Not sure — dokończ ją, jeśli ⚡ Faster jej nie czekał
-    void mapP.then(() => this.alive(st, gen) && this.touch(st));
+    void mapP.then(() => this.alive(st, tok) && this.touch(st));
     st.onFast = undefined;
     s.status = 'ready';
     s.generatingRound = null;
@@ -303,10 +318,10 @@ export class SessionManager {
   }
 
   /** Slajdy intro z samego opisu PR — szybki model, bez kodu, bez oceniania (AI dobiera 2–6 na start). */
-  private async introPass(st: State, gen: number): Promise<void> {
+  private async introPass(st: State, tok: RunToken): Promise<void> {
     try {
       const slides = await this.engine.introSlides(this.ctx(st));
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       const s = st.stored.session;
       const reels: Reel[] = slides.slice(0, INTRO_CAPS.INITIAL_MAX).map((sl) => introReel(sl, `r1-i${s.reelSeq++}`));
       this.insertNext(s, reels, 'intro');
@@ -314,7 +329,7 @@ export class SessionManager {
     } catch {
       // intro to dodatek — rolki z kodu i tak przyjdą
     }
-    if (this.alive(st, gen)) {
+    if (this.alive(st, tok)) {
       st.stored.session.introPending = false;
       this.touch(st);
     }
@@ -388,17 +403,17 @@ export class SessionManager {
 
   private async runExpandIntroBetter(st: State, placeholderId: string, target: Reel, maxSlides: number): Promise<void> {
     const s = st.stored.session;
-    const gen = s.generation;
+    const tok = this.token(st);
     const existingHeadlines = s.reels
       .filter((r) => r.kind === 'intro' && !r.pending)
       .map((r) => r.story?.headline ?? r.title);
     let fresh: Reel[] = [];
     try {
       const slides = await this.engine.expandIntroSlide(this.ctx(st), target, existingHeadlines, maxSlides);
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       fresh = slides.slice(0, maxSlides).map((sl) => introReel(sl, `r1-ie${s.reelSeq++}`, { parentIntroId: target.id }));
     } catch (e) {
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       s.statusDetail = `Explain better: ${e instanceof Error ? e.message : String(e)}`;
     }
     const idx = s.reels.findIndex((r) => r.id === placeholderId);
@@ -443,17 +458,17 @@ export class SessionManager {
 
   private async runExplainIntroMore(st: State, placeholderId: string, maxSlides: number): Promise<void> {
     const s = st.stored.session;
-    const gen = s.generation;
+    const tok = this.token(st);
     const existingHeadlines = s.reels
       .filter((r) => r.kind === 'intro' && !r.pending)
       .map((r) => r.story?.headline ?? r.title);
     let fresh: Reel[] = [];
     try {
       const slides = await this.engine.moreIntroSlides(this.ctx(st), existingHeadlines, maxSlides);
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       fresh = slides.slice(0, maxSlides).map((sl) => introReel(sl, `r1-im${s.reelSeq++}`));
     } catch (e) {
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       s.statusDetail = `Explain more: ${e instanceof Error ? e.message : String(e)}`;
     }
     const idx = s.reels.findIndex((r) => r.id === placeholderId);
@@ -462,10 +477,10 @@ export class SessionManager {
   }
 
   /** ⚡ Faster: 3 proste rolki z najważniejszych zmian — liczą się do review jak każde inne. */
-  private async quickPass(st: State, gen: number): Promise<void> {
+  private async quickPass(st: State, tok: RunToken): Promise<void> {
     try {
       const raws = await this.engine.quickReels(this.ctx(st));
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       const s = st.stored.session;
       this.insertNext(s, this.build(st, raws.slice(0, QUICK_COUNT), 1), 'code');
       s.status = 'ready';
@@ -484,7 +499,26 @@ export class SessionManager {
     s.fast = true;
     this.touch(st);
     st.onFast?.();
-    if (st.files.length) void this.quickPass(st, s.generation); // bez diffu: prepare odpali to sam
+    if (st.files.length) void this.quickPass(st, this.token(st)); // bez diffu: prepare odpali to sam
+    return s;
+  }
+
+  /**
+   * Zatrzymuje dalsze generowanie rolek w tle (np. gdy reviewer świadomie przechodzi do publikacji
+   * i nie chce już dogenerowywać pozostałych paczek PR). Nie resetuje istniejących rolek ani decyzji.
+   */
+  stopGenerating(id: string): Session {
+    const st = this.mustGet(id);
+    const s = st.stored.session;
+    if (s.generatingRound === null && !s.introPending) return s;
+    st.bgToken += 1;
+    st.onFast?.();
+    st.onFast = undefined;
+    s.generatingRound = null;
+    s.introPending = false;
+    if (s.status === 'preparing' && s.reels.length > 0) s.status = 'ready';
+    s.statusDetail = undefined;
+    this.touch(st);
     return s;
   }
 
@@ -547,12 +581,12 @@ export class SessionManager {
     s.generatingRound = round;
     s.statusDetail = `AI: cooking round ${round}…`;
     this.touch(st);
-    const gen = s.generation;
-    void this.generateNext(st, round).catch((e) => this.fail(st, e, gen));
+    const tok = this.token(st);
+    void this.generateNext(st, round, tok).catch((e) => this.fail(st, e, tok));
     return s;
   }
 
-  private async generateNext(st: State, round: number): Promise<void> {
+  private async generateNext(st: State, round: number, tok: RunToken): Promise<void> {
     const s = st.stored.session;
     const history: DecisionNote[] = s.reels
       .filter((r) => s.decisions[r.id])
@@ -566,9 +600,8 @@ export class SessionManager {
           comments: d.customComments.map((c) => `${c.file}:${c.line} ${c.body}`),
         };
       });
-    const gen = s.generation;
     const raws = await this.engine.nextRound(this.ctx(st), round, history, s.reels.map((r) => r.title));
-    if (!this.alive(st, gen)) return;
+    if (!this.alive(st, tok)) return;
     const fresh = this.build(st, raws, round);
     s.generatingRound = null;
     if (fresh.length) {
@@ -589,7 +622,8 @@ export class SessionManager {
     const st = this.mustGet(id);
     const s = st.stored.session;
     s.generation += 1;
-    const gen = s.generation;
+    st.bgToken += 1;
+    const tok = this.token(st);
     s.options = { ...s.options, ...overrides };
     s.status = 'preparing';
     s.statusDetail = 'Reset: fetching the PR again…';
@@ -613,10 +647,10 @@ export class SessionManager {
     this.touch(st);
     void (async () => {
       const pr = await this.deps.fetchPrInfo(s.pr.url);
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       s.pr = pr;
-      await this.prepare(st);
-    })().catch((e) => this.fail(st, e, gen));
+      await this.prepare(st, tok);
+    })().catch((e) => this.fail(st, e, tok));
     return s;
   }
 
@@ -663,14 +697,14 @@ export class SessionManager {
 
   private async regenerate(st: State, placeholderId: string, old: Reel, mode: RegenerateMode): Promise<void> {
     const s = st.stored.session;
-    const gen = s.generation;
+    const tok = this.token(st);
     let fresh: Reel[] = [];
     try {
       const raws = await this.engine.regenerate(this.ctx(st), old, s.skipped.map((x) => x.title), mode);
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       fresh = this.build(st, raws, old.round);
     } catch (e) {
-      if (!this.alive(st, gen)) return;
+      if (!this.alive(st, tok)) return;
       s.statusDetail = `${mode === 'unsure' ? 'Not sure' : 'Skip'}: the AI gave no new take (${e instanceof Error ? e.message : e}) — showing the raw fragment.`;
     }
     // gwarancja pokrycia: linie, których nie obejmuje żadna inna rolka ani nowe ujęcie → rolka awaryjna
@@ -763,6 +797,7 @@ export class SessionManager {
     const n = this.states.size;
     for (const st of this.states.values()) {
       st.stored.session.generation += 1;
+      st.bgToken += 1;
       st.onFast?.();
     }
     this.states.clear();

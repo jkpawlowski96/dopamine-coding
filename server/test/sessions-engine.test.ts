@@ -40,8 +40,8 @@ async function waitFor(cond: () => boolean, ms = 5000) {
   }
 }
 
-function manager() {
-  return new SessionManager(new Store(':memory:'), new FakeEngine(), {
+function manager(engine: FakeEngine = new FakeEngine()) {
+  return new SessionManager(new Store(':memory:'), engine, {
     fetchPrInfo: async () => pr,
     fetchDiff: async () => DIFF,
     ensureWorktree: async () => mkdtempSync(path.join(tmpdir(), 'dr-wt-')),
@@ -484,5 +484,47 @@ describe('intro reels, faster, not sure', () => {
     m.undo(s.id, codeReel.id);
     expect(m.get(s.id)!.decisions[codeReel.id]).toBeUndefined();
     expect(m.get(s.id)!.draftComments?.[codeReel.id]?.[0].body).toBe('Updated note for @marek-dev');
+  });
+
+  it('stopGenerating cancels in-flight background reel preparation without losing existing reels', async () => {
+    let releaseLateBatch!: () => void;
+    const lateBatchGate = new Promise<void>((resolve) => {
+      releaseLateBatch = resolve;
+    });
+    const base = new FakeEngine();
+    let batchCalls = 0;
+    const slowEngine = Object.assign(Object.create(Object.getPrototypeOf(base)), base, {
+      async mapPr(ctx: Parameters<FakeEngine['mapPr']>[0]) {
+        await lateBatchGate;
+        return base.mapPr(ctx);
+      },
+      async reelsForBatch(
+        ctx: Parameters<FakeEngine['reelsForBatch']>[0],
+        batch: Parameters<FakeEngine['reelsForBatch']>[1],
+        opts: Parameters<FakeEngine['reelsForBatch']>[2],
+      ) {
+        batchCalls += 1;
+        if (batchCalls > 1) await lateBatchGate;
+        return base.reelsForBatch(ctx, batch, opts);
+      },
+    });
+
+    const m = manager(slowEngine);
+    const s = await m.create(pr.url, { skipTests: false, intro: false });
+    // Poczekaj aż warm start załaduje przynajmniej jedną rolkę, ale sesja nadal generuje resztę
+    await waitFor(() => m.get(s.id)!.reels.length > 0);
+    expect(m.get(s.id)!.generatingRound).toBe(1);
+
+    const reelsBeforeStop = m.get(s.id)!.reels.length;
+    const stopped = m.stopGenerating(s.id);
+    expect(stopped.generatingRound).toBeNull();
+    expect(stopped.status).toBe('ready');
+    expect(stopped.reels.length).toBe(reelsBeforeStop);
+
+    // Zwolnij zablokowane zadania AI — wyniki muszą zostać odrzucone, bez dokładania nowych rolek
+    releaseLateBatch();
+    await new Promise((r) => setTimeout(r, 60));
+    expect(m.get(s.id)!.generatingRound).toBeNull();
+    expect(m.get(s.id)!.reels.length).toBe(reelsBeforeStop);
   });
 });
