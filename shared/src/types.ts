@@ -523,6 +523,22 @@ export interface ReviewPrsResponse {
   prs: ReviewPrItem[];
 }
 
+export interface WatchedPrItem extends MyPrItem {
+  author: {
+    login: string;
+    avatarUrl?: string;
+  };
+  addedAt: string;
+  note?: string;
+  fetchError?: string;
+}
+
+export interface WatchedPrsResponse {
+  totalCount: number;
+  fetchedAt: string;
+  prs: WatchedPrItem[];
+}
+
 export type TerminalApp = 'terminal' | 'iterm';
 
 export interface LocalEnvInfo {
@@ -578,6 +594,279 @@ export interface AppUpdateStatus {
   toSha?: string;
   restarted?: boolean;
   error?: string;
+}
+
+// ===== Dopamine Automations: harmonogram zadań w tle + komunikaty głosowe + cykliczne AI =====
+
+export type AirflowJobId = 'my-prs-watch' | 'review-radar-watch';
+
+export type AirflowVoiceMode = 'macos' | 'browser' | 'silent';
+
+export type AirflowIntroSound =
+  | 'none'
+  | 'airport'
+  | 'bell'
+  | 'alarm'
+  | 'sonar'
+  | 'retro_arcade'
+  | 'radio_beep'
+  | 'custom';
+
+export type AirflowJobStatus = 'idle' | 'running' | 'ok' | 'error';
+
+export type AirflowEventSeverity = 'ok' | 'info' | 'warn' | 'bad';
+
+export type AirflowEventKind =
+  | 'pr_ready'
+  | 'pr_conflicts'
+  | 'pr_changes_requested'
+  | 'pr_ci_failed'
+  | 'pr_ci_passed'
+  | 'pr_approved'
+  | 'pr_comment'
+  | 'pr_closed_or_merged'
+  | 'review_new'
+  | 'review_team_new'
+  | 'review_rereview'
+  | 'review_reply'
+  | 'review_activity'
+  | 'review_done'
+  | 'ai_summary'
+  | 'ai_task'
+  | 'system_test';
+
+/** Co ma robić AI w ramach podsumowania wykrytych zmian w PR-ach. */
+export type AirflowAiSummaryPreset =
+  | 'voice_brief'
+  | 'action_plan'
+  | 'risk_triage'
+  | 'standup_note'
+  | 'sarcastic_radio'
+  | 'custom';
+
+/** Co ma robić cykliczne zadanie AI. */
+export type AirflowAiTaskPreset =
+  | 'custom'
+  | 'pr_digest'
+  | 'review_queue'
+  | 'repo_health'
+  | 'standup_prep';
+
+export interface AirflowAiSummaryConfig {
+  enabled: boolean;
+  provider: AiProvider;
+  /** Konkretny model wybranego providera; pusty string = Default */
+  model: string;
+  preset: AirflowAiSummaryPreset;
+  /** Własny prompt użytkownika (dodatkowa instrukcja do presetu lub pełny prompt dla `custom`) */
+  customPrompt: string;
+}
+
+export interface AirflowCustomAiTaskConfig {
+  id: string;
+  name: string;
+  enabled: boolean;
+  /** Co ile sekund odpalać AI (np. 300 = 5m, 1800 = 30m, 3600 = 1h) */
+  intervalSec: number;
+  provider: AiProvider;
+  /** Konkretny model wybranego providera; pusty string = Default */
+  model: string;
+  preset: AirflowAiTaskPreset;
+  /** Własne polecenie / prompt dla AI */
+  prompt: string;
+  /** Opcjonalny katalog roboczy (np. lokalne repo), w którym odpalane jest AI */
+  cwd?: string;
+  /** Czy AI może czytać pliki w katalogu roboczym (Read/Grep/Glob); po pracy proces zawsze się zamyka */
+  repoAccess: boolean;
+  /** Czy przeczytać podsumowanie głosem po zakończeniu pracy AI */
+  speakResult: boolean;
+  /** Limit czasu pojedynczego uruchomienia w sekundach (domyślnie 120s) */
+  timeoutSec: number;
+}
+
+export interface AirflowCustomAiTaskState extends AirflowCustomAiTaskConfig {
+  status: AirflowJobStatus;
+  runsCount: number;
+  lastRunAt?: string;
+  nextRunAt?: string;
+  lastDurationMs?: number;
+  lastOutput?: string;
+  lastSpoken?: string;
+  lastError?: string;
+  lastCostUsd?: number;
+}
+
+export interface AirflowCustomAiTaskInput {
+  name: string;
+  enabled?: boolean;
+  intervalSec?: number;
+  provider?: AiProvider;
+  model?: string;
+  preset?: AirflowAiTaskPreset;
+  prompt?: string;
+  cwd?: string;
+  repoAccess?: boolean;
+  speakResult?: boolean;
+  timeoutSec?: number;
+}
+
+export interface AirflowJobConfig {
+  id: AirflowJobId;
+  enabled: boolean;
+  /** Co ile sekund uruchamiać zadanie (domyślnie np. 120s) */
+  intervalSec: number;
+  /** Czy ten konkretny job ma przetwarzać wykryte zdarzenia przez AI (podsumowanie / treść komunikatu) */
+  useAi: boolean;
+  /** Czy ten konkretny job ma ogłaszać nowe zdarzenia komunikatem głosowym */
+  voiceEnabled: boolean;
+  /** Opcjonalny dodatkowy prompt AI specyficzny dla tego konkretnego taska */
+  aiPrompt?: string;
+}
+
+export interface AirflowJobState extends AirflowJobConfig {
+  status: AirflowJobStatus;
+  hasBaseline: boolean;
+  trackedCount: number;
+  runsCount: number;
+  lastRunAt?: string;
+  nextRunAt?: string;
+  lastDurationMs?: number;
+  lastError?: string;
+}
+
+export interface AirflowEvent {
+  id: string;
+  jobId: AirflowJobId | string;
+  kind: AirflowEventKind;
+  severity: AirflowEventSeverity;
+  repo: string;
+  prNumber?: number;
+  prTitle?: string;
+  prUrl?: string;
+  /** Krótki tytuł wyświetlany w panelu i toaście */
+  title: string;
+  /** Naturalne zdanie do przeczytania głosem */
+  spokenText: string;
+  /** Opcjonalna dłuższa treść (np. podsumowanie lub raport wygenerowany przez AI) */
+  detail?: string;
+  /** Informacja o silniku/modelu AI, jeśli zdarzenie wygenerowało AI */
+  aiProvider?: AiProvider;
+  aiModel?: string;
+  /** Czy automatycznie odczytać zdarzenie głosem (domyślnie true; false = cichy wpis w feedzie) */
+  autoSpeak?: boolean;
+  createdAt: string;
+}
+
+export interface AirflowVoiceOption {
+  name: string;
+  locale: string;
+  sample?: string;
+}
+
+export interface AirflowConfig {
+  enabled: boolean;
+  voiceMode: AirflowVoiceMode;
+  lang: UiLang;
+  /** Konkretny głos systemowy / przeglądarkowy; brak lub pusty = automatyczny dla wybranego języka */
+  voice?: string;
+  /** Dźwięk rozpoczynający każdy komunikat głosowy */
+  introSound: AirflowIntroSound;
+  /** Nazwa wgranego pliku audio dla introSound === 'custom' */
+  customIntroSoundName?: string;
+  /** Znacznik czasu wgrania własnego dźwięku (cache-busting dla przeglądarki) */
+  customIntroSoundUpdatedAt?: string;
+  selectedTeams: string[];
+  jobs: Record<AirflowJobId, AirflowJobConfig>;
+  aiSummary: AirflowAiSummaryConfig;
+  prStatusOptions: AirflowPrStatusOptions;
+  customAiTasks: AirflowCustomAiTaskConfig[];
+}
+
+export interface AirflowSnapshot {
+  config: AirflowConfig;
+  platform: string;
+  macosSpeechAvailable: boolean;
+  systemVoices: AirflowVoiceOption[];
+  jobs: AirflowJobState[];
+  customAiTasks: AirflowCustomAiTaskState[];
+  events: AirflowEvent[];
+}
+
+export interface AirflowPatchRequest {
+  enabled?: boolean;
+  voiceMode?: AirflowVoiceMode;
+  lang?: UiLang;
+  voice?: string;
+  introSound?: AirflowIntroSound;
+  selectedTeams?: string[];
+  jobs?: Partial<Record<AirflowJobId, Partial<Pick<AirflowJobConfig, 'enabled' | 'intervalSec' | 'useAi' | 'voiceEnabled' | 'aiPrompt'>>>>;
+  aiSummary?: Partial<AirflowAiSummaryConfig>;
+  prStatusOptions?: Partial<AirflowPrStatusOptions>;
+}
+
+export type AirflowPrStatusFocus = 'auto' | 'action_needed' | 'discussion' | 'ci_and_risks' | 'quick_tldr';
+
+export interface AirflowPrStatusOptions {
+  focus: AirflowPrStatusFocus;
+  includeComments: boolean;
+  includeChecks: boolean;
+  includeCommits: boolean;
+  speakResult: boolean;
+  customPrompt: string;
+}
+
+export interface AirflowPrStatusRequest {
+  prUrl: string;
+  options?: Partial<AirflowPrStatusOptions>;
+}
+
+export interface AirflowPrStatusSummaryMeta {
+  repo: string;
+  number: number;
+  title: string;
+  url: string;
+  author: string;
+  viewerRole: 'author' | 'reviewer' | 'observer';
+  state: 'OPEN' | 'MERGED' | 'CLOSED';
+  isDraft: boolean;
+  mergeable: string;
+  reviewDecision: string;
+  unresolvedThreads: number;
+  failedChecks: string[];
+  pendingChecks: number;
+}
+
+export interface AirflowPrStatusResponse {
+  event: AirflowEvent;
+  pr: AirflowPrStatusSummaryMeta;
+  actionRequired: boolean;
+  durationMs: number;
+  fetchedAt: string;
+}
+
+export type AirflowBriefingScope = 'all' | 'my_prs' | 'to_review';
+
+export interface AirflowBriefingRequest {
+  scope?: AirflowBriefingScope;
+  extraPrompt?: string;
+}
+
+export interface AirflowBriefingStats {
+  myOpenPrs: number;
+  myReadyToMerge: number;
+  myBlockers: number;
+  myDrafts: number;
+  reviewTotal: number;
+  reviewUrgent: number;
+  reviewReReviews: number;
+  reviewReplies: number;
+}
+
+export interface AirflowBriefingResponse {
+  event: AirflowEvent;
+  stats: AirflowBriefingStats;
+  durationMs: number;
+  fetchedAt: string;
 }
 
 export { GRID, defaultLayout } from './layout';

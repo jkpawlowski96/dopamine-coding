@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  AirflowPrStatusResponse,
   MyPrStateFilter,
   MyReviewState,
   ReviewPrItem,
@@ -9,6 +10,7 @@ import type {
   UiLang,
 } from '@dr/shared';
 import { api } from './api';
+import { useAutomations } from './AutomationsBoard';
 import { toast } from './fx';
 import { useLang } from './i18n';
 import './my-prs.css';
@@ -117,29 +119,34 @@ export interface ReviewPrefetchSummary {
   urgentPrs: ReviewPrItem[];
 }
 
-export async function prefetchReviewPrsOpen(): Promise<ReviewPrefetchSummary | null> {
+/** Zwraca pełną odpowiedź Review Radar dla otwartych PR-ów (z zapisanymi teamami i cache sesji). */
+export async function prefetchReviewPrsData(forceRefresh = false): Promise<ReviewPrsResponse | null> {
   const savedTeams = readSavedStringList(LS_TEAMS);
-  const compute = (res: ReviewPrsResponse): ReviewPrefetchSummary => {
-    const snoozed = readSnoozedMap();
-    const urgentPrs = res.prs
-      .filter((p) => p.needsMyAttention && !isPrSnoozed(p, snoozed))
-      .sort((a, b) => RADAR_PRIORITY[a.radarStatus] - RADAR_PRIORITY[b.radarStatus] || b.updatedAt.localeCompare(a.updatedAt));
-    return {
-      attentionCount: urgentPrs.length,
-      totalCount: res.totalCount,
-      urgentPrs: urgentPrs.slice(0, 4),
-    };
-  };
-
-  const cached = readClientCache('open', savedTeams);
-  if (cached) return compute(cached);
+  if (!forceRefresh) {
+    const cached = readClientCache('open', savedTeams);
+    if (cached) return cached;
+  }
   try {
-    const res = await api.reviewPrs('open', false, savedTeams);
+    const res = await api.reviewPrs('open', forceRefresh, savedTeams);
     writeClientCache('open', savedTeams, res);
-    return compute(res);
+    return res;
   } catch {
     return null;
   }
+}
+
+export async function prefetchReviewPrsOpen(): Promise<ReviewPrefetchSummary | null> {
+  const res = await prefetchReviewPrsData(false);
+  if (!res) return null;
+  const snoozed = readSnoozedMap();
+  const urgentPrs = res.prs
+    .filter((p) => p.needsMyAttention && !isPrSnoozed(p, snoozed))
+    .sort((a, b) => RADAR_PRIORITY[a.radarStatus] - RADAR_PRIORITY[b.radarStatus] || b.updatedAt.localeCompare(a.updatedAt));
+  return {
+    attentionCount: urgentPrs.length,
+    totalCount: res.totalCount,
+    urgentPrs: urgentPrs.slice(0, 4),
+  };
 }
 
 function readSavedDraft(): DraftFilter {
@@ -263,6 +270,7 @@ export function ReviewRadarBoard({
   onSwitchToMyPrs,
 }: ReviewRadarBoardProps) {
   const { lang, t } = useLang();
+  const { replayEventVoice } = useAutomations();
   const [stateFilter, setStateFilter] = useState<MyPrStateFilter>('open');
   const [data, setData] = useState<ReviewPrsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -288,10 +296,25 @@ export function ReviewRadarBoard({
   const [sortKey, setSortKey] = useState<SortKey>(initialKey);
   const [sortDir, setSortDir] = useState<SortDir>(() => readSavedSortDir(initialKey));
 
+  const [aiBusyId, setAiBusyId] = useState<string | null>(null);
+  const [aiStatusById, setAiStatusById] = useState<Record<string, AirflowPrStatusResponse>>({});
   const [, setClockTick] = useState(0);
   const repoMenuRef = useRef<HTMLDivElement>(null);
   const labelMenuRef = useRef<HTMLDivElement>(null);
   const teamMenuRef = useRef<HTMLDivElement>(null);
+
+  const checkPrAiStatus = async (pr: ReviewPrItem) => {
+    if (aiBusyId) return;
+    setAiBusyId(pr.id);
+    try {
+      const res = await api.airflowPrStatus({ prUrl: pr.url });
+      setAiStatusById((prev) => ({ ...prev, [pr.id]: res }));
+    } catch (e) {
+      toast(`😬 ${e instanceof Error ? e.message : String(e)}`, 'warn');
+    } finally {
+      setAiBusyId(null);
+    }
+  };
 
   useEffect(() => {
     const id = setInterval(() => setClockTick((v) => v + 1), 5_000);
@@ -1192,9 +1215,11 @@ export function ReviewRadarBoard({
                   {sorted.map((pr) => {
                     const existingSession = sessionByPrUrl.get(normalizeUrl(pr.url));
                     const snoozed = isPrSnoozed(pr, snoozedMap);
+                    const aiRes = aiStatusById[pr.id];
+                    const aiBusy = aiBusyId === pr.id;
                     return (
+                      <Fragment key={pr.id}>
                       <tr
-                        key={pr.id}
                         className={`pr-row radar-row radar-${pr.radarStatus} ${pr.needsMyAttention ? 'needs-me' : ''} ${snoozed ? 'is-snoozed' : ''}`}
                       >
                         <td className="col-status">
@@ -1307,6 +1332,15 @@ export function ReviewRadarBoard({
 
                         <td className="col-actions">
                           <div className="pr-row-actions">
+                            <button
+                              type="button"
+                              className={`ai-status-btn ${aiRes ? 'has-result' : ''}`}
+                              disabled={aiBusy || Boolean(aiBusyId)}
+                              title={t.aiPrStatusTitle}
+                              onClick={() => void checkPrAiStatus(pr)}
+                            >
+                              {aiBusy ? `↻ ${t.aiPrStatusBusy}` : `🤖 ${t.aiPrStatusBtn}`}
+                            </button>
                             {existingSession ? (
                               <button
                                 type="button"
@@ -1350,6 +1384,49 @@ export function ReviewRadarBoard({
                           </div>
                         </td>
                       </tr>
+                      {aiRes && (
+                        <tr className="pr-ai-status-row">
+                          <td colSpan={8}>
+                            <div className={`pr-ai-status-box sev-${aiRes.event.severity}`}>
+                              <div className="pr-ai-status-head">
+                                <span className={`dash-mini-pill ${aiRes.actionRequired ? 'warn' : 'ok'}`}>
+                                  {aiRes.actionRequired ? `⚡ ${t.aiPrStatusActionNeeded}` : `✅ ${t.aiPrStatusNoAction}`}
+                                </span>
+                                <strong>{aiRes.event.title}</strong>
+                                <span className="muted">· {(aiRes.durationMs / 1000).toFixed(1)}s</span>
+                                <div className="pr-ai-status-actions">
+                                  <button
+                                    type="button"
+                                    className="af-replay-btn"
+                                    onClick={() => replayEventVoice(aiRes.event)}
+                                    title={t.afReplayVoice}
+                                  >
+                                    🔊
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="af-icon-btn"
+                                    onClick={() =>
+                                      setAiStatusById((prev) => {
+                                        const copy = { ...prev };
+                                        delete copy[pr.id];
+                                        return copy;
+                                      })
+                                    }
+                                    title={t.aiPrStatusClose}
+                                    aria-label={t.aiPrStatusClose}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              </div>
+                              {aiRes.event.detail && <div className="pr-ai-status-detail">{aiRes.event.detail}</div>}
+                              <div className="pr-ai-status-spoken muted">🗣️ „{aiRes.event.spokenText}”</div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     );
                   })}
                 </tbody>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@dr/shared';
 import { api, IS_DEMO, setDemoLang, subscribe } from './api';
+import { useAutomations } from './AutomationsBoard';
 import { ProgressBar } from './ProgressBar';
 import { ReelFeed } from './ReelFeed';
 import { Summary } from './Summary';
@@ -11,6 +12,7 @@ import { ThemeToggle, VibeToggle } from './theme';
 
 export function SessionView({ id, onHome }: { id: string; onHome: () => void }) {
   const { lang, setUiTone, t } = useLang();
+  const { snap: autoSnap, unread: autoUnread, patch: patchAuto } = useAutomations();
   const [session, setSession] = useState<Session | null>(null);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState<'feed' | 'summary'>('feed');
@@ -110,6 +112,17 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
           <button className={tab === 'summary' ? 'active' : ''} onClick={() => setTab('summary')}>
             📋 {t.summaryTab}
           </button>
+          {autoSnap && (
+            <button
+              type="button"
+              className={`ghost sess-auto-btn ${autoSnap.config.enabled ? 'on' : ''}`}
+              onClick={() => void patchAuto({ enabled: !autoSnap.config.enabled })}
+              title={`${t.automationsNav}: ${autoSnap.config.enabled ? t.afStateOn : t.afStateOff}`}
+            >
+              <span className={`af-dot ${autoSnap.config.enabled ? 'live' : ''}`} aria-hidden />
+              ⚡{autoUnread > 0 ? ` ${autoUnread}` : ''}
+            </button>
+          )}
           <button className="ghost" onClick={reset} title={t.resetBtnTitle}>
             ⟳ {t.resetBtn}
           </button>

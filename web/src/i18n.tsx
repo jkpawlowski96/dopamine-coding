@@ -276,8 +276,24 @@ export interface Messages {
 
   // My PRs Board
   codeReviewNav: string;
+  codeReviewNewSub: string;
   myPrsNav: string;
   reviewRadarNav: string;
+  prsNav: string;
+  prsBothSub: string;
+  prsWatchSub: string;
+  watchTitle: string;
+  watchSubtitle: string;
+  watchUrlPh: string;
+  watchNotePh: string;
+  watchAddBtn: string;
+  watchAdding: string;
+  watchRemoveBtn: string;
+  watchEmpty: string;
+  watchAddedToast: string;
+  watchRemovedToast: string;
+  dashWidgetWatchTitle: string;
+  automationsNav: string;
   backToMainMenu: string;
 
   // General Home Hub (Dopamine Coding)
@@ -455,6 +471,180 @@ export interface Messages {
   rrEmpty: string;
   rrQuickHeading: string;
   rrQuickSeeAll: string;
+
+  // Dopamine Airflow (background tasks + voice announcements)
+  afTitle: string;
+  afSubtitle: string;
+  afPillTitle: string;
+  afStateOn: string;
+  afStateOff: string;
+  afVoiceLabel: string;
+  afVoiceLangLabel: string;
+  afSystemVoiceLabel: string;
+  afVoiceAuto: string;
+  afVoicesDetected: (n: number) => string;
+  afVoicesMatchingGroup: string;
+  afVoicesOtherGroup: string;
+  afVoiceMacHint: string;
+  afVoiceBrowser: string;
+  afVoiceBrowserHint: string;
+  afVoiceSilent: string;
+  afTestVoice: string;
+  afTestVoiceTitle: string;
+  afIntroSoundLabel: string;
+  afIntroSoundNone: string;
+  afIntroSoundAirport: string;
+  afIntroSoundBell: string;
+  afIntroSoundAlarm: string;
+  afIntroSoundSonar: string;
+  afIntroSoundRetro: string;
+  afIntroSoundRadio: string;
+  afIntroSoundCustom: string;
+  afIntroSoundPreview: string;
+  afIntroSoundUpload: string;
+  afIntroSoundRemove: string;
+  afIntroSoundUploadedToast: (name: string) => string;
+  afJobsHeading: string;
+  afBaselineNote: string;
+  afJobMyPrs: string;
+  afJobMyPrsDesc: string;
+  afJobReviewRadar: string;
+  afJobReviewRadarDesc: string;
+  afJobAiToggle: string;
+  afJobAiHint: string;
+  afJobVoiceToggle: string;
+  afJobVoiceHint: string;
+  afJobAiPromptLabel: string;
+  afJobAiPromptPh: string;
+  afIntervalLabel: string;
+  afRunNow: string;
+  afStatusRunning: string;
+  afLastRun: string;
+  afNextRun: string;
+  afEventsHeading: string;
+  afClearEvents: string;
+  afEventsEmpty: string;
+  afReplayVoice: string;
+  // Automations: AI Summary & Recurring Custom AI Tasks
+  afAiSummaryTitle: string;
+  afAiSummarySub: string;
+  afAiProviderLabel: string;
+  afAiModelLabel: string;
+  afAiPresetLabel: string;
+  afAiCustomPromptLabel: string;
+  afAiCustomPromptPh: string;
+  afAiTestSummary: string;
+  afAiTesting: string;
+  afSummaryPresetVoiceBrief: string;
+  afSummaryPresetActionPlan: string;
+  afSummaryPresetRiskTriage: string;
+  afSummaryPresetStandupNote: string;
+  afSummaryPresetSarcasticRadio: string;
+  afSummaryPresetCustom: string;
+  afCustomTasksHeading: string;
+  afCustomTasksSub: string;
+  afAddAiTask: string;
+  afCustomTasksEmpty: string;
+  afTaskNameLabel: string;
+  afTaskNamePh: string;
+  afTaskPresetLabel: string;
+  afTaskPresetCustom: string;
+  afTaskPresetPrDigest: string;
+  afTaskPresetReviewQueue: string;
+  afTaskPresetRepoHealth: string;
+  afTaskPresetStandupPrep: string;
+  afTaskPromptLabel: string;
+  afTaskPromptPh: string;
+  afTaskCwdLabel: string;
+  afTaskCwdPh: string;
+  afTaskRepoAccess: string;
+  afTaskSpeakResult: string;
+  afTaskAutoCloseNote: string;
+  afTaskSave: string;
+  afTaskCreate: string;
+  afTaskEdit: string;
+  afTaskDelete: string;
+  afTaskLastOutput: string;
+  // Default Start Dashboard (Command Panel with live widgets)
+  dashNav: string;
+  startingPageNav: string;
+  hubCtaPanel: string;
+  dashTitle: string;
+  dashSubtitle: string;
+  dashRefresh: string;
+  dashRefreshing: string;
+  dashKpiMyPrs: string;
+  dashKpiReady: (n: number) => string;
+  dashKpiBlockers: (n: number) => string;
+  dashKpiToReview: string;
+  dashKpiNeedsYou: (n: number) => string;
+  dashKpiAllClear: string;
+  dashKpiAutomations: string;
+  dashKpiJobsActive: (n: number) => string;
+  dashKpiAiTasks: (n: number) => string;
+  dashKpiSessions: string;
+  dashKpiAvgProgress: (pct: number) => string;
+  dashKpiNoSessions: string;
+  dashEventsTitle: string;
+  dashEventsSub: string;
+  dashFilterAll: string;
+  dashFilterMyPrs: string;
+  dashFilterToReview: string;
+  dashFilterAi: string;
+  dashLiveSignalsBanner: string;
+  dashEventsEmpty: string;
+  dashJumpLabel: string;
+  dashWidgetAutoTitle: string;
+  dashWidgetMyPrsTitle: string;
+  dashWidgetReviewTitle: string;
+  dashWidgetQuickReviewTitle: string;
+  dashQuickUrlPh: string;
+  dashQuickGo: string;
+  dashOpenTab: string;
+  dashNoMyPrs: string;
+  dashNoReviewPrs: string;
+  // AI Tab (Widgets + Live GitHub Voice Status Briefing)
+  aiNav: string;
+  aiHubTitle: string;
+  aiHubSub: string;
+  aiBriefingTitle: string;
+  aiBriefingDesc: string;
+  aiBriefingBtn: string;
+  aiBriefingRunning: string;
+  aiBriefingScopeAll: string;
+  aiBriefingScopeMy: string;
+  aiBriefingScopeReview: string;
+  aiBriefingFocusPh: string;
+  aiBriefingSpokenLabel: string;
+  aiBriefingSyncedNote: string;
+  aiProfileWidgetTitle: string;
+  aiHistoryWidgetTitle: string;
+  aiHistoryEmpty: string;
+  aiMoreWidgetsTitle: string;
+  aiMoreWidgetsDesc: string;
+  // Single PR AI Status button & AI tab personalization widget
+  aiPrStatusBtn: string;
+  aiPrStatusBusy: string;
+  aiPrStatusTitle: string;
+  aiPrStatusWidgetTitle: string;
+  aiPrStatusWidgetDesc: string;
+  aiPrStatusUrlPh: string;
+  aiPrStatusRunBtn: string;
+  aiPrStatusFocusLabel: string;
+  aiPrStatusFocusAuto: string;
+  aiPrStatusFocusAction: string;
+  aiPrStatusFocusDiscussion: string;
+  aiPrStatusFocusCi: string;
+  aiPrStatusFocusTldr: string;
+  aiPrStatusOptComments: string;
+  aiPrStatusOptChecks: string;
+  aiPrStatusOptCommits: string;
+  aiPrStatusOptSpeak: string;
+  aiPrStatusCustomPromptLabel: string;
+  aiPrStatusCustomPromptPh: string;
+  aiPrStatusActionNeeded: string;
+  aiPrStatusNoAction: string;
+  aiPrStatusClose: string;
 }
 
 const EN: Messages = {
@@ -724,8 +914,24 @@ const EN: Messages = {
   lineTargetBadge: (line, side) => `Line ${line} · ${side}`,
 
   codeReviewNav: 'Code Review',
+  codeReviewNewSub: 'New review',
   myPrsNav: 'My PRs',
   reviewRadarNav: 'To Review',
+  prsNav: 'PRs',
+  prsBothSub: 'Both',
+  prsWatchSub: 'Watch',
+  watchTitle: 'Watched PRs',
+  watchSubtitle: 'Paste any GitHub PR link to keep an eye on its status, CI, reviews & AI Status — even if you are not the author or reviewer.',
+  watchUrlPh: 'Paste GitHub PR link (https://github.com/owner/repo/pull/123)…',
+  watchNotePh: 'Optional note (e.g. release blocker)',
+  watchAddBtn: '+ Watch PR',
+  watchAdding: 'Adding…',
+  watchRemoveBtn: 'Stop watching',
+  watchEmpty: 'No watched PRs yet — paste any GitHub PR URL above to track it here.',
+  watchAddedToast: '👁️ Added PR to Watchlist',
+  watchRemovedToast: 'Removed from Watchlist',
+  dashWidgetWatchTitle: 'Watched PRs',
+  automationsNav: 'Automations',
   backToMainMenu: 'Main menu',
 
   hubEyebrow: 'Dev productivity cockpit · 100% local · pure dopamine hype',
@@ -978,6 +1184,175 @@ const EN: Messages = {
   rrEmpty: 'No review requests or reviewed PRs here — you are completely free!',
   rrQuickHeading: 'Needs your review right now',
   rrQuickSeeAll: 'Open Review Radar',
+
+  afTitle: 'Automations',
+  afSubtitle: 'Lightweight background tasks that refresh your PRs and announce real changes aloud using system voices.',
+  afPillTitle: 'Background PR automations & voice announcements',
+  afStateOn: 'ON',
+  afStateOff: 'OFF',
+  afVoiceLabel: 'Voice engine',
+  afVoiceLangLabel: 'Voice language',
+  afSystemVoiceLabel: 'System voice',
+  afVoiceAuto: 'Auto (best for language)',
+  afVoicesDetected: (n) => `${n} detected`,
+  afVoicesMatchingGroup: 'Matching language',
+  afVoicesOtherGroup: 'Other system voices',
+  afVoiceMacHint: 'Uses native macOS say — speaks even if the browser tab is hidden or closed',
+  afVoiceBrowser: 'Browser',
+  afVoiceBrowserHint: 'Speaks via Web Speech API inside this browser tab',
+  afVoiceSilent: 'Silent',
+  afTestVoice: 'Test voice',
+  afTestVoiceTitle: 'Play a sample voice announcement right now',
+  afIntroSoundLabel: 'Intro sound',
+  afIntroSoundNone: '🔇 None (voice only)',
+  afIntroSoundAirport: '✈️ Airport PA chime',
+  afIntroSoundBell: '🔔 Desk bell (Ding)',
+  afIntroSoundAlarm: '🚨 Alert / Alarm',
+  afIntroSoundSonar: '📡 Radar / Sonar ping',
+  afIntroSoundRetro: '🕹️ Retro arcade chime',
+  afIntroSoundRadio: '📻 Radio / Cockpit beep',
+  afIntroSoundCustom: '🎵 Custom audio',
+  afIntroSoundPreview: 'Play intro sound preview',
+  afIntroSoundUpload: 'Upload custom',
+  afIntroSoundRemove: 'Remove custom sound',
+  afIntroSoundUploadedToast: (name) => `🎵 Uploaded intro sound: ${name}`,
+  afJobsHeading: 'Background jobs',
+  afBaselineNote: '1st run captures baseline silently',
+  afJobMyPrs: '📋 My PRs Watcher',
+  afJobMyPrsDesc: 'Refreshes your authored PRs and announces status changes, CI pass/fail, approvals & new comments.',
+  afJobReviewRadar: '👀 Review Radar Watcher',
+  afJobReviewRadarDesc: 'Refreshes PRs where you (or selected teams) are a reviewer — announces new requests, re-reviews & replies.',
+  afJobAiToggle: 'AI summary',
+  afJobAiHint: 'Process new events from this job using your configured AI provider, model & prompt',
+  afJobVoiceToggle: 'Voice alert',
+  afJobVoiceHint: 'Speak aloud when this job detects a new event (uses AI summary when AI is ON)',
+  afJobAiPromptLabel: 'Extra AI prompt for this task (optional)',
+  afJobAiPromptPh: 'e.g. Focus only on CI failures and blockers for my PRs…',
+  afIntervalLabel: 'Run interval',
+  afRunNow: 'Run job now',
+  afStatusRunning: 'Running…',
+  afLastRun: 'Last',
+  afNextRun: 'Next',
+  afEventsHeading: 'Detected changes',
+  afClearEvents: 'Clear',
+  afEventsEmpty: 'No PR changes detected yet — turn Automations ON and I will announce updates as they happen.',
+  afReplayVoice: 'Speak aloud again',
+  afAiSummaryTitle: 'Global AI & Speaking Style',
+  afAiSummarySub: 'Shared AI engine, model & speaking style used globally by every task with AI enabled (ephemeral one-shot run).',
+  afAiProviderLabel: 'AI Provider',
+  afAiModelLabel: 'Model',
+  afAiPresetLabel: 'Global speaking style',
+  afAiCustomPromptLabel: 'Global AI style notes (optional)',
+  afAiCustomPromptPh: 'e.g. Mention only blockers and tell me which PR to merge first in 1 short sentence…',
+  afAiTestSummary: 'Test AI Summary',
+  afAiTesting: 'Running AI…',
+  afSummaryPresetVoiceBrief: '🎙️ Voice brief (1–2 crisp sentences)',
+  afSummaryPresetActionPlan: '🧭 Action plan (what to do next)',
+  afSummaryPresetRiskTriage: '🚨 Risk & blocker triage',
+  afSummaryPresetStandupNote: '☕ Standup / Slack status note',
+  afSummaryPresetSarcasticRadio: '📻 Sarcastic dopamine radio',
+  afSummaryPresetCustom: '✍️ Custom prompt only',
+  afCustomTasksHeading: 'Scheduled AI Tasks',
+  afCustomTasksSub: 'Run your own AI instructions periodically in the background — each run is one-shot and closes the AI process automatically when done.',
+  afAddAiTask: '+ New AI task',
+  afCustomTasksEmpty: 'No custom AI tasks yet. Add one to run Claude or Antigravity on a schedule with your own prompt.',
+  afTaskNameLabel: 'Task name',
+  afTaskNamePh: 'e.g. Hourly PR & blocker digest',
+  afTaskPresetLabel: 'Operation template',
+  afTaskPresetCustom: '✍️ Custom prompt',
+  afTaskPresetPrDigest: '📊 Open PRs digest (live GitHub context)',
+  afTaskPresetReviewQueue: '👀 Review queue prioritizer',
+  afTaskPresetRepoHealth: '🔍 Local repo audit (read-only)',
+  afTaskPresetStandupPrep: '☕ Daily standup note',
+  afTaskPromptLabel: 'Your instruction / prompt',
+  afTaskPromptPh: 'Tell AI exactly what to check, summarize, or prepare on each cycle…',
+  afTaskCwdLabel: 'Working directory (optional)',
+  afTaskCwdPh: 'e.g. ~/workspace/my-repo',
+  afTaskRepoAccess: 'Allow read-only repo tools (Read / Grep / Glob)',
+  afTaskSpeakResult: 'Announce result aloud',
+  afTaskAutoCloseNote: 'One-shot process · closes automatically on finish',
+  afTaskSave: 'Save changes',
+  afTaskCreate: 'Create task',
+  afTaskEdit: 'Edit',
+  afTaskDelete: 'Delete',
+  afTaskLastOutput: 'Latest AI output',
+  dashNav: 'Panel',
+  startingPageNav: 'Starting page',
+  hubCtaPanel: 'Open Panel',
+  dashTitle: 'Command Dashboard',
+  dashSubtitle: 'Live PR statuses, review queue, automation events & AI insights — jump from any event straight into the right workspace.',
+  dashRefresh: 'Refresh all',
+  dashRefreshing: 'Syncing…',
+  dashKpiMyPrs: 'My Open PRs',
+  dashKpiReady: (n) => `${n} ready`,
+  dashKpiBlockers: (n) => `${n} blockers`,
+  dashKpiToReview: 'To Review',
+  dashKpiNeedsYou: (n) => `${n} need you`,
+  dashKpiAllClear: 'Inbox clear',
+  dashKpiAutomations: 'Automations',
+  dashKpiJobsActive: (n) => `${n} watchers`,
+  dashKpiAiTasks: (n) => `${n} AI tasks`,
+  dashKpiSessions: 'Code Reviews',
+  dashKpiAvgProgress: (pct) => `${pct}% avg done`,
+  dashKpiNoSessions: 'Start a PR review',
+  dashEventsTitle: 'Events, Statuses & Automation Feed',
+  dashEventsSub: 'Live changes detected by Automations + active PR signals. Switch per event directly to My PRs, To Review, or Code Review.',
+  dashFilterAll: 'All',
+  dashFilterMyPrs: 'My PRs',
+  dashFilterToReview: 'To Review',
+  dashFilterAi: 'AI & Auto',
+  dashLiveSignalsBanner: 'Live PR snapshot signals (turn Automations ON to stream real-time changes & voice alerts)',
+  dashEventsEmpty: 'Everything is quiet right now — refresh or turn Automations ON to catch live changes.',
+  dashJumpLabel: 'Open in',
+  dashWidgetAutoTitle: 'Automations & AI Watchers',
+  dashWidgetMyPrsTitle: 'My PRs Breakdown',
+  dashWidgetReviewTitle: 'Urgent To Review',
+  dashWidgetQuickReviewTitle: 'Quick Code Review & Continue',
+  dashQuickUrlPh: 'Paste GitHub PR URL to review…',
+  dashQuickGo: 'Review →',
+  dashOpenTab: 'Open tab →',
+  dashNoMyPrs: 'No open authored PRs right now.',
+  dashNoReviewPrs: 'No PRs waiting for your review — clean radar!',
+  aiNav: 'AI',
+  aiHubTitle: 'AI Command Hub',
+  aiHubSub: 'On-demand AI widgets sharing your global voice, language, model & speaking style from Automations.',
+  aiBriefingTitle: 'Live GitHub PR Voice Briefing',
+  aiBriefingDesc: 'Refreshes fresh data from GitHub, reviews your open PRs & Review Radar, and speaks a unified status summary aloud.',
+  aiBriefingBtn: 'Sync GitHub & Speak Status',
+  aiBriefingRunning: 'Syncing GitHub & analyzing with AI…',
+  aiBriefingScopeAll: 'All PRs',
+  aiBriefingScopeMy: 'My PRs only',
+  aiBriefingScopeReview: 'To Review only',
+  aiBriefingFocusPh: 'Optional extra focus (e.g. tell me only what is blocking merge today)…',
+  aiBriefingSpokenLabel: 'Voice script',
+  aiBriefingSyncedNote: 'Uses your global Automations voice, language & AI speaking style',
+  aiProfileWidgetTitle: 'Shared Voice & AI Settings',
+  aiHistoryWidgetTitle: 'Recent AI Briefings & Runs',
+  aiHistoryEmpty: 'No AI briefings yet — press the button on the left to sync GitHub and hear your live PR status.',
+  aiMoreWidgetsTitle: 'Scheduled AI Automations',
+  aiMoreWidgetsDesc: 'Want this briefing or custom prompts to run on a schedule? Configure recurring one-shot AI tasks in Automations.',
+  aiPrStatusBtn: 'AI Status',
+  aiPrStatusBusy: 'Checking…',
+  aiPrStatusTitle: 'Ask AI to inspect this PR on GitHub and tell you where it stands & if you need to act',
+  aiPrStatusWidgetTitle: 'Single PR AI Status Inspector',
+  aiPrStatusWidgetDesc: 'Paste any GitHub PR link (yours or someone else’s) — AI inspects comments, CI & reviews and tells you what to do next. Options below also apply to every "AI Status" button.',
+  aiPrStatusUrlPh: 'https://github.com/owner/repo/pull/123',
+  aiPrStatusRunBtn: 'Inspect PR & Speak Status',
+  aiPrStatusFocusLabel: 'Inspection focus',
+  aiPrStatusFocusAuto: '🧭 Auto (where it stands + do I need to act?)',
+  aiPrStatusFocusAction: '⚡ Action needed from me only',
+  aiPrStatusFocusDiscussion: '💬 Summarize discussion & open threads',
+  aiPrStatusFocusCi: '🧪 Focus on CI checks, tests & conflicts',
+  aiPrStatusFocusTldr: '🚀 Ultra-short 1-sentence TL;DR',
+  aiPrStatusOptComments: 'Read comments & open threads',
+  aiPrStatusOptChecks: 'Inspect CI checks & mergeability',
+  aiPrStatusOptCommits: 'Check latest commits',
+  aiPrStatusOptSpeak: 'Speak status aloud',
+  aiPrStatusCustomPromptLabel: 'Custom instructions for PR AI Status (saved globally)',
+  aiPrStatusCustomPromptPh: 'e.g. Always tell me who is blocking merge and whether I should ping them…',
+  aiPrStatusActionNeeded: 'Action needed',
+  aiPrStatusNoAction: 'No action needed',
+  aiPrStatusClose: 'Close',
 };
 
 const PL: Messages = {
@@ -1247,8 +1622,24 @@ const PL: Messages = {
   lineTargetBadge: (line, side) => `Linia ${line} · ${side}`,
 
   codeReviewNav: 'Code Review',
+  codeReviewNewSub: 'Nowe review',
   myPrsNav: 'Moje PR',
   reviewRadarNav: 'Do review',
+  prsNav: 'PRs',
+  prsBothSub: 'Oba naraz',
+  prsWatchSub: 'Watch',
+  watchTitle: 'Obserwowane PR-y (Watch)',
+  watchSubtitle: 'Wklej dowolny link do PR-a na GitHubie, żeby śledzić jego status, CI, review i AI Status — nawet jeśli nie jesteś autorem ani reviewerem.',
+  watchUrlPh: 'Wklej link do PR na GitHubie (https://github.com/owner/repo/pull/123)…',
+  watchNotePh: 'Opcjonalna notatka (np. bloker release’u)',
+  watchAddBtn: '+ Obserwuj PR',
+  watchAdding: 'Dodaję…',
+  watchRemoveBtn: 'Przestań obserwować',
+  watchEmpty: 'Brak obserwowanych PR-ów — wklej powyżej dowolny link do PR-a z GitHuba.',
+  watchAddedToast: '👁️ Dodano PR do listy Watch',
+  watchRemovedToast: 'Usunięto z listy Watch',
+  dashWidgetWatchTitle: 'Obserwowane PR-y (Watch)',
+  automationsNav: 'Automations',
   backToMainMenu: 'Główne menu',
 
   hubEyebrow: 'Kokpit produktywności dla devów · 100% lokalnie · dopaminowy hype',
@@ -1501,6 +1892,175 @@ const PL: Messages = {
   rrEmpty: 'Brak PR-ów czekających na Twoje review — czysto!',
   rrQuickHeading: 'Czekają teraz na Twoje review',
   rrQuickSeeAll: 'Otwórz Review Radar',
+
+  afTitle: 'Automations',
+  afSubtitle: 'Lekkie zadania działające w tle — odświeżają PR-y i na bieżąco ogłaszają zmiany głosowo (z wykrytych głosów systemowych).',
+  afPillTitle: 'Automatyzacje w tle i komunikaty głosowe PR',
+  afStateOn: 'WŁĄCZONE',
+  afStateOff: 'WYŁĄCZONE',
+  afVoiceLabel: 'Silnik mowy',
+  afVoiceLangLabel: 'Język komunikatów',
+  afSystemVoiceLabel: 'Głos systemowy',
+  afVoiceAuto: 'Automatyczny (dla języka)',
+  afVoicesDetected: (n) => `wykryto ${n}`,
+  afVoicesMatchingGroup: 'Pasujące do języka',
+  afVoicesOtherGroup: 'Pozostałe głosy systemowe',
+  afVoiceMacHint: 'Natywne macOS say — mówi nawet gdy karta przeglądarki jest w tle lub zamknięta',
+  afVoiceBrowser: 'Przeglądarka',
+  afVoiceBrowserHint: 'Czyta przez Web Speech API w tej karcie przeglądarki',
+  afVoiceSilent: 'Cicho',
+  afTestVoice: 'Test głosu',
+  afTestVoiceTitle: 'Odtwórz przykładowy komunikat głosowy teraz',
+  afIntroSoundLabel: 'Dźwięk intro',
+  afIntroSoundNone: '🔇 Brak (sam głos)',
+  afIntroSoundAirport: '✈️ Gong lotniskowy (Ding-Dong)',
+  afIntroSoundBell: '🔔 Dzwonek (Bell)',
+  afIntroSoundAlarm: '🚨 Alarm',
+  afIntroSoundSonar: '📡 Sonar / Radar',
+  afIntroSoundRetro: '🕹️ Retro Arcade (Level-up)',
+  afIntroSoundRadio: '📻 Sygnał radiowy (Beep)',
+  afIntroSoundCustom: '🎵 Własny dźwięk',
+  afIntroSoundPreview: 'Odsłuchaj dźwięk intro',
+  afIntroSoundUpload: 'Wgraj własny',
+  afIntroSoundRemove: 'Usuń własny dźwięk',
+  afIntroSoundUploadedToast: (name) => `🎵 Wgrano dźwięk intro: ${name}`,
+  afJobsHeading: 'Zadania w tle',
+  afBaselineNote: '1. przebieg cicho zbiera stan bazowy',
+  afJobMyPrs: '📋 Moje PR-y (Watcher)',
+  afJobMyPrsDesc: 'Odświeża Twoje PR-y i ogłasza zmiany statusu, CI, approve’y, konflikty oraz nowe komentarze.',
+  afJobReviewRadar: '👀 Review Radar (Watcher)',
+  afJobReviewRadarDesc: 'Śledzi PR-y dla Ciebie (i wybranych teamów) — ogłasza nowe review, re-review i odpowiedzi autora.',
+  afJobAiToggle: 'Przetwarzaj AI',
+  afJobAiHint: 'Używaj wybranego AI, modelu i promptu do przetwarzania zdarzeń z tego joba',
+  afJobVoiceToggle: 'Komunikat głosowy',
+  afJobVoiceHint: 'Czytaj głosem nowe eventy wykryte przez tego joba (używa AI, jeśli suwak AI jest włączony)',
+  afJobAiPromptLabel: 'Dodatkowy prompt AI dla tego zadania (opcjonalnie)',
+  afJobAiPromptPh: 'np. Skup się tylko na padającym CI i konfliktach, pomiń drobne komentarze…',
+  afIntervalLabel: 'Interwał odświeżania',
+  afRunNow: 'Uruchom teraz',
+  afStatusRunning: 'Sprawdzam…',
+  afLastRun: 'Ostatnio',
+  afNextRun: 'Następny',
+  afEventsHeading: 'Wykryte zmiany',
+  afClearEvents: 'Wyczyść',
+  afEventsEmpty: 'Brak wykrytych zmian — włącz Automations, a powiadomię Cię głosem, gdy coś się wydarzy na PR-ach.',
+  afReplayVoice: 'Przeczytaj ponownie',
+  afAiSummaryTitle: 'Globalny styl wypowiadania i silnik AI',
+  afAiSummarySub: 'Wspólny provider, model i styl wypowiedzi używany globalnie przez wszystkie zadania z włączonym AI (proces one-shot zamyka się po pracy).',
+  afAiProviderLabel: 'Silnik AI',
+  afAiModelLabel: 'Model',
+  afAiPresetLabel: 'Globalny styl wypowiadania',
+  afAiCustomPromptLabel: 'Globalne wskazówki stylu AI (opcjonalnie)',
+  afAiCustomPromptPh: 'np. Podaj tylko blokery i powiedz w 1 krótkim zdaniu, od którego PR-a zacząć…',
+  afAiTestSummary: 'Testuj AI Summary',
+  afAiTesting: 'AI pracuje…',
+  afSummaryPresetVoiceBrief: '🎙️ Krótki briefing głosowy (1–2 zdania)',
+  afSummaryPresetActionPlan: '🧭 Plan działania (co zrobić najpierw)',
+  afSummaryPresetRiskTriage: '🚨 Triage ryzyk, CI i blokerów',
+  afSummaryPresetStandupNote: '☕ Notatka na standup / Slacka',
+  afSummaryPresetSarcasticRadio: '📻 Sarkastyczne radio dopaminowe',
+  afSummaryPresetCustom: '✍️ Tylko własny prompt',
+  afCustomTasksHeading: 'Cykliczne zadania AI',
+  afCustomTasksSub: 'Automatycznie uruchamiaj AI cyklicznie z własnym poleceniem — po zakończeniu pracy proces AI zamyka się automatycznie.',
+  afAddAiTask: '+ Nowe zadanie AI',
+  afCustomTasksEmpty: 'Brak własnych zadań AI. Dodaj zadanie, aby cyklicznie odpalać Claude lub Antigravity z własnym promptem.',
+  afTaskNameLabel: 'Nazwa zadania',
+  afTaskNamePh: 'np. Co godzinę podsumuj moje PR-y i blokery',
+  afTaskPresetLabel: 'Tryb operacji (z listy)',
+  afTaskPresetCustom: '✍️ Własne polecenie',
+  afTaskPresetPrDigest: '📊 Raport otwartych PR-ów (kontekst z GitHuba)',
+  afTaskPresetReviewQueue: '👀 Priorytetyzacja kolejki Review Radar',
+  afTaskPresetRepoHealth: '🔍 Szybki audyt lokalnego repo (read-only)',
+  afTaskPresetStandupPrep: '☕ Przygotowanie notatki na standup',
+  afTaskPromptLabel: 'Własne polecenie / prompt dla AI',
+  afTaskPromptPh: 'Opisz dokładnie, co AI ma sprawdzać, analizować lub podsumować w każdym cyklu…',
+  afTaskCwdLabel: 'Katalog roboczy (opcjonalnie)',
+  afTaskCwdPh: 'np. ~/workspace/moje-repo',
+  afTaskRepoAccess: 'Pozwól AI czytać pliki w repo (Read / Grep / Glob)',
+  afTaskSpeakResult: 'Ogłoś wynik głosem',
+  afTaskAutoCloseNote: 'Tryb one-shot · proces AI zamyka się po wykonaniu',
+  afTaskSave: 'Zapisz zmiany',
+  afTaskCreate: 'Dodaj zadanie',
+  afTaskEdit: 'Edytuj',
+  afTaskDelete: 'Usuń',
+  afTaskLastOutput: 'Ostatni wynik AI',
+  dashNav: 'Panel',
+  startingPageNav: 'Starting page',
+  hubCtaPanel: 'Otwórz Panel',
+  dashTitle: 'Panel startowy',
+  dashSubtitle: 'Statusy PR-ów na żywo, kolejka review, eventy z automatyzacji i wyniki AI — przełączaj się z każdego eventu prosto do właściwej zakładki.',
+  dashRefresh: 'Odśwież wszystko',
+  dashRefreshing: 'Odświeżam…',
+  dashKpiMyPrs: 'Moje otwarte PR',
+  dashKpiReady: (n) => `${n} gotowe`,
+  dashKpiBlockers: (n) => `${n} blokery`,
+  dashKpiToReview: 'Do review',
+  dashKpiNeedsYou: (n) => `${n} czekają`,
+  dashKpiAllClear: 'Czysto',
+  dashKpiAutomations: 'Automations',
+  dashKpiJobsActive: (n) => `${n} watchery`,
+  dashKpiAiTasks: (n) => `${n} zadania AI`,
+  dashKpiSessions: 'Code Review',
+  dashKpiAvgProgress: (pct) => `śr. ${pct}% ukończ.`,
+  dashKpiNoSessions: 'Rozpocznij review PR',
+  dashEventsTitle: 'Eventy, zmiany i log automatyzacji',
+  dashEventsSub: 'Zmiany wykryte przez Automations + aktywne sygnały z PR-ów. Z każdego eventu przejdziesz 1 kliknięciem do Moje PR, Do review lub Code Review.',
+  dashFilterAll: 'Wszystkie',
+  dashFilterMyPrs: 'Moje PR',
+  dashFilterToReview: 'Do review',
+  dashFilterAi: 'AI i Auto',
+  dashLiveSignalsBanner: 'Aktywne sygnały z Twoich PR-ów (włącz Automations, aby dostawać zdarzenia na żywo i komunikaty głosowe)',
+  dashEventsEmpty: 'Na razie cisza — kliknij Odśwież lub włącz Automations, żeby łapać zmiany w czasie rzeczywistym.',
+  dashJumpLabel: 'Przejdź do',
+  dashWidgetAutoTitle: 'Automations i zadania w tle',
+  dashWidgetMyPrsTitle: 'Statusy Moich PR-ów',
+  dashWidgetReviewTitle: 'Pilne do review',
+  dashWidgetQuickReviewTitle: 'Szybkie Code Review i wznowienie',
+  dashQuickUrlPh: 'Wklej link do PR na GitHubie…',
+  dashQuickGo: 'Review →',
+  dashOpenTab: 'Otwórz zakładkę →',
+  dashNoMyPrs: 'Brak otwartych własnych PR-ów.',
+  dashNoReviewPrs: 'Brak PR-ów czekających na Twoje review — czysto!',
+  aiNav: 'AI',
+  aiHubTitle: 'Centrum AI',
+  aiHubSub: 'Widgety AI na żądanie korzystające ze wspólnych globalnych ustawień głosu, języka, modelu i stylu z Automations.',
+  aiBriefingTitle: 'Zbiorczy status PR z GitHuba (Głos + AI)',
+  aiBriefingDesc: 'Odświeża świeże dane z GitHuba, przegląda Twoje otwarte PR-y i Review Radar, a następnie podaje zbiorczy status głosem.',
+  aiBriefingBtn: 'Odśwież GH i powiedz status',
+  aiBriefingRunning: 'Odświeżam GitHuba i analizuję przez AI…',
+  aiBriefingScopeAll: 'Wszystkie PR',
+  aiBriefingScopeMy: 'Tylko Moje PR',
+  aiBriefingScopeReview: 'Tylko Do review',
+  aiBriefingFocusPh: 'Opcjonalny dodatkowy fokus (np. wymień tylko to, co blokuje merge dziś)…',
+  aiBriefingSpokenLabel: 'Komunikat głosowy',
+  aiBriefingSyncedNote: 'Korzysta z globalnych ustawień głosu, języka i stylu wypowiadania z Automations',
+  aiProfileWidgetTitle: 'Wspólne ustawienia głosu i AI',
+  aiHistoryWidgetTitle: 'Ostatnie briefingi i wyniki AI',
+  aiHistoryEmpty: 'Brak briefingów AI — wciśnij przycisk obok, żeby odświeżyć GitHuba i usłyszeć zbiorczy status PR-ów.',
+  aiMoreWidgetsTitle: 'Cykliczne zadania AI',
+  aiMoreWidgetsDesc: 'Chcesz odpalać takie raporty lub własne polecenia cyklicznie? Zarządzaj nimi w zakładce Automations.',
+  aiPrStatusBtn: 'AI Status',
+  aiPrStatusBusy: 'Sprawdzam…',
+  aiPrStatusTitle: 'AI zajrzy do tego PR-a na GitHubie i powie na czym stanęło oraz czy musisz coś zrobić',
+  aiPrStatusWidgetTitle: 'AI Status konkretnego PR (Link + Personalizacja)',
+  aiPrStatusWidgetDesc: 'Wklej dowolny link do PR-a (Twojego lub cudzego) — AI sprawdzi komentarze, CI i review oraz powie, czy musisz coś zrobić. Te ustawienia działają też pod każdym przyciskiem „AI Status”.',
+  aiPrStatusUrlPh: 'https://github.com/owner/repo/pull/123',
+  aiPrStatusRunBtn: 'Sprawdź PR i powiedz status',
+  aiPrStatusFocusLabel: 'Na czym ma się skupić AI',
+  aiPrStatusFocusAuto: '🧭 Auto (na czym stanęło + czy muszę coś zrobić)',
+  aiPrStatusFocusAction: '⚡ Tylko akcje wymagane ode mnie',
+  aiPrStatusFocusDiscussion: '💬 Podsumowanie dyskusji i otwartych wątków',
+  aiPrStatusFocusCi: '🧪 Skup się na CI, testach i konfliktach',
+  aiPrStatusFocusTldr: '🚀 Ultra-krótkie 1 zdanie TL;DR',
+  aiPrStatusOptComments: 'Czytaj komentarze i otwarte wątki',
+  aiPrStatusOptChecks: 'Sprawdzaj CI i konflikty',
+  aiPrStatusOptCommits: 'Sprawdzaj ostatnie commity',
+  aiPrStatusOptSpeak: 'Czytaj wynik głosem',
+  aiPrStatusCustomPromptLabel: 'Własna personalizacja promptu dla AI Status (zapisana globalnie)',
+  aiPrStatusCustomPromptPh: 'np. Zawsze powiedz, kto teraz blokuje PR i czy powinienem mu odpowiedzieć…',
+  aiPrStatusActionNeeded: 'Wymaga Twojej akcji',
+  aiPrStatusNoAction: 'Bez akcji z Twojej strony',
+  aiPrStatusClose: 'Zamknij',
 };
 
 const ES: Messages = {
@@ -1770,8 +2330,24 @@ const ES: Messages = {
   lineTargetBadge: (line, side) => `Línea ${line} · ${side}`,
 
   codeReviewNav: 'Code Review',
+  codeReviewNewSub: 'Nueva revisión',
   myPrsNav: 'Mis PRs',
   reviewRadarNav: 'Para revisar',
+  prsNav: 'PRs',
+  prsBothSub: 'Ambos',
+  prsWatchSub: 'Watch',
+  watchTitle: 'PRs en seguimiento (Watch)',
+  watchSubtitle: 'Pega cualquier enlace de PR de GitHub para seguir su estado, CI, revisiones y AI Status — aunque no seas autor ni revisor.',
+  watchUrlPh: 'Pega URL de PR de GitHub (https://github.com/owner/repo/pull/123)…',
+  watchNotePh: 'Nota opcional (ej. bloqueo de release)',
+  watchAddBtn: '+ Seguir PR',
+  watchAdding: 'Añadiendo…',
+  watchRemoveBtn: 'Dejar de seguir',
+  watchEmpty: 'Sin PRs en seguimiento aún — pega arriba cualquier enlace de PR de GitHub.',
+  watchAddedToast: '👁️ PR añadido a Watchlist',
+  watchRemovedToast: 'Eliminado de Watchlist',
+  dashWidgetWatchTitle: 'PRs en seguimiento',
+  automationsNav: 'Automations',
   backToMainMenu: 'Menú principal',
 
   hubEyebrow: 'Cabina de productividad dev · 100% local · puro hype dopamínico',
@@ -2024,6 +2600,175 @@ const ES: Messages = {
   rrEmpty: 'No hay PRs esperando tu revisión — ¡bandeja limpia!',
   rrQuickHeading: 'Esperan tu revisión ahora',
   rrQuickSeeAll: 'Abrir Review Radar',
+
+  afTitle: 'Automations',
+  afSubtitle: 'Tareas ligeras en segundo plano — refrescan tus PRs y anuncian cambios reales con voces del sistema.',
+  afPillTitle: 'Automatizaciones en segundo plano y avisos de voz',
+  afStateOn: 'ACTIVO',
+  afStateOff: 'APAGADO',
+  afVoiceLabel: 'Motor de voz',
+  afVoiceLangLabel: 'Idioma de voz',
+  afSystemVoiceLabel: 'Voz del sistema',
+  afVoiceAuto: 'Automática (mejor para el idioma)',
+  afVoicesDetected: (n) => `${n} detectadas`,
+  afVoicesMatchingGroup: 'Del idioma elegido',
+  afVoicesOtherGroup: 'Otras voces del sistema',
+  afVoiceMacHint: 'Usa macOS say nativo — habla incluso si la pestaña está oculta o cerrada',
+  afVoiceBrowser: 'Navegador',
+  afVoiceBrowserHint: 'Habla mediante Web Speech API en esta pestaña',
+  afVoiceSilent: 'Silencio',
+  afTestVoice: 'Probar voz',
+  afTestVoiceTitle: 'Reproducir un aviso de voz de prueba ahora',
+  afIntroSoundLabel: 'Sonido intro',
+  afIntroSoundNone: '🔇 Ninguno (solo voz)',
+  afIntroSoundAirport: '✈️ Gong de aeropuerto',
+  afIntroSoundBell: '🔔 Campana (Ding)',
+  afIntroSoundAlarm: '🚨 Alarma',
+  afIntroSoundSonar: '📡 Radar / Sonar',
+  afIntroSoundRetro: '🕹️ Retro arcade',
+  afIntroSoundRadio: '📻 Pitido de radio',
+  afIntroSoundCustom: '🎵 Audio personalizado',
+  afIntroSoundPreview: 'Escuchar sonido intro',
+  afIntroSoundUpload: 'Subir propio',
+  afIntroSoundRemove: 'Eliminar sonido propio',
+  afIntroSoundUploadedToast: (name) => `🎵 Sonido intro subido: ${name}`,
+  afJobsHeading: 'Tareas en segundo plano',
+  afBaselineNote: 'La 1.ª ejecución toma la base en silencio',
+  afJobMyPrs: '📋 Vigilante de Mis PRs',
+  afJobMyPrsDesc: 'Refresca tus PRs y anuncia cambios de estado, CI, aprobaciones, conflictos y nuevos comentarios.',
+  afJobReviewRadar: '👀 Vigilante de Review Radar',
+  afJobReviewRadarDesc: 'Vigila PRs asignados a ti (o tus equipos) — anuncia nuevas revisiones, re-reviews y respuestas.',
+  afJobAiToggle: 'Procesar con IA',
+  afJobAiHint: 'Procesa los nuevos eventos de esta tarea con la IA, modelo y prompt configurados',
+  afJobVoiceToggle: 'Aviso de voz',
+  afJobVoiceHint: 'Anuncia en voz alta cada nuevo evento de esta tarea (usa IA si el interruptor IA está activo)',
+  afJobAiPromptLabel: 'Prompt extra de IA para esta tarea (opcional)',
+  afJobAiPromptPh: 'ej. Enfócate solo en fallos de CI y conflictos de mis PRs…',
+  afIntervalLabel: 'Intervalo',
+  afRunNow: 'Ejecutar ahora',
+  afStatusRunning: 'Revisando…',
+  afLastRun: 'Última',
+  afNextRun: 'Próxima',
+  afEventsHeading: 'Cambios detectados',
+  afClearEvents: 'Limpiar',
+  afEventsEmpty: 'Sin cambios detectados aún — activa Automations y te avisaré por voz cuando pase algo en tus PRs.',
+  afReplayVoice: 'Volver a leer',
+  afAiSummaryTitle: 'Estilo global de voz y motor de IA',
+  afAiSummarySub: 'Proveedor, modelo y estilo de locución compartidos globalmente por todas las tareas con IA activa (proceso one-shot que se cierra al terminar).',
+  afAiProviderLabel: 'Proveedor de IA',
+  afAiModelLabel: 'Modelo',
+  afAiPresetLabel: 'Estilo global de locución',
+  afAiCustomPromptLabel: 'Notas globales de estilo IA (opcional)',
+  afAiCustomPromptPh: 'ej. Menciona solo bloqueos y dime qué PR revisar primero en 1 frase corta…',
+  afAiTestSummary: 'Probar AI Summary',
+  afAiTesting: 'Ejecutando IA…',
+  afSummaryPresetVoiceBrief: '🎙️ Resumen de voz (1–2 frases)',
+  afSummaryPresetActionPlan: '🧭 Plan de acción (próximos pasos)',
+  afSummaryPresetRiskTriage: '🚨 Triaje de riesgos y bloqueos',
+  afSummaryPresetStandupNote: '☕ Nota para standup / Slack',
+  afSummaryPresetSarcasticRadio: '📻 Radio dopamina sarcástica',
+  afSummaryPresetCustom: '✍️ Solo prompt personalizado',
+  afCustomTasksHeading: 'Tareas periódicas de IA',
+  afCustomTasksSub: 'Ejecuta tus propias instrucciones de IA de forma periódica — cada ejecución es one-shot y cierra el proceso al terminar.',
+  afAddAiTask: '+ Nueva tarea IA',
+  afCustomTasksEmpty: 'Aún no hay tareas de IA. Añade una para ejecutar Claude o Antigravity periódicamente con tu propio prompt.',
+  afTaskNameLabel: 'Nombre de la tarea',
+  afTaskNamePh: 'ej. Resumen horario de PRs y bloqueos',
+  afTaskPresetLabel: 'Plantilla de operación',
+  afTaskPresetCustom: '✍️ Prompt personalizado',
+  afTaskPresetPrDigest: '📊 Resumen de PRs abiertos (contexto GitHub)',
+  afTaskPresetReviewQueue: '👀 Priorizador de cola de Review Radar',
+  afTaskPresetRepoHealth: '🔍 Auditoría local de repo (solo lectura)',
+  afTaskPresetStandupPrep: '☕ Nota diaria de standup',
+  afTaskPromptLabel: 'Tu instrucción / prompt',
+  afTaskPromptPh: 'Indica a la IA exactamente qué comprobar, analizar o resumir en cada ciclo…',
+  afTaskCwdLabel: 'Directorio de trabajo (opcional)',
+  afTaskCwdPh: 'ej. ~/workspace/mi-repo',
+  afTaskRepoAccess: 'Permitir lectura de archivos del repo (Read / Grep / Glob)',
+  afTaskSpeakResult: 'Anunciar resultado por voz',
+  afTaskAutoCloseNote: 'Proceso one-shot · se cierra automáticamente al terminar',
+  afTaskSave: 'Guardar cambios',
+  afTaskCreate: 'Crear tarea',
+  afTaskEdit: 'Editar',
+  afTaskDelete: 'Eliminar',
+  afTaskLastOutput: 'Último resultado de IA',
+  dashNav: 'Panel',
+  startingPageNav: 'Starting page',
+  hubCtaPanel: 'Abrir Panel',
+  dashTitle: 'Panel principal',
+  dashSubtitle: 'Estados de PRs en vivo, cola de revisión, eventos de automatización y resúmenes de IA — salta desde cualquier evento a su pestaña.',
+  dashRefresh: 'Actualizar todo',
+  dashRefreshing: 'Sincronizando…',
+  dashKpiMyPrs: 'Mis PRs abiertos',
+  dashKpiReady: (n) => `${n} listos`,
+  dashKpiBlockers: (n) => `${n} bloqueos`,
+  dashKpiToReview: 'Para revisar',
+  dashKpiNeedsYou: (n) => `${n} te esperan`,
+  dashKpiAllClear: 'Bandeja limpia',
+  dashKpiAutomations: 'Automations',
+  dashKpiJobsActive: (n) => `${n} vigilantes`,
+  dashKpiAiTasks: (n) => `${n} tareas IA`,
+  dashKpiSessions: 'Code Review',
+  dashKpiAvgProgress: (pct) => `${pct}% prom.`,
+  dashKpiNoSessions: 'Inicia una revisión',
+  dashEventsTitle: 'Eventos, cambios y flujo de automatización',
+  dashEventsSub: 'Cambios detectados por Automations + señales activas de PR. Salta por evento a Mis PRs, Para revisar o Code Review.',
+  dashFilterAll: 'Todos',
+  dashFilterMyPrs: 'Mis PRs',
+  dashFilterToReview: 'Para revisar',
+  dashFilterAi: 'IA y Auto',
+  dashLiveSignalsBanner: 'Señales actuales de tus PRs (activa Automations para recibir cambios en vivo y voz)',
+  dashEventsEmpty: 'Todo tranquilo por ahora — actualiza o activa Automations para detectar cambios en vivo.',
+  dashJumpLabel: 'Abrir en',
+  dashWidgetAutoTitle: 'Automations y tareas IA',
+  dashWidgetMyPrsTitle: 'Desglose de Mis PRs',
+  dashWidgetReviewTitle: 'Urgentes para revisar',
+  dashWidgetQuickReviewTitle: 'Code Review rápido y continuar',
+  dashQuickUrlPh: 'Pega una URL de PR de GitHub…',
+  dashQuickGo: 'Revisar →',
+  dashOpenTab: 'Abrir pestaña →',
+  dashNoMyPrs: 'No tienes PRs abiertos ahora mismo.',
+  dashNoReviewPrs: 'Sin PRs esperando tu revisión — ¡radar limpio!',
+  aiNav: 'AI',
+  aiHubTitle: 'Centro de IA',
+  aiHubSub: 'Widgets de IA bajo demanda que comparten tu configuración global de voz, idioma, modelo y estilo desde Automations.',
+  aiBriefingTitle: 'Resumen global de PRs desde GitHub (Voz + IA)',
+  aiBriefingDesc: 'Refresca datos en vivo de GitHub, revisa tus PRs abiertos y Review Radar, y anuncia el estado general por voz.',
+  aiBriefingBtn: 'Refrescar GH y decir estado',
+  aiBriefingRunning: 'Sincronizando GitHub y analizando con IA…',
+  aiBriefingScopeAll: 'Todos los PRs',
+  aiBriefingScopeMy: 'Solo Mis PRs',
+  aiBriefingScopeReview: 'Solo Para revisar',
+  aiBriefingFocusPh: 'Enfoque extra opcional (ej. dime solo lo que bloquea el merge hoy)…',
+  aiBriefingSpokenLabel: 'Guion de voz',
+  aiBriefingSyncedNote: 'Usa la configuración global de voz, idioma y estilo de Automations',
+  aiProfileWidgetTitle: 'Ajustes compartidos de Voz e IA',
+  aiHistoryWidgetTitle: 'Últimos resúmenes y ejecuciones IA',
+  aiHistoryEmpty: 'Aún no hay resúmenes IA — pulsa el botón para sincronizar GitHub y escuchar el estado de tus PRs.',
+  aiMoreWidgetsTitle: 'Tareas periódicas de IA',
+  aiMoreWidgetsDesc: '¿Quieres ejecutar informes o prompts personalizados periódicamente? Configúralos en Automations.',
+  aiPrStatusBtn: 'AI Status',
+  aiPrStatusBusy: 'Revisando…',
+  aiPrStatusTitle: 'La IA inspecciona este PR en GitHub y te dice cómo está y si necesitas actuar',
+  aiPrStatusWidgetTitle: 'Estado IA de un PR específico (Enlace + Personalización)',
+  aiPrStatusWidgetDesc: 'Pega cualquier enlace de PR de GitHub (tuyo o ajeno) — la IA revisa comentarios, CI y revisiones y te dice qué hacer. Estos ajustes aplican también a cada botón "AI Status".',
+  aiPrStatusUrlPh: 'https://github.com/owner/repo/pull/123',
+  aiPrStatusRunBtn: 'Analizar PR y decir estado',
+  aiPrStatusFocusLabel: 'Enfoque del análisis',
+  aiPrStatusFocusAuto: '🧭 Auto (estado actual + ¿debo actuar?)',
+  aiPrStatusFocusAction: '⚡ Solo acciones requeridas de mí',
+  aiPrStatusFocusDiscussion: '💬 Resumir discusión e hilos abiertos',
+  aiPrStatusFocusCi: '🧪 Enfocarse en CI, tests y conflictos',
+  aiPrStatusFocusTldr: '🚀 TL;DR ultra corto en 1 frase',
+  aiPrStatusOptComments: 'Leer comentarios e hilos abiertos',
+  aiPrStatusOptChecks: 'Revisar CI y conflictos',
+  aiPrStatusOptCommits: 'Revisar últimos commits',
+  aiPrStatusOptSpeak: 'Leer resultado en voz alta',
+  aiPrStatusCustomPromptLabel: 'Instrucciones personalizadas para AI Status (globales)',
+  aiPrStatusCustomPromptPh: 'ej. Dime siempre quién bloquea el merge y si debo responder…',
+  aiPrStatusActionNeeded: 'Acción requerida',
+  aiPrStatusNoAction: 'Sin acción requerida',
+  aiPrStatusClose: 'Cerrar',
 };
 
 const DICT: Record<UiLang, Messages> = { en: EN, pl: PL, es: ES };

@@ -1665,3 +1665,132 @@
   background: var(--accent-subtle);
   color: var(--accent);
 }
+
+
+/* ===== PRZYCISK AI STATUS POD KAŻDYM PR-EM + INLINE PODGLĄD ===== */
+button.ai-status-btn {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+button.ai-status-btn:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+button.ai-status-btn.has-result {
+  border-color: var(--ok-border);
+  background: var(--ok-subtle);
+  color: var(--ok);
+}
+
+.pr-ai-status-row td {
+  padding: 0 12px 12px !important;
+  border-top: none !important;
+  background: transparent !important;
+}
+
+.pr-ai-status-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  background: var(--bg);
+}
+.pr-ai-status-box.sev-ok {
+  border-left-color: var(--ok);
+}
+.pr-ai-status-box.sev-warn {
+  border-left-color: #f59e0b;
+}
+.pr-ai-status-box.sev-bad {
+  border-left-color: var(--bad);
+}
+
+.pr-ai-status-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.pr-ai-status-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pr-ai-status-detail {
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+
+.pr-ai-status-spoken {
+  font-size: 12px;
+  font-style: italic;
+}
+
+[data-vibe='hacker'] button.ai-status-btn {
+  border-radius: 3px;
+}
+[data-vibe='hacker'] button.ai-status-btn:hover:not(:disabled) {
+  color: #021206;
+}
+[data-vibe='hacker'] .pr-ai-status-box {
+  border-radius: 4px;
+}
+
+
+/* ===== WATCH PANEL (dodawanie dowolnego linku PR) ===== */
+.watch-add-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.watch-url-input {
+  flex: 2 1 320px;
+}
+
+.watch-note-input {
+  flex: 1 1 180px;
+}
+
+.watch-add-btn {
+  height: 32px !important;
+  flex-shrink: 0;
+}
+
+.watch-note-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
+}

@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { z } from 'zod';
 import { AgyCliEngine } from './engine/agyEngine.js';
+import { AirflowScheduler } from './airflow.js';
 import { ClaudeCliEngine } from './engine/claudeEngine.js';
 import { FakeEngine } from './engine/fakeEngine.js';
 import { getProvidersInfo, resolveDefaultProvider, RouterEngine } from './engine/providers.js';
@@ -12,6 +13,7 @@ import { buildPreview, publishPending, toMarkdown } from './publish.js';
 import { HttpError, SessionManager } from './sessions.js';
 import { Store } from './store.js';
 import { AppUpdater } from './updater.js';
+import { WatchedPrsManager } from './watchedPrs.js';
 
 const PORT = Number(process.env.DR_PORT ?? 4317);
 
@@ -23,8 +25,10 @@ const engine = isFake
   : new RouterEngine({ claude: new ClaudeCliEngine(), agy: new AgyCliEngine() }, defaultProvider);
 const sessions = new SessionManager(new Store(), engine);
 const updater = new AppUpdater();
+const airflow = new AirflowScheduler();
+const watchedPrs = new WatchedPrsManager();
 
-const app = Fastify({ logger: { level: 'warn' } });
+const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 6 * 1024 * 1024 });
 await app.register(cors, { origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/] });
 
 app.setErrorHandler((err: unknown, _req, reply) => {
@@ -38,6 +42,34 @@ app.setErrorHandler((err: unknown, _req, reply) => {
 const ProviderSchema = z.enum(['claude', 'agy']);
 const LangSchema = z.enum(['en', 'pl', 'es']);
 const ToneSchema = z.enum(['corporate', 'sarcastic']);
+const AirflowJobIdSchema = z.enum(['my-prs-watch', 'review-radar-watch']);
+const AirflowVoiceModeSchema = z.enum(['macos', 'browser', 'silent']);
+const AirflowIntroSoundSchema = z.enum([
+  'none',
+  'airport',
+  'bell',
+  'alarm',
+  'sonar',
+  'retro_arcade',
+  'radio_beep',
+  'custom',
+]);
+const AirflowAiSummaryPresetSchema = z.enum([
+  'voice_brief',
+  'action_plan',
+  'risk_triage',
+  'standup_note',
+  'sarcastic_radio',
+  'custom',
+]);
+const AirflowAiTaskPresetSchema = z.enum([
+  'custom',
+  'pr_digest',
+  'review_queue',
+  'repo_health',
+  'standup_prep',
+]);
+const AirflowPrStatusFocusSchema = z.enum(['auto', 'action_needed', 'discussion', 'ci_and_risks', 'quick_tldr']);
 
 app.get('/api/health', async () => ({ ok: true, engine: engineLabel }));
 app.get('/api/providers', async () => getProvidersInfo());
@@ -56,6 +88,214 @@ app.post('/api/update', async () => {
     throw new HttpError(409, e instanceof Error ? e.message : String(e));
   }
 });
+app.get('/api/airflow', async () => airflow.getSnapshotAsync());
+
+app.patch('/api/airflow', async (req) => {
+  const jobPatch = z
+    .object({
+      enabled: z.boolean().optional(),
+      intervalSec: z.number().int().min(30).max(3600).optional(),
+      useAi: z.boolean().optional(),
+      voiceEnabled: z.boolean().optional(),
+      aiPrompt: z.string().max(2000).optional(),
+    })
+    .optional();
+  const aiSummaryPatch = z
+    .object({
+      enabled: z.boolean().optional(),
+      provider: ProviderSchema.optional(),
+      model: z.string().max(120).optional(),
+      preset: AirflowAiSummaryPresetSchema.optional(),
+      customPrompt: z.string().max(4000).optional(),
+    })
+    .optional();
+  const prStatusOptionsPatch = z
+    .object({
+      focus: AirflowPrStatusFocusSchema.optional(),
+      includeComments: z.boolean().optional(),
+      includeChecks: z.boolean().optional(),
+      includeCommits: z.boolean().optional(),
+      speakResult: z.boolean().optional(),
+      customPrompt: z.string().max(3000).optional(),
+    })
+    .optional();
+  const body = z
+    .object({
+      enabled: z.boolean().optional(),
+      voiceMode: AirflowVoiceModeSchema.optional(),
+      lang: LangSchema.optional(),
+      voice: z.string().max(120).optional(),
+      introSound: AirflowIntroSoundSchema.optional(),
+      selectedTeams: z.array(z.string()).max(20).optional(),
+      jobs: z
+        .object({
+          'my-prs-watch': jobPatch,
+          'review-radar-watch': jobPatch,
+        })
+        .optional(),
+      aiSummary: aiSummaryPatch,
+      prStatusOptions: prStatusOptionsPatch,
+    })
+    .parse(req.body ?? {});
+  return airflow.updateConfig(body);
+});
+
+app.post<{ Params: { jobId: string } }>('/api/airflow/jobs/:jobId/run', async (req) => {
+  const jobId = AirflowJobIdSchema.parse(req.params.jobId);
+  return airflow.runJobNow(jobId);
+});
+
+app.post('/api/airflow/ai-summary/test', async () => {
+  try {
+    return await airflow.testAiSummary();
+  } catch (e) {
+    throw new HttpError(502, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.post('/api/airflow/ai-briefing', async (req) => {
+  const body = z
+    .object({
+      scope: z.enum(['all', 'my_prs', 'to_review']).optional(),
+      extraPrompt: z.string().max(2000).optional(),
+    })
+    .parse(req.body ?? {});
+  try {
+    return await airflow.runPrStatusBriefing(body);
+  } catch (e) {
+    throw new HttpError(502, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.post('/api/airflow/pr-status', async (req) => {
+  const body = z
+    .object({
+      prUrl: z.string().trim().min(1).max(500),
+      options: z
+        .object({
+          focus: AirflowPrStatusFocusSchema.optional(),
+          includeComments: z.boolean().optional(),
+          includeChecks: z.boolean().optional(),
+          includeCommits: z.boolean().optional(),
+          speakResult: z.boolean().optional(),
+          customPrompt: z.string().max(3000).optional(),
+        })
+        .optional(),
+    })
+    .parse(req.body ?? {});
+  try {
+    return await airflow.runPrStatusCheck(body);
+  } catch (e) {
+    throw new HttpError(502, e instanceof Error ? e.message : String(e));
+  }
+});
+
+const CustomAiTaskCreateSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  enabled: z.boolean().optional(),
+  intervalSec: z.number().int().min(60).max(86_400).optional(),
+  provider: ProviderSchema.optional(),
+  model: z.string().max(120).optional(),
+  preset: AirflowAiTaskPresetSchema.optional(),
+  prompt: z.string().max(6000).optional(),
+  cwd: z.string().max(500).optional(),
+  repoAccess: z.boolean().optional(),
+  speakResult: z.boolean().optional(),
+  timeoutSec: z.number().int().min(15).max(600).optional(),
+});
+
+const CustomAiTaskPatchSchema = CustomAiTaskCreateSchema.partial();
+
+app.post('/api/airflow/ai-tasks', async (req) => {
+  const body = CustomAiTaskCreateSchema.parse(req.body ?? {});
+  try {
+    return airflow.createCustomAiTask(body);
+  } catch (e) {
+    throw new HttpError(400, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.patch<{ Params: { taskId: string } }>('/api/airflow/ai-tasks/:taskId', async (req) => {
+  const body = CustomAiTaskPatchSchema.parse(req.body ?? {});
+  try {
+    return airflow.updateCustomAiTask(req.params.taskId, body);
+  } catch (e) {
+    throw new HttpError(404, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.delete<{ Params: { taskId: string } }>('/api/airflow/ai-tasks/:taskId', async (req) => {
+  try {
+    return airflow.deleteCustomAiTask(req.params.taskId);
+  } catch (e) {
+    throw new HttpError(404, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.post<{ Params: { taskId: string } }>('/api/airflow/ai-tasks/:taskId/run', async (req) => {
+  try {
+    return await airflow.runCustomAiTaskNow(req.params.taskId);
+  } catch (e) {
+    throw new HttpError(404, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.post('/api/airflow/test-voice', async (req) => {
+  const body = z.object({ text: z.string().max(400).optional() }).parse(req.body ?? {});
+  return airflow.triggerTestVoice(body.text);
+});
+
+app.get('/api/airflow/intro-sound/custom', async (_req, reply) => {
+  const file = airflow.readCustomIntroSound();
+  if (!file) throw new HttpError(404, 'No custom intro sound uploaded');
+  reply.header('Cache-Control', 'no-store');
+  reply.type(file.mimeType);
+  return file.buffer;
+});
+
+app.post('/api/airflow/intro-sound/custom', async (req) => {
+  const body = z
+    .object({
+      filename: z.string().trim().min(1).max(160),
+      mimeType: z.string().max(120).optional(),
+      dataBase64: z.string().min(1),
+    })
+    .parse(req.body ?? {});
+  try {
+    return airflow.uploadCustomIntroSound(body);
+  } catch (e) {
+    throw new HttpError(400, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.delete('/api/airflow/intro-sound/custom', async () => airflow.deleteCustomIntroSound());
+
+app.delete('/api/airflow/events', async () => airflow.clearEvents());
+
+app.get('/api/airflow/events', (req, reply) => {
+  reply.hijack();
+  reply.raw.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+    'Access-Control-Allow-Origin': req.headers.origin ?? '*',
+  });
+  const writeMsg = (payload: unknown) => {
+    reply.raw.write(`data: ${JSON.stringify(payload)}\n\n`);
+  };
+  const onState = (snapshot: unknown) => writeMsg({ type: 'state', snapshot });
+  const onEvents = (events: unknown) => writeMsg({ type: 'events', events });
+  airflow.bus.on('state', onState);
+  airflow.bus.on('events', onEvents);
+  const ping = setInterval(() => reply.raw.write(': ping\n\n'), 20_000);
+  req.raw.on('close', () => {
+    clearInterval(ping);
+    airflow.bus.off('state', onState);
+    airflow.bus.off('events', onEvents);
+  });
+  void airflow.getSnapshotAsync().then((snapshot) => writeMsg({ type: 'state', snapshot }));
+});
+
 app.get('/api/sessions', async () => sessions.list());
 
 app.get('/api/github/my-prs', async (req) => {
@@ -93,6 +333,31 @@ app.get('/api/github/review-prs', async (req) => {
   } catch (e) {
     throw new HttpError(502, e instanceof Error ? e.message : String(e));
   }
+});
+
+app.get('/api/github/watched-prs', async (req) => {
+  const query = z.object({ refresh: z.enum(['0', '1', 'true', 'false']).optional() }).parse(req.query ?? {});
+  const forceRefresh = query.refresh === '1' || query.refresh === 'true';
+  return watchedPrs.list(forceRefresh);
+});
+
+app.post('/api/github/watched-prs', async (req) => {
+  const body = z
+    .object({
+      url: z.string().trim().min(1).max(500),
+      note: z.string().max(140).optional(),
+    })
+    .parse(req.body ?? {});
+  try {
+    return await watchedPrs.add(body.url, body.note);
+  } catch (e) {
+    throw new HttpError(400, e instanceof Error ? e.message : String(e));
+  }
+});
+
+app.delete('/api/github/watched-prs', async (req) => {
+  const body = z.object({ url: z.string().trim().min(1).max(500) }).parse(req.body ?? {});
+  return watchedPrs.remove(body.url);
 });
 
 app.post('/api/local/resolve-repos', async (req) => {
@@ -278,6 +543,13 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/publish', async (req) =>
   const url = await publishPending(s, payload);
   return { url };
 });
+
+for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(sig, () => {
+    airflow.dispose();
+    process.exit(0);
+  });
+}
 
 await app.listen({ port: PORT, host: '127.0.0.1' });
 console.log(`dopamine-coding API: http://127.0.0.1:${PORT} (engine: ${engineLabel})`);

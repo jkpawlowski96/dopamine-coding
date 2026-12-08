@@ -4,9 +4,13 @@ import { api, DEMO_PR_URL, IS_DEMO } from './api';
 import { ArrowRight, CheckIcon, CorporateArt, Logo, PrIcon, ProviderIcon, SarcasticArt } from './icons';
 import { burst, centerOf, toast } from './fx';
 import { LangToggle, useLang } from './i18n';
+import { AiHubBoard } from './AiHubBoard';
+import { AutomationsBoard, useAutomations } from './AutomationsBoard';
 import { HomeHub } from './HomeHub';
 import { MyPrsBoard, prefetchMyPrsOpen } from './MyPrsBoard';
 import { prefetchReviewPrsOpen, ReviewRadarBoard, type ReviewPrefetchSummary } from './ReviewRadarBoard';
+import { StartDashboard } from './StartDashboard';
+import { prefetchWatchedPrsData, WatchedPrsBoard } from './WatchedPrsBoard';
 import { ThemeToggle, useVibe, VibeToggle } from './theme';
 import './home.css';
 
@@ -66,6 +70,7 @@ function parsePr(url: string) {
 export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const { lang, t } = useLang();
   const { isHacker } = useVibe();
+  const { snap: autoSnap, unread: autoUnread } = useAutomations();
   const savedProvider = readSaved('dr.provider');
   const hadPreviousChoice = readSaved('dr.hasChoice') === '1';
   const initialProvider: AiProvider = savedProvider === 'agy' || savedProvider === 'claude' ? savedProvider : 'claude';
@@ -92,8 +97,16 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const [resetOpen, setResetOpen] = useState(false);
   const [wipeCache, setWipeCache] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [homeView, setHomeView] = useState<'home' | 'review' | 'prs' | 'reviews' | 'recent'>('home');
+  const [homeView, setHomeView] = useState<'start' | 'panel' | 'ai' | 'review' | 'prs' | 'automations'>(() =>
+    readSaved('dr.hasEnteredPanel') === '1' ? 'panel' : 'start',
+  );
+  const [reviewSub, setReviewSub] = useState<'new' | 'recent'>('new');
+  const [prsSub, setPrsSub] = useState<'mine' | 'reviews' | 'both' | 'watch'>(() => {
+    const saved = readSaved('dr.prsSub');
+    return saved === 'mine' || saved === 'reviews' || saved === 'both' || saved === 'watch' ? saved : 'mine';
+  });
   const [myPrsCount, setMyPrsCount] = useState<number | null>(null);
+  const [watchedCount, setWatchedCount] = useState<number | null>(null);
   const [reviewSummary, setReviewSummary] = useState<ReviewPrefetchSummary | null>(null);
   const urlInputRef = useRef<HTMLInputElement>(null);
   const setupNextRef = useRef<HTMLButtonElement>(null);
@@ -139,6 +152,9 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     });
     prefetchReviewPrsOpen().then((summary) => {
       if (summary !== null) setReviewSummary(summary);
+    });
+    prefetchWatchedPrsData(false).then((res) => {
+      if (res) setWatchedCount(res.totalCount);
     });
     api
       .providers()
@@ -186,7 +202,8 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
       if (p) burst(p.x, p.y, ['🧹', '✨', '🫧', '💨'], 16);
       toast(t.resetAppDone(r.sessions, wipeCache), 'ok');
       setSessions([]);
-      if (homeView === 'recent') setHomeView('home');
+      setReviewSub('new');
+      writeSaved('dr.hasEnteredPanel', '');
       setResetOpen(false);
       setWipeCache(false);
     } catch (ex) {
@@ -228,9 +245,26 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     }
   };
 
-  const switchHomeView = (next: 'home' | 'review' | 'prs' | 'reviews' | 'recent') => {
+  const selectPrsSub = (next: 'mine' | 'reviews' | 'both' | 'watch') => {
+    setPrsSub(next);
+    writeSaved('dr.prsSub', next);
+  };
+
+  const switchHomeView = (
+    next: 'start' | 'panel' | 'ai' | 'review' | 'prs' | 'automations',
+    opts?: { reviewSub?: 'new' | 'recent'; prsSub?: 'mine' | 'reviews' | 'both' | 'watch' },
+  ) => {
     setStep('url');
     setHomeView(next);
+    if (next === 'panel') {
+      writeSaved('dr.hasEnteredPanel', '1');
+    }
+    if (next === 'review') {
+      setReviewSub(opts?.reviewSub ?? 'new');
+    }
+    if (next === 'prs' && opts?.prsSub) {
+      selectPrsSub(opts.prsSub);
+    }
     requestAnimationFrame(() => {
       document.querySelector('.landing')?.scrollTo({ top: 0, behavior: 'auto' });
     });
@@ -250,6 +284,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const pickForReview = (prUrl: string) => {
     setUrl(prUrl);
     setHomeView('review');
+    setReviewSub('new');
     setStep('url');
     requestAnimationFrame(() => {
       document.querySelector('.landing')?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -268,18 +303,13 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
       <Floaters />
 
       <nav className="landing-nav">
-        {(homeView !== 'home' || step !== 'url') && (
-          <button type="button" className="nav-back-btn" onClick={() => switchHomeView('home')}>
-            ← {t.backToMainMenu}
-          </button>
-        )}
         <a
           className="nav-brand"
           href="#"
           onClick={(e) => {
-            if (step !== 'url' || homeView !== 'home') {
+            if (step !== 'url' || homeView !== 'start') {
               e.preventDefault();
-              switchHomeView('home');
+              switchHomeView('start');
             }
           }}
         >
@@ -303,12 +333,43 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           <button
             type="button"
             role="tab"
+            aria-selected={homeView === 'start'}
+            className={`nav-mode-btn ${homeView === 'start' ? 'on' : ''}`}
+            onClick={() => switchHomeView('start')}
+          >
+            {isHacker ? '[INFO] ' : '✨ '}
+            {t.startingPageNav}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={homeView === 'panel'}
+            className={`nav-mode-btn ${homeView === 'panel' ? 'on' : ''}`}
+            onClick={() => switchHomeView('panel')}
+          >
+            {isHacker ? '[SYS] ' : '🎛️ '}
+            {t.dashNav}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={homeView === 'ai'}
+            className={`nav-mode-btn ${homeView === 'ai' ? 'on' : ''}`}
+            onClick={() => switchHomeView('ai')}
+          >
+            {isHacker ? '[AI] ' : '🤖 '}
+            {t.aiNav}
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={homeView === 'review'}
             className={`nav-mode-btn ${homeView === 'review' ? 'on' : ''}`}
-            onClick={() => switchHomeView('review')}
+            onClick={() => switchHomeView('review', { reviewSub: 'new' })}
           >
             {isHacker ? '>_ ' : '🎬 '}
             {t.codeReviewNav}
+            {sessions.length > 0 && <span className="nav-prs-badge subtle">{sessions.length}</span>}
           </button>
           <button
             type="button"
@@ -317,38 +378,28 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             className={`nav-mode-btn ${homeView === 'prs' ? 'on' : ''}`}
             onClick={() => switchHomeView('prs')}
           >
-            {isHacker ? '[PR] ' : '📋 '}
-            {t.myPrsNav}
-            {myPrsCount !== null && <span className="nav-prs-badge">{myPrsCount}</span>}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={homeView === 'reviews'}
-            className={`nav-mode-btn ${homeView === 'reviews' ? 'on' : ''}`}
-            onClick={() => switchHomeView('reviews')}
-          >
-            {isHacker ? '[RV] ' : '👀 '}
-            {t.reviewRadarNav}
-            {reviewAttentionCount !== null && (
-              <span className={`nav-prs-badge ${reviewAttentionCount > 0 ? 'urgent' : 'subtle'}`}>
+            {isHacker ? '[PR] ' : '🔀 '}
+            {t.prsNav}
+            {myPrsCount !== null && <span className="nav-prs-badge subtle">{myPrsCount}</span>}
+            {reviewAttentionCount !== null && reviewAttentionCount > 0 && (
+              <span className="nav-prs-badge urgent" title={t.reviewRadarNav}>
                 {reviewAttentionCount}
               </span>
             )}
           </button>
-          {sessions.length > 0 && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={homeView === 'recent'}
-              className={`nav-mode-btn ${homeView === 'recent' ? 'on' : ''}`}
-              onClick={() => switchHomeView('recent')}
-            >
-              {isHacker ? '[LOG] ' : '🍿 '}
-              {t.continueWatching}
-              <span className="nav-prs-badge subtle">{sessions.length}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={homeView === 'automations'}
+            className={`nav-mode-btn ${homeView === 'automations' ? 'on' : ''}`}
+            onClick={() => switchHomeView('automations')}
+            title={t.afPillTitle}
+          >
+            {autoSnap?.config.enabled && <span className="af-dot live" aria-hidden />}
+            {isHacker ? '[AUTO] ' : '⚡ '}
+            {t.automationsNav}
+            {autoUnread > 0 && <span className="nav-prs-badge urgent">{autoUnread}</span>}
+          </button>
         </div>
         <div className="reset-wrap">
           <button className="ghost" onClick={() => setResetOpen((v) => !v)} aria-expanded={resetOpen}>
@@ -378,40 +429,178 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
       </nav>
 
       {step === 'url' ? (
-        homeView === 'home' ? (
+        homeView === 'start' ? (
           <HomeHub
             myPrsCount={myPrsCount}
             reviewAttentionCount={reviewAttentionCount}
             sessionsCount={sessions.length}
             phonePreview={<PhoneMock />}
-            onOpenReview={() => switchHomeView('review')}
-            onOpenBoard={() => switchHomeView('prs')}
-            onOpenReviews={() => switchHomeView('reviews')}
-            onOpenRecent={() => switchHomeView('recent')}
+            onOpenPanel={() => switchHomeView('panel')}
+            onOpenReview={() => switchHomeView('review', { reviewSub: 'new' })}
+            onOpenBoard={() => switchHomeView('prs', { prsSub: 'mine' })}
+            onOpenReviews={() => switchHomeView('prs', { prsSub: 'reviews' })}
+            onOpenRecent={() => switchHomeView('review', { reviewSub: 'recent' })}
+          />
+        ) : homeView === 'panel' ? (
+          <StartDashboard
+            sessions={sessions}
+            onOpenSession={onOpen}
+            onOpenMyPrs={() => switchHomeView('prs', { prsSub: 'mine' })}
+            onOpenToReview={() => switchHomeView('prs', { prsSub: 'reviews' })}
+            onOpenWatched={() => switchHomeView('prs', { prsSub: 'watch' })}
+            onOpenCodeReview={(prUrl, sub) => {
+              if (prUrl) {
+                pickForReview(prUrl);
+              } else {
+                switchHomeView('review', { reviewSub: sub ?? 'new' });
+              }
+            }}
+            onOpenAutomations={() => switchHomeView('automations')}
+            onMyPrsCountChange={setMyPrsCount}
+          />
+        ) : homeView === 'ai' ? (
+          <AiHubBoard
+            onOpenMyPrs={() => switchHomeView('prs', { prsSub: 'mine' })}
+            onOpenToReview={() => switchHomeView('prs', { prsSub: 'reviews' })}
+            onOpenCodeReview={(prUrl) => {
+              if (prUrl) pickForReview(prUrl);
+              else switchHomeView('review', { reviewSub: 'new' });
+            }}
+            onOpenAutomations={() => switchHomeView('automations')}
           />
         ) : homeView === 'prs' ? (
-          <MyPrsBoard
-            focused
-            onToggleFocus={() => switchHomeView('home')}
-            onCountChange={setMyPrsCount}
-            onPickForReview={pickForReview}
-            reviewAttentionCount={reviewAttentionCount}
-            onSwitchToReviews={() => switchHomeView('reviews')}
-          />
-        ) : homeView === 'reviews' ? (
-          <ReviewRadarBoard
-            focused
-            sessions={sessions}
-            myPrsCount={myPrsCount}
-            onSummaryChange={setReviewSummary}
-            onPickForReview={pickForReview}
-            onOpenSession={onOpen}
-            onSwitchToMyPrs={() => switchHomeView('prs')}
-          />
-        ) : homeView === 'recent' ? (
-          <Stories sessions={sessions} focused />
+          <div className="review-mode-wrap prs-hub-wrap">
+            <div className="review-subnav-wrap">
+              <div className="review-subnav" role="tablist" aria-label={t.prsNav}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={prsSub === 'mine'}
+                  className={`review-sub-btn ${prsSub === 'mine' ? 'on' : ''}`}
+                  onClick={() => selectPrsSub('mine')}
+                >
+                  {isHacker ? '[PR] ' : '📋 '}
+                  {t.myPrsNav}
+                  {myPrsCount !== null && <span className="nav-prs-badge subtle">{myPrsCount}</span>}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={prsSub === 'reviews'}
+                  className={`review-sub-btn ${prsSub === 'reviews' ? 'on' : ''}`}
+                  onClick={() => selectPrsSub('reviews')}
+                >
+                  {isHacker ? '[RV] ' : '👀 '}
+                  {t.reviewRadarNav}
+                  {reviewAttentionCount !== null && (
+                    <span className={`nav-prs-badge ${reviewAttentionCount > 0 ? 'urgent' : 'subtle'}`}>
+                      {reviewAttentionCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={prsSub === 'both'}
+                  className={`review-sub-btn ${prsSub === 'both' ? 'on' : ''}`}
+                  onClick={() => selectPrsSub('both')}
+                >
+                  {isHacker ? '[ALL] ' : '⚡ '}
+                  {t.prsBothSub}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={prsSub === 'watch'}
+                  className={`review-sub-btn ${prsSub === 'watch' ? 'on' : ''}`}
+                  onClick={() => selectPrsSub('watch')}
+                >
+                  {isHacker ? '[WATCH] ' : '👁️ '}
+                  {t.prsWatchSub}
+                  {watchedCount !== null && watchedCount > 0 && (
+                    <span className="nav-prs-badge subtle">{watchedCount}</span>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {prsSub === 'mine' ? (
+              <MyPrsBoard
+                focused
+                onToggleFocus={() => switchHomeView('panel')}
+                onCountChange={setMyPrsCount}
+                onPickForReview={pickForReview}
+                reviewAttentionCount={reviewAttentionCount}
+                onSwitchToReviews={() => selectPrsSub('reviews')}
+              />
+            ) : prsSub === 'reviews' ? (
+              <ReviewRadarBoard
+                focused
+                sessions={sessions}
+                myPrsCount={myPrsCount}
+                onSummaryChange={setReviewSummary}
+                onPickForReview={pickForReview}
+                onOpenSession={onOpen}
+                onSwitchToMyPrs={() => selectPrsSub('mine')}
+              />
+            ) : prsSub === 'watch' ? (
+              <WatchedPrsBoard onPickForReview={pickForReview} onCountChange={setWatchedCount} />
+            ) : (
+              <div className="prs-both-stack">
+                <ReviewRadarBoard
+                  focused
+                  sessions={sessions}
+                  myPrsCount={myPrsCount}
+                  onSummaryChange={setReviewSummary}
+                  onPickForReview={pickForReview}
+                  onOpenSession={onOpen}
+                />
+                <MyPrsBoard
+                  focused
+                  onToggleFocus={() => switchHomeView('panel')}
+                  onCountChange={setMyPrsCount}
+                  onPickForReview={pickForReview}
+                  reviewAttentionCount={reviewAttentionCount}
+                />
+              </div>
+            )}
+          </div>
+        ) : homeView === 'automations' ? (
+          <AutomationsBoard />
         ) : (
-          <main className="hero">
+          <div className="review-mode-wrap">
+            {sessions.length > 0 && (
+              <div className="review-subnav-wrap">
+                <div className="review-subnav" role="tablist" aria-label={t.codeReviewNav}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={reviewSub === 'new'}
+                    className={`review-sub-btn ${reviewSub === 'new' ? 'on' : ''}`}
+                    onClick={() => setReviewSub('new')}
+                  >
+                    {isHacker ? '>_ ' : '✨ '}
+                    {t.codeReviewNewSub}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={reviewSub === 'recent'}
+                    className={`review-sub-btn ${reviewSub === 'recent' ? 'on' : ''}`}
+                    onClick={() => setReviewSub('recent')}
+                  >
+                    {isHacker ? '[LOG] ' : '🍿 '}
+                    {t.continueWatching}
+                    <span className="nav-prs-badge subtle">{sessions.length}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {reviewSub === 'recent' && sessions.length > 0 ? (
+              <Stories sessions={sessions} focused />
+            ) : (
+              <main className="hero">
             <section className="hero-left">
               <div className="eyebrow">
                 <span className="live-dot" /> {IS_DEMO ? t.demoBanner : t.eyebrow}
@@ -476,7 +665,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
                       {isHacker ? '[RV] ' : '🔥 '}
                       {t.rrQuickHeading} ({reviewAttentionCount})
                     </span>
-                    <button type="button" className="ghost rr-quick-all" onClick={() => switchHomeView('reviews')}>
+                    <button type="button" className="ghost rr-quick-all" onClick={() => switchHomeView('prs', { prsSub: 'reviews' })}>
                       {t.rrQuickSeeAll} →
                     </button>
                   </div>
@@ -530,7 +719,9 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             <section className="hero-right" aria-hidden>
               <PhoneMock />
             </section>
-          </main>
+              </main>
+            )}
+          </div>
         )
       ) : step === 'setup' ? (
         <main className="setup-stage">

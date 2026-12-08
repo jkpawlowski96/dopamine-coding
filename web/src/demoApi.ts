@@ -1,5 +1,14 @@
 import type {
   AiProvider,
+  AirflowBriefingRequest,
+  AirflowBriefingResponse,
+  AirflowCustomAiTaskInput,
+  AirflowEvent,
+  AirflowJobId,
+  AirflowPatchRequest,
+  AirflowPrStatusRequest,
+  AirflowPrStatusResponse,
+  AirflowSnapshot,
   AppUpdateStatus,
   AppVersionInfo,
   CustomComment,
@@ -19,6 +28,8 @@ import type {
   Session,
   SessionSummary,
   UiLang,
+  WatchedPrItem,
+  WatchedPrsResponse,
 } from '@dr/shared';
 import { ALL_DEMO_LINE_IDS, DEMO_PR, DEMO_PR_URL, getDemoPack } from '../../demo/data';
 
@@ -786,6 +797,90 @@ const DEMO_REVIEW_PRS: ReviewPrItem[] = [
   },
 ];
 
+const demoAirflowListeners = new Set<(msg: { type: 'state'; snapshot: AirflowSnapshot } | { type: 'events'; events: AirflowEvent[] }) => void>();
+let demoWatchedPrs: WatchedPrItem[] = [];
+let demoCustomIntroSoundDataUrl: string | undefined;
+
+export function getDemoCustomIntroSoundUrl(): string | undefined {
+  return demoCustomIntroSoundDataUrl;
+}
+let demoAirflowState: AirflowSnapshot = {
+  config: {
+    enabled: false,
+    voiceMode: 'browser',
+    lang: 'pl',
+    introSound: 'airport',
+    selectedTeams: [],
+    jobs: {
+      'my-prs-watch': { id: 'my-prs-watch', enabled: true, intervalSec: 120, useAi: false, voiceEnabled: true },
+      'review-radar-watch': { id: 'review-radar-watch', enabled: true, intervalSec: 120, useAi: false, voiceEnabled: true },
+    },
+    aiSummary: {
+      enabled: false,
+      provider: 'claude',
+      model: '',
+      preset: 'voice_brief',
+      customPrompt: '',
+    },
+    prStatusOptions: {
+      focus: 'auto',
+      includeComments: true,
+      includeChecks: true,
+      includeCommits: true,
+      speakResult: true,
+      customPrompt: '',
+    },
+    customAiTasks: [],
+  },
+  platform: 'web-demo',
+  macosSpeechAvailable: false,
+  systemVoices: [
+    { name: 'Zosia', locale: 'pl_PL', sample: 'Witaj, nazywam się Zosia.' },
+    { name: 'Samantha', locale: 'en_US', sample: 'Hello! My name is Samantha.' },
+    { name: 'Monica', locale: 'es_ES', sample: 'Hola, me llamo Mónica.' },
+  ],
+  jobs: [
+    {
+      id: 'my-prs-watch',
+      enabled: true,
+      intervalSec: 120,
+      useAi: false,
+      voiceEnabled: true,
+      status: 'idle',
+      hasBaseline: true,
+      trackedCount: 6,
+      runsCount: 0,
+    },
+    {
+      id: 'review-radar-watch',
+      enabled: true,
+      intervalSec: 120,
+      useAi: false,
+      voiceEnabled: true,
+      status: 'idle',
+      hasBaseline: true,
+      trackedCount: 4,
+      runsCount: 0,
+    },
+  ],
+  customAiTasks: [],
+  events: [],
+};
+
+function emitDemoAirflow(msg: { type: 'state'; snapshot: AirflowSnapshot } | { type: 'events'; events: AirflowEvent[] }) {
+  demoAirflowListeners.forEach((fn) => fn(clone(msg)));
+}
+
+export function subscribeDemoAirflow(
+  onMsg: (msg: { type: 'state'; snapshot: AirflowSnapshot } | { type: 'events'; events: AirflowEvent[] }) => void,
+): () => void {
+  demoAirflowListeners.add(onMsg);
+  onMsg({ type: 'state', snapshot: clone(demoAirflowState) });
+  return () => {
+    demoAirflowListeners.delete(onMsg);
+  };
+}
+
 export const demoApi = {
   health: async () => ({ ok: true, engine: 'claude-cli' as const }),
   providers: async () => clone(DEMO_PROVIDERS),
@@ -813,6 +908,411 @@ export const demoApi = {
   }),
   updateStatus: async (): Promise<AppUpdateStatus> => ({ state: 'idle' }),
   startUpdate: async (): Promise<AppUpdateStatus> => ({ state: 'idle' }),
+  airflow: async (): Promise<AirflowSnapshot> => clone(demoAirflowState),
+  airflowPatch: async (patch: AirflowPatchRequest): Promise<AirflowSnapshot> => {
+    if (typeof patch.enabled === 'boolean') demoAirflowState.config.enabled = patch.enabled;
+    if (patch.voiceMode) demoAirflowState.config.voiceMode = patch.voiceMode === 'macos' ? 'browser' : patch.voiceMode;
+    if (patch.lang) demoAirflowState.config.lang = patch.lang;
+    if (typeof patch.voice === 'string') demoAirflowState.config.voice = patch.voice.trim() || undefined;
+    if (patch.introSound) demoAirflowState.config.introSound = patch.introSound;
+    if (patch.selectedTeams) demoAirflowState.config.selectedTeams = [...patch.selectedTeams];
+    if (patch.jobs) {
+      for (const j of demoAirflowState.jobs) {
+        const jp = patch.jobs[j.id];
+        if (!jp) continue;
+        if (typeof jp.enabled === 'boolean') {
+          j.enabled = jp.enabled;
+          demoAirflowState.config.jobs[j.id].enabled = jp.enabled;
+        }
+        if (typeof jp.intervalSec === 'number') {
+          j.intervalSec = jp.intervalSec;
+          demoAirflowState.config.jobs[j.id].intervalSec = jp.intervalSec;
+        }
+        if (typeof jp.useAi === 'boolean') {
+          j.useAi = jp.useAi;
+          demoAirflowState.config.jobs[j.id].useAi = jp.useAi;
+        }
+        if (typeof jp.voiceEnabled === 'boolean') {
+          j.voiceEnabled = jp.voiceEnabled;
+          demoAirflowState.config.jobs[j.id].voiceEnabled = jp.voiceEnabled;
+        }
+        if (typeof jp.aiPrompt === 'string') {
+          j.aiPrompt = jp.aiPrompt;
+          demoAirflowState.config.jobs[j.id].aiPrompt = jp.aiPrompt;
+        }
+      }
+      demoAirflowState.config.aiSummary.enabled = demoAirflowState.jobs.some((j) => j.useAi);
+    }
+    if (patch.aiSummary) {
+      demoAirflowState.config.aiSummary = {
+        ...demoAirflowState.config.aiSummary,
+        ...patch.aiSummary,
+      };
+    }
+    if (patch.prStatusOptions) {
+      demoAirflowState.config.prStatusOptions = {
+        ...demoAirflowState.config.prStatusOptions,
+        ...patch.prStatusOptions,
+      };
+    }
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
+  },
+  airflowRunJob: async (jobId: AirflowJobId): Promise<AirflowSnapshot> => {
+    const job = demoAirflowState.jobs.find((j) => j.id === jobId);
+    const lang = demoAirflowState.config.lang;
+    if (job) {
+      job.status = 'ok';
+      job.runsCount += 1;
+      job.lastRunAt = new Date().toISOString();
+      job.lastDurationMs = 140;
+    }
+    const voiceOn = job?.voiceEnabled !== false;
+    const aiOn = Boolean(job?.useAi);
+    const ev: AirflowEvent =
+      jobId === 'my-prs-watch'
+        ? {
+            id: `demo-af-${Date.now()}`,
+            jobId,
+            kind: aiOn ? 'ai_summary' : 'pr_comment',
+            severity: 'info',
+            repo: 'acme/payments-api',
+            prNumber: 418,
+            prTitle: 'Switch Stripe webhook handler to idempotent outbox queue',
+            prUrl: 'https://github.com/acme/payments-api/pull/418',
+            title: aiOn
+              ? lang === 'pl'
+                ? '🤖 AI: Nowy komentarz w payments-api#418 — sprawdź obsługę retry'
+                : '🤖 AI: New comment on payments-api#418 — check retry handling'
+              : lang === 'pl'
+                ? '💬 Nowy komentarz w payments-api#418'
+                : '💬 New comment on payments-api#418',
+            spokenText:
+              lang === 'pl'
+                ? aiOn
+                  ? 'Podsumowanie AI: nowy komentarz w payments api numer 418 wymaga Twojej odpowiedzi.'
+                  : 'Ktoś dodał nowy komentarz w Twoim pull request numer 418 w payments api.'
+                : aiOn
+                  ? 'AI briefing: a new comment on payments api 418 needs your reply.'
+                  : 'Someone left a new comment on your pull request 418 in payments api.',
+            detail: aiOn
+              ? `Style: ${demoAirflowState.config.aiSummary.preset}${job?.aiPrompt ? `\nTask prompt: ${job.aiPrompt}` : ''}`
+              : undefined,
+            aiProvider: aiOn ? demoAirflowState.config.aiSummary.provider : undefined,
+            aiModel: aiOn ? demoAirflowState.config.aiSummary.model || undefined : undefined,
+            autoSpeak: voiceOn,
+            createdAt: new Date().toISOString(),
+          }
+        : {
+            id: `demo-af-${Date.now()}`,
+            jobId,
+            kind: aiOn ? 'ai_summary' : 'review_rereview',
+            severity: 'warn',
+            repo: 'acme/dopamine-review',
+            prNumber: 1,
+            prTitle: 'Add retry with exponential backoff and 60s PR metadata cache',
+            prUrl: DEMO_PR_URL,
+            title: aiOn
+              ? lang === 'pl'
+                ? '🤖 AI: Pilny re-review w dopamine-review#1'
+                : '🤖 AI: Urgent re-review on dopamine-review#1'
+              : lang === 'pl'
+                ? '🔥 Potrzebny re-review w dopamine-review#1'
+                : '🔥 Re-review needed on dopamine-review#1',
+            spokenText:
+              lang === 'pl'
+                ? aiOn
+                  ? 'Podsumowanie AI: autor dorzucił poprawki w dopamine review numer 1, warto zrobić szybki re-review.'
+                  : 'Potrzebny Twój re-review w pull request numer 1 w dopamine review.'
+                : aiOn
+                  ? 'AI briefing: the author pushed fixes to dopamine review 1, ready for quick re-review.'
+                  : 'Re-review needed on pull request 1 in dopamine review.',
+            detail: aiOn
+              ? `Style: ${demoAirflowState.config.aiSummary.preset}${job?.aiPrompt ? `\nTask prompt: ${job.aiPrompt}` : ''}`
+              : undefined,
+            aiProvider: aiOn ? demoAirflowState.config.aiSummary.provider : undefined,
+            aiModel: aiOn ? demoAirflowState.config.aiSummary.model || undefined : undefined,
+            autoSpeak: voiceOn,
+            createdAt: new Date().toISOString(),
+          };
+    demoAirflowState.events = [ev, ...demoAirflowState.events].slice(0, 30);
+    emitDemoAirflow({ type: 'events', events: [ev] });
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
+  },
+  airflowPrStatus: async (payload: AirflowPrStatusRequest): Promise<AirflowPrStatusResponse> => {
+    const lang = demoAirflowState.config.lang;
+    const cfg = demoAirflowState.config.aiSummary;
+    const opts = { ...demoAirflowState.config.prStatusOptions, ...(payload.options ?? {}) };
+    const m = payload.prUrl.trim().match(/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/i);
+    if (!m) throw new Error('Invalid GitHub PR URL');
+    const repo = `${m[1]}/${m[2]}`;
+    const num = Number(m[3]);
+    const foundMy = DEMO_MY_PRS.find((p) => p.url.toLowerCase() === payload.prUrl.trim().toLowerCase());
+    const foundRev = DEMO_REVIEW_PRS.find((p) => p.url.toLowerCase() === payload.prUrl.trim().toLowerCase());
+    const title = foundMy?.title ?? foundRev?.title ?? `Pull request in ${m[2]}`;
+    const viewerRole = foundMy ? ('author' as const) : foundRev ? ('reviewer' as const) : ('observer' as const);
+    const unresolvedThreads = foundMy?.unresolvedThreads ?? foundRev?.myUnresolvedThreads ?? 1;
+    const failedChecks = foundMy?.checks.state === 'FAILURE' ? ['unit-tests'] : [];
+    const actionRequired = Boolean(foundRev?.needsMyAttention || failedChecks.length > 0 || unresolvedThreads > 0);
+    const shouldSpeak = opts.speakResult && demoAirflowState.config.voiceMode !== 'silent';
+
+    const ev: AirflowEvent = {
+      id: `demo-pr-st-${Date.now()}`,
+      jobId: viewerRole === 'author' ? 'my-prs-watch' : 'review-radar-watch',
+      kind: 'ai_summary',
+      severity: failedChecks.length > 0 ? 'bad' : actionRequired ? 'warn' : 'ok',
+      repo,
+      prNumber: num,
+      prTitle: title,
+      prUrl: payload.prUrl.trim(),
+      title:
+        lang === 'pl'
+          ? `🤖 Status PR: ${title}`
+          : lang === 'es'
+            ? `🤖 Estado PR: ${title}`
+            : `🤖 PR Status: ${title}`,
+      spokenText:
+        lang === 'pl'
+          ? actionRequired
+            ? `W pull requeście ${title} w ${m[2].replace(/[-_]+/g, ' ')} potrzebna jest Twoja akcja. Sprawdź otwarte komentarze lub testy.`
+            : `Pull request ${title} w ${m[2].replace(/[-_]+/g, ' ')} wygląda dobrze, nie musisz teraz nic robić.`
+          : actionRequired
+            ? `Action needed on ${title} in ${m[2].replace(/[-_]+/g, ' ')}. Check the open feedback or failing checks.`
+            : `${title} in ${m[2].replace(/[-_]+/g, ' ')} looks good, no action needed from you right now.`,
+      detail:
+        lang === 'pl'
+          ? `• Rola: ${viewerRole}\n• Tryb: ${opts.focus}\n• Otwarte wątki: ${unresolvedThreads}\n• Akcja wymagana: ${actionRequired ? 'Tak' : 'Nie'}${opts.customPrompt ? `\n• Własny prompt: ${opts.customPrompt}` : ''}`
+          : `• Role: ${viewerRole}\n• Focus: ${opts.focus}\n• Unresolved threads: ${unresolvedThreads}\n• Action required: ${actionRequired ? 'Yes' : 'No'}${opts.customPrompt ? `\n• Custom prompt: ${opts.customPrompt}` : ''}`,
+      aiProvider: cfg.provider,
+      aiModel: cfg.model || undefined,
+      autoSpeak: shouldSpeak,
+      createdAt: new Date().toISOString(),
+    };
+    demoAirflowState.events = [ev, ...demoAirflowState.events].slice(0, 30);
+    emitDemoAirflow({ type: 'events', events: [ev] });
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return {
+      event: clone(ev),
+      pr: {
+        repo,
+        number: num,
+        title,
+        url: payload.prUrl.trim(),
+        author: foundRev?.author.login ?? 'demo-author',
+        viewerRole,
+        state: 'OPEN',
+        isDraft: false,
+        mergeable: foundMy?.mergeable ?? 'MERGEABLE',
+        reviewDecision: foundMy?.reviewDecision ?? 'REVIEW_REQUIRED',
+        unresolvedThreads,
+        failedChecks,
+        pendingChecks: 0,
+      },
+      actionRequired,
+      durationMs: 520,
+      fetchedAt: new Date().toISOString(),
+    };
+  },
+  airflowRunBriefing: async (payload: AirflowBriefingRequest = {}): Promise<AirflowBriefingResponse> => {
+    const cfg = demoAirflowState.config.aiSummary;
+    const lang = demoAirflowState.config.lang;
+    const scope = payload.scope ?? 'all';
+    const myOpen = DEMO_MY_PRS.filter((p) => p.state === 'OPEN' && !p.isDraft && p.boardStatus !== 'draft');
+    const myDrafts = DEMO_MY_PRS.filter((p) => p.state === 'OPEN' && (p.isDraft || p.boardStatus === 'draft')).length;
+    const revOpen = DEMO_REVIEW_PRS.filter((p) => p.state === 'OPEN');
+    const stats = {
+      myOpenPrs: scope === 'to_review' ? 0 : myOpen.length,
+      myReadyToMerge: scope === 'to_review' ? 0 : myOpen.filter((p) => p.boardStatus === 'ready_to_merge').length,
+      myBlockers:
+        scope === 'to_review'
+          ? 0
+          : myOpen.filter(
+              (p) => p.boardStatus === 'conflicts' || p.boardStatus === 'ci_failing' || p.boardStatus === 'changes_requested',
+            ).length,
+      myDrafts: scope === 'to_review' ? 0 : myDrafts,
+      reviewTotal: scope === 'my_prs' ? 0 : revOpen.length,
+      reviewUrgent: scope === 'my_prs' ? 0 : revOpen.filter((p) => p.needsMyAttention).length,
+      reviewReReviews: scope === 'my_prs' ? 0 : revOpen.filter((p) => p.radarStatus === 're_review_needed').length,
+      reviewReplies: scope === 'my_prs' ? 0 : revOpen.filter((p) => p.radarStatus === 'reply_needed').length,
+    };
+    const ev: AirflowEvent = {
+      id: `demo-brief-${Date.now()}`,
+      jobId: scope === 'to_review' ? 'review-radar-watch' : 'my-prs-watch',
+      kind: 'ai_summary',
+      severity: stats.myBlockers > 0 || stats.reviewUrgent > 0 ? 'warn' : 'ok',
+      repo: 'github.briefing',
+      title:
+        lang === 'pl'
+          ? `🎙️ Zbiorczy status PR: ${stats.myReadyToMerge} gotowe, ${stats.myBlockers} blokery, ${stats.reviewUrgent} do review`
+          : lang === 'es'
+            ? `🎙️ Resumen de PRs: ${stats.myReadyToMerge} listos, ${stats.myBlockers} bloqueos, ${stats.reviewUrgent} para revisar`
+            : `🎙️ PR Status Briefing: ${stats.myReadyToMerge} ready, ${stats.myBlockers} blockers, ${stats.reviewUrgent} to review`,
+      spokenText:
+        lang === 'pl'
+          ? `Zbiorczy status z GitHuba. Masz ${stats.myOpenPrs} otwartych pull requestów, w tym ${stats.myReadyToMerge} gotowe do merge i ${stats.myBlockers} z blokerami. Na Twoje review czekają ${stats.reviewUrgent} pilne pull requesty.`
+          : lang === 'es'
+            ? `Resumen de GitHub. Tienes ${stats.myOpenPrs} pull requests abiertos, ${stats.myReadyToMerge} listos para merge y ${stats.myBlockers} con bloqueos. Hay ${stats.reviewUrgent} revisiones urgentes esperando.`
+            : `GitHub status briefing. You have ${stats.myOpenPrs} open pull requests, with ${stats.myReadyToMerge} ready to merge and ${stats.myBlockers} blockers. There are ${stats.reviewUrgent} urgent pull requests waiting for your review.`,
+      detail:
+        lang === 'pl'
+          ? `• Moje otwarte PR (bez draftów): ${stats.myOpenPrs} (${stats.myReadyToMerge} gotowe, ${stats.myBlockers} blokery)\n• Review Radar: ${stats.reviewUrgent} pilnych (${stats.reviewReReviews} re-review, ${stats.reviewReplies} odpowiedzi)\n• Styl: ${cfg.preset}${payload.extraPrompt ? `\n• Dodatkowe polecenie: ${payload.extraPrompt}` : ''}`
+          : `• My Open PRs (no drafts): ${stats.myOpenPrs} (${stats.myReadyToMerge} ready, ${stats.myBlockers} blockers)\n• Review Radar: ${stats.reviewUrgent} urgent (${stats.reviewReReviews} re-reviews, ${stats.reviewReplies} replies)\n• Style: ${cfg.preset}${payload.extraPrompt ? `\n• Focus: ${payload.extraPrompt}` : ''}`,
+      aiProvider: cfg.provider,
+      aiModel: cfg.model || undefined,
+      autoSpeak: demoAirflowState.config.voiceMode !== 'silent',
+      createdAt: new Date().toISOString(),
+    };
+    demoAirflowState.events = [ev, ...demoAirflowState.events].slice(0, 30);
+    emitDemoAirflow({ type: 'events', events: [ev] });
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return { event: clone(ev), stats, durationMs: 640, fetchedAt: new Date().toISOString() };
+  },
+  airflowTestAiSummary: async (): Promise<AirflowEvent> => {
+    const cfg = demoAirflowState.config.aiSummary;
+    const lang = demoAirflowState.config.lang;
+    const ev: AirflowEvent = {
+      id: `demo-ai-sum-${Date.now()}`,
+      jobId: 'my-prs-watch',
+      kind: 'ai_summary',
+      severity: 'ok',
+      repo: 'acme/payments-api',
+      title:
+        lang === 'pl'
+          ? `🤖 AI Summary (${cfg.provider}${cfg.model ? ` · ${cfg.model}` : ''}): 1 PR gotowy, 1 re-review`
+          : `🤖 AI Summary (${cfg.provider}${cfg.model ? ` · ${cfg.model}` : ''}): 1 ready, 1 re-review`,
+      spokenText:
+        lang === 'pl'
+          ? 'Podsumowanie AI: pull request 418 jest gotowy do merge, a w dopamine review czeka Twój re-review.'
+          : 'AI summary: pull request 418 is ready to merge, and dopamine review is waiting for your re-review.',
+      detail:
+        lang === 'pl'
+          ? `Preset: ${cfg.preset}${cfg.customPrompt ? `\nWłasny prompt: ${cfg.customPrompt}` : ''}\n• payments-api#418 — zielone CI, gotowy do merge.\n• dopamine-review#1 — nowe commity, potrzebny re-review.`
+          : `Preset: ${cfg.preset}${cfg.customPrompt ? `\nCustom prompt: ${cfg.customPrompt}` : ''}\n• payments-api#418 — CI green, ready to merge.\n• dopamine-review#1 — new commits pushed, re-review needed.`,
+      aiProvider: cfg.provider,
+      aiModel: cfg.model || undefined,
+      autoSpeak: true,
+      createdAt: new Date().toISOString(),
+    };
+    demoAirflowState.events = [ev, ...demoAirflowState.events].slice(0, 30);
+    emitDemoAirflow({ type: 'events', events: [ev] });
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(ev);
+  },
+  airflowCreateAiTask: async (input: AirflowCustomAiTaskInput): Promise<AirflowSnapshot> => {
+    const task = {
+      id: `demo-task-${Date.now()}`,
+      name: input.name.trim(),
+      enabled: input.enabled !== false,
+      intervalSec: input.intervalSec ?? 1800,
+      provider: input.provider ?? demoAirflowState.config.aiSummary.provider,
+      model: input.model ?? '',
+      preset: input.preset ?? 'custom',
+      prompt: input.prompt ?? '',
+      cwd: input.cwd?.trim() || undefined,
+      repoAccess: Boolean(input.repoAccess),
+      speakResult: input.speakResult !== false,
+      timeoutSec: input.timeoutSec ?? 120,
+    };
+    demoAirflowState.config.customAiTasks.push(task);
+    demoAirflowState.customAiTasks.push({ ...task, status: 'idle', runsCount: 0 });
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
+  },
+  airflowUpdateAiTask: async (taskId: string, patch: Partial<AirflowCustomAiTaskInput>): Promise<AirflowSnapshot> => {
+    const cfg = demoAirflowState.config.customAiTasks.find((t) => t.id === taskId);
+    const st = demoAirflowState.customAiTasks.find((t) => t.id === taskId);
+    if (cfg && st) {
+      Object.assign(cfg, patch);
+      Object.assign(st, cfg);
+    }
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
+  },
+  airflowDeleteAiTask: async (taskId: string): Promise<AirflowSnapshot> => {
+    demoAirflowState.config.customAiTasks = demoAirflowState.config.customAiTasks.filter((t) => t.id !== taskId);
+    demoAirflowState.customAiTasks = demoAirflowState.customAiTasks.filter((t) => t.id !== taskId);
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
+  },
+  airflowRunAiTask: async (taskId: string): Promise<AirflowSnapshot> => {
+    const st = demoAirflowState.customAiTasks.find((t) => t.id === taskId);
+    const lang = demoAirflowState.config.lang;
+    if (st) {
+      st.status = 'ok';
+      st.runsCount += 1;
+      st.lastRunAt = new Date().toISOString();
+      st.lastDurationMs = 820;
+      st.lastOutput =
+        lang === 'pl'
+          ? `Wykonano one-shot (${st.provider}${st.model ? ` / ${st.model}` : ''}) i zamknięto proces AI.\nPolecenie: ${st.prompt || st.preset}`
+          : `Executed one-shot (${st.provider}${st.model ? ` / ${st.model}` : ''}) and closed AI process.\nPrompt: ${st.prompt || st.preset}`;
+      st.lastSpoken =
+        lang === 'pl'
+          ? `Zadanie AI ${st.name} zakończone. Proces AI został zamknięty.`
+          : `AI task ${st.name} completed. The AI process has closed.`;
+      const ev: AirflowEvent = {
+        id: `demo-ai-task-${Date.now()}`,
+        jobId: `ai-task:${st.id}`,
+        kind: 'ai_task',
+        severity: 'info',
+        repo: st.name,
+        title: `🤖 ${st.name}`,
+        spokenText: st.lastSpoken,
+        detail: st.lastOutput,
+        aiProvider: st.provider,
+        aiModel: st.model || undefined,
+        autoSpeak: st.speakResult,
+        createdAt: new Date().toISOString(),
+      };
+      demoAirflowState.events = [ev, ...demoAirflowState.events].slice(0, 30);
+      emitDemoAirflow({ type: 'events', events: [ev] });
+    }
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
+  },
+  airflowTestVoice: async (text?: string): Promise<AirflowEvent> => {
+    const lang = demoAirflowState.config.lang;
+    const ev: AirflowEvent = {
+      id: `demo-af-test-${Date.now()}`,
+      jobId: 'my-prs-watch',
+      kind: 'system_test',
+      severity: 'info',
+      repo: 'dopamine.coding',
+      title: text || (lang === 'pl' ? '🔊 Test komunikatu głosowego Automations' : '🔊 Automations voice check'),
+      spokenText:
+        text ||
+        (lang === 'pl'
+          ? 'Automations działają w tle. Powiadomię Cię o zmianach w pull requestach.'
+          : 'Automations are active. I will announce whenever your pull requests change.'),
+      createdAt: new Date().toISOString(),
+    };
+    demoAirflowState.events = [ev, ...demoAirflowState.events].slice(0, 30);
+    emitDemoAirflow({ type: 'events', events: [ev] });
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(ev);
+  },
+  airflowUploadIntroSound: async (filename: string, _mimeType: string, dataBase64: string): Promise<AirflowSnapshot> => {
+    demoCustomIntroSoundDataUrl = dataBase64;
+    demoAirflowState.config.introSound = 'custom';
+    demoAirflowState.config.customIntroSoundName = filename;
+    demoAirflowState.config.customIntroSoundUpdatedAt = new Date().toISOString();
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
+  },
+  airflowDeleteIntroSound: async (): Promise<AirflowSnapshot> => {
+    demoCustomIntroSoundDataUrl = undefined;
+    demoAirflowState.config.customIntroSoundName = undefined;
+    demoAirflowState.config.customIntroSoundUpdatedAt = undefined;
+    if (demoAirflowState.config.introSound === 'custom') demoAirflowState.config.introSound = 'airport';
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
+  },
+  airflowClearEvents: async (): Promise<AirflowSnapshot> => {
+    demoAirflowState.events = [];
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
+  },
   myPrs: async (state: MyPrStateFilter = 'open', _refresh = false): Promise<MyPrsResponse> => {
     const filtered = DEMO_MY_PRS.filter((p) => {
       if (state === 'open') return p.state === 'OPEN';
@@ -849,6 +1349,67 @@ export const demoApi = {
       attentionCount: filtered.filter((p) => p.needsMyAttention).length,
       fetchedAt: new Date().toISOString(),
       prs: clone(filtered),
+    };
+  },
+  watchedPrs: async (_refresh = false): Promise<WatchedPrsResponse> => ({
+    totalCount: demoWatchedPrs.length,
+    fetchedAt: new Date().toISOString(),
+    prs: clone(demoWatchedPrs),
+  }),
+  watchPr: async (url: string, note?: string): Promise<WatchedPrsResponse> => {
+    const m = url.trim().match(/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/i);
+    if (!m) throw new Error('Invalid GitHub PR URL');
+    const canonical = `https://github.com/${m[1]}/${m[2]}/pull/${m[3]}`;
+    const existing = demoWatchedPrs.find((p) => p.url.toLowerCase() === canonical.toLowerCase());
+    if (existing) {
+      if (note?.trim()) existing.note = note.trim();
+    } else {
+      const now = new Date().toISOString();
+      demoWatchedPrs.unshift({
+        id: `watch-${Date.now()}`,
+        number: Number(m[3]),
+        title: `Watched PR #${m[3]} in ${m[2]}`,
+        url: canonical,
+        repo: `${m[1]}/${m[2]}`,
+        owner: m[1],
+        repoName: m[2],
+        isPrivate: false,
+        state: 'OPEN',
+        isDraft: false,
+        boardStatus: 'awaiting_review',
+        reviewDecision: 'REVIEW_REQUIRED',
+        mergeable: 'MERGEABLE',
+        mergeStateStatus: 'CLEAN',
+        checks: { state: 'SUCCESS', passed: 4, failed: 0, pending: 0, total: 4 },
+        reviewers: [],
+        labels: [],
+        unresolvedThreads: 0,
+        totalComments: 2,
+        additions: 48,
+        deletions: 12,
+        changedFiles: 3,
+        headRefName: 'feature/watched',
+        baseRefName: 'main',
+        createdAt: now,
+        updatedAt: now,
+        author: { login: m[1] },
+        addedAt: now,
+        note: note?.trim() || undefined,
+      });
+    }
+    return {
+      totalCount: demoWatchedPrs.length,
+      fetchedAt: new Date().toISOString(),
+      prs: clone(demoWatchedPrs),
+    };
+  },
+  unwatchPr: async (url: string): Promise<WatchedPrsResponse> => {
+    const norm = url.trim().replace(/\/+$/, '').toLowerCase();
+    demoWatchedPrs = demoWatchedPrs.filter((p) => p.url.replace(/\/+$/, '').toLowerCase() !== norm);
+    return {
+      totalCount: demoWatchedPrs.length,
+      fetchedAt: new Date().toISOString(),
+      prs: clone(demoWatchedPrs),
     };
   },
   resolveLocalEnv: async (repos: string[]): Promise<LocalEnvInfo> => ({

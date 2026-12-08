@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { LocalEnvInfo, MyPrItem, MyPrStateFilter, MyPrsResponse, PrBoardStatus, UiLang } from '@dr/shared';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  AirflowPrStatusResponse,
+  LocalEnvInfo,
+  MyPrItem,
+  MyPrStateFilter,
+  MyPrsResponse,
+  PrBoardStatus,
+  UiLang,
+} from '@dr/shared';
 import { api } from './api';
+import { useAutomations } from './AutomationsBoard';
+import { toast } from './fx';
 import { PrIcon } from './icons';
 import { useLang } from './i18n';
 import { PrFixModal } from './PrFixModal';
@@ -49,16 +59,28 @@ function readClientCache(state: MyPrStateFilter): MyPrsResponse | null {
   return null;
 }
 
-export async function prefetchMyPrsOpen(): Promise<number | null> {
-  const cached = readClientCache('open');
-  if (cached) return cached.totalCount;
+/** Zwraca pełną odpowiedź otwartych Moich PR-ów (korzystając z cache sesji, jeśli aktualny). */
+export async function prefetchMyPrsData(forceRefresh = false): Promise<MyPrsResponse | null> {
+  if (!forceRefresh) {
+    const cached = readClientCache('open');
+    if (cached) return cached;
+  }
   try {
-    const res = await api.myPrs('open', false);
+    const res = await api.myPrs('open', forceRefresh);
     writeClientCache('open', res);
-    return res.totalCount;
+    return res;
   } catch {
     return null;
   }
+}
+
+function countOpenNonDraft(res: MyPrsResponse): number {
+  return res.prs.filter((p) => p.state === 'OPEN' && !p.isDraft && p.boardStatus !== 'draft').length;
+}
+
+export async function prefetchMyPrsOpen(): Promise<number | null> {
+  const res = await prefetchMyPrsData(false);
+  return res ? countOpenNonDraft(res) : null;
 }
 
 function writeClientCache(state: MyPrStateFilter, data: MyPrsResponse): void {
@@ -200,6 +222,7 @@ export function MyPrsBoard({
   onSwitchToReviews,
 }: MyPrsBoardProps) {
   const { lang, t } = useLang();
+  const { replayEventVoice } = useAutomations();
   const [stateFilter, setStateFilter] = useState<MyPrStateFilter>('open');
   const [data, setData] = useState<MyPrsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -222,7 +245,22 @@ export function MyPrsBoard({
 
   const [localEnv, setLocalEnv] = useState<LocalEnvInfo | null>(null);
   const [activePr, setActivePr] = useState<MyPrItem | null>(null);
+  const [aiBusyId, setAiBusyId] = useState<string | null>(null);
+  const [aiStatusById, setAiStatusById] = useState<Record<string, AirflowPrStatusResponse>>({});
   const [, setClockTick] = useState(0);
+
+  const checkPrAiStatus = async (pr: MyPrItem) => {
+    if (aiBusyId) return;
+    setAiBusyId(pr.id);
+    try {
+      const res = await api.airflowPrStatus({ prUrl: pr.url });
+      setAiStatusById((prev) => ({ ...prev, [pr.id]: res }));
+    } catch (e) {
+      toast(`😬 ${e instanceof Error ? e.message : String(e)}`, 'warn');
+    } finally {
+      setAiBusyId(null);
+    }
+  };
   const repoMenuRef = useRef<HTMLDivElement>(null);
   const labelMenuRef = useRef<HTMLDivElement>(null);
 
@@ -240,7 +278,7 @@ export function MyPrsBoard({
           setData(cached);
           setErr('');
           setLoading(false);
-          if (state === 'open') onCountChange?.(cached.totalCount);
+          if (state === 'open') onCountChange?.(countOpenNonDraft(cached));
           return;
         }
       }
@@ -251,7 +289,7 @@ export function MyPrsBoard({
         const res = await api.myPrs(state, forceRefresh);
         writeClientCache(state, res);
         setData(res);
-        if (state === 'open') onCountChange?.(res.totalCount);
+        if (state === 'open') onCountChange?.(countOpenNonDraft(res));
       } catch (e) {
         setErr(e instanceof Error ? e.message : String(e));
         if (state === 'open') onCountChange?.(null);
@@ -959,8 +997,12 @@ export function MyPrsBoard({
                   </tr>
                 </thead>
                 <tbody>
-                  {sorted.map((pr) => (
-                    <tr key={pr.id} className={`pr-row status-${pr.boardStatus}`}>
+                  {sorted.map((pr) => {
+                    const aiRes = aiStatusById[pr.id];
+                    const aiBusy = aiBusyId === pr.id;
+                    return (
+                      <Fragment key={pr.id}>
+                        <tr className={`pr-row status-${pr.boardStatus}`}>
                       <td className="col-status">
                         <span className={`board-pill st-${pr.boardStatus}`}>
                           <span aria-hidden>{STATUS_ICON[pr.boardStatus]}</span>
@@ -1070,6 +1112,15 @@ export function MyPrsBoard({
 
                       <td className="col-actions">
                         <div className="pr-row-actions">
+                          <button
+                            type="button"
+                            className={`ai-status-btn ${aiRes ? 'has-result' : ''}`}
+                            disabled={aiBusy || Boolean(aiBusyId)}
+                            title={t.aiPrStatusTitle}
+                            onClick={() => void checkPrAiStatus(pr)}
+                          >
+                            {aiBusy ? `↻ ${t.aiPrStatusBusy}` : `🤖 ${t.aiPrStatusBtn}`}
+                          </button>
                           {pr.state === 'OPEN' && (
                             <button
                               type="button"
@@ -1106,7 +1157,51 @@ export function MyPrsBoard({
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    {aiRes && (
+                      <tr className="pr-ai-status-row">
+                        <td colSpan={8}>
+                          <div className={`pr-ai-status-box sev-${aiRes.event.severity}`}>
+                            <div className="pr-ai-status-head">
+                              <span className={`dash-mini-pill ${aiRes.actionRequired ? 'warn' : 'ok'}`}>
+                                {aiRes.actionRequired ? `⚡ ${t.aiPrStatusActionNeeded}` : `✅ ${t.aiPrStatusNoAction}`}
+                              </span>
+                              <strong>{aiRes.event.title}</strong>
+                              <span className="muted">· {(aiRes.durationMs / 1000).toFixed(1)}s</span>
+                              <div className="pr-ai-status-actions">
+                                <button
+                                  type="button"
+                                  className="af-replay-btn"
+                                  onClick={() => replayEventVoice(aiRes.event)}
+                                  title={t.afReplayVoice}
+                                >
+                                  🔊
+                                </button>
+                                <button
+                                  type="button"
+                                  className="af-icon-btn"
+                                  onClick={() =>
+                                    setAiStatusById((prev) => {
+                                      const copy = { ...prev };
+                                      delete copy[pr.id];
+                                      return copy;
+                                    })
+                                  }
+                                  title={t.aiPrStatusClose}
+                                  aria-label={t.aiPrStatusClose}
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            </div>
+                            {aiRes.event.detail && <div className="pr-ai-status-detail">{aiRes.event.detail}</div>}
+                            <div className="pr-ai-status-spoken muted">🗣️ „{aiRes.event.spokenText}”</div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

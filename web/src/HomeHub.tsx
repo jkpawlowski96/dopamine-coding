@@ -71,6 +71,7 @@ export interface HomeHubProps {
   reviewAttentionCount: number | null;
   sessionsCount: number;
   phonePreview: ReactNode;
+  onOpenPanel: () => void;
   onOpenReview: () => void;
   onOpenBoard: () => void;
   onOpenReviews: () => void;
@@ -82,6 +83,7 @@ export function HomeHub({
   reviewAttentionCount,
   sessionsCount,
   phonePreview,
+  onOpenPanel,
   onOpenReview,
   onOpenBoard,
   onOpenReviews,
@@ -112,7 +114,11 @@ export function HomeHub({
         <p className="hub-sub">{t.hubSubtitle}</p>
 
         <div className="hub-cta-row">
-          <button type="button" className="cta" onClick={onOpenReview}>
+          <button type="button" className="cta" onClick={onOpenPanel}>
+            {isHacker ? '[SYS] ' : '🎛️ '}
+            {t.hubCtaPanel} <ArrowRight />
+          </button>
+          <button type="button" className="hub-cta-secondary" onClick={onOpenReview}>
             {isHacker ? '>_ ' : '🎬 '}
             {t.hubCtaReview} <ArrowRight />
           </button>

@@ -1,5 +1,14 @@
 import type {
   AiProvider,
+  AirflowBriefingRequest,
+  AirflowBriefingResponse,
+  AirflowCustomAiTaskInput,
+  AirflowEvent,
+  AirflowJobId,
+  AirflowPatchRequest,
+  AirflowPrStatusRequest,
+  AirflowPrStatusResponse,
+  AirflowSnapshot,
   AppUpdateStatus,
   AppVersionInfo,
   CustomComment,
@@ -15,8 +24,9 @@ import type {
   Session,
   SessionSummary,
   UiLang,
+  WatchedPrsResponse,
 } from '@dr/shared';
-import { DEMO_PR_URL, demoApi, setDemoSessionLang, subscribeDemo } from './demoApi';
+import { DEMO_PR_URL, demoApi, getDemoCustomIntroSoundUrl, setDemoSessionLang, subscribeDemo, subscribeDemoAirflow } from './demoApi';
 
 export const IS_DEMO = import.meta.env.VITE_DEMO === '1';
 export { DEMO_PR_URL };
@@ -49,6 +59,26 @@ const httpApi = {
   version: (refresh = false) => req<AppVersionInfo>('GET', `/api/version${refresh ? '?refresh=1' : ''}`),
   updateStatus: () => req<AppUpdateStatus>('GET', '/api/update/status'),
   startUpdate: () => req<AppUpdateStatus>('POST', '/api/update'),
+  airflow: () => req<AirflowSnapshot>('GET', '/api/airflow'),
+  airflowPatch: (patch: AirflowPatchRequest) => req<AirflowSnapshot>('PATCH', '/api/airflow', patch),
+  airflowRunJob: (jobId: AirflowJobId) => req<AirflowSnapshot>('POST', `/api/airflow/jobs/${encodeURIComponent(jobId)}/run`),
+  airflowTestAiSummary: () => req<AirflowEvent>('POST', '/api/airflow/ai-summary/test', {}),
+  airflowRunBriefing: (payload: AirflowBriefingRequest = {}) =>
+    req<AirflowBriefingResponse>('POST', '/api/airflow/ai-briefing', payload),
+  airflowPrStatus: (payload: AirflowPrStatusRequest) =>
+    req<AirflowPrStatusResponse>('POST', '/api/airflow/pr-status', payload),
+  airflowCreateAiTask: (input: AirflowCustomAiTaskInput) => req<AirflowSnapshot>('POST', '/api/airflow/ai-tasks', input),
+  airflowUpdateAiTask: (taskId: string, patch: Partial<AirflowCustomAiTaskInput>) =>
+    req<AirflowSnapshot>('PATCH', `/api/airflow/ai-tasks/${encodeURIComponent(taskId)}`, patch),
+  airflowDeleteAiTask: (taskId: string) =>
+    req<AirflowSnapshot>('DELETE', `/api/airflow/ai-tasks/${encodeURIComponent(taskId)}`),
+  airflowRunAiTask: (taskId: string) =>
+    req<AirflowSnapshot>('POST', `/api/airflow/ai-tasks/${encodeURIComponent(taskId)}/run`),
+  airflowTestVoice: (text?: string) => req<AirflowEvent>('POST', '/api/airflow/test-voice', text ? { text } : {}),
+  airflowUploadIntroSound: (filename: string, mimeType: string, dataBase64: string) =>
+    req<AirflowSnapshot>('POST', '/api/airflow/intro-sound/custom', { filename, mimeType, dataBase64 }),
+  airflowDeleteIntroSound: () => req<AirflowSnapshot>('DELETE', '/api/airflow/intro-sound/custom'),
+  airflowClearEvents: () => req<AirflowSnapshot>('DELETE', '/api/airflow/events'),
   myPrs: (state: MyPrStateFilter = 'open', refresh = false) =>
     req<MyPrsResponse>('GET', `/api/github/my-prs?state=${encodeURIComponent(state)}${refresh ? '&refresh=1' : ''}`),
   reviewPrs: (state: MyPrStateFilter = 'open', refresh = false, teams: string[] = []) => {
@@ -57,6 +87,11 @@ const httpApi = {
     if (teams.length > 0) params.set('teams', teams.join(','));
     return req<ReviewPrsResponse>('GET', `/api/github/review-prs?${params.toString()}`);
   },
+  watchedPrs: (refresh = false) =>
+    req<WatchedPrsResponse>('GET', `/api/github/watched-prs${refresh ? '?refresh=1' : ''}`),
+  watchPr: (url: string, note?: string) =>
+    req<WatchedPrsResponse>('POST', '/api/github/watched-prs', { url, ...(note?.trim() ? { note: note.trim() } : {}) }),
+  unwatchPr: (url: string) => req<WatchedPrsResponse>('DELETE', '/api/github/watched-prs', { url }),
   resolveLocalEnv: (repos: string[]) => req<LocalEnvInfo>('POST', '/api/local/resolve-repos', { repos }),
   launchTerminal: (payload: LaunchTerminalRequest) => req<LaunchTerminalResponse>('POST', '/api/local/terminal', payload),
   resetAll: (includeCache: boolean) => req<{ sessions: number }>('POST', '/api/data/reset', { confirm: true, includeCache }),
@@ -94,10 +129,35 @@ const httpApi = {
 
 export const api = IS_DEMO ? demoApi : httpApi;
 
+/** URL do odtworzenia wgranego własnego dźwięku intro w przeglądarce. */
+export function customIntroSoundUrl(updatedAt?: string): string | undefined {
+  if (IS_DEMO) return getDemoCustomIntroSoundUrl();
+  if (!updatedAt) return undefined;
+  return `/api/airflow/intro-sound/custom?v=${encodeURIComponent(updatedAt)}`;
+}
+
 /** Odświeżaj sesję, gdy backend zgłosi zmianę (SSE). Zwraca funkcję zamykającą. */
 export function subscribe(id: string, onChange: () => void): () => void {
   if (IS_DEMO) return subscribeDemo(id, onChange);
   const es = new EventSource(`/api/sessions/${id}/events`);
   es.onmessage = onChange;
+  return () => es.close();
+}
+
+export type AirflowStreamMessage =
+  | { type: 'state'; snapshot: AirflowSnapshot }
+  | { type: 'events'; events: AirflowEvent[] };
+
+/** Subskrypcja zdarzeń Dopamine Airflow w czasie rzeczywistym (SSE). */
+export function subscribeAirflow(onMessage: (msg: AirflowStreamMessage) => void): () => void {
+  if (IS_DEMO) return subscribeDemoAirflow(onMessage);
+  const es = new EventSource('/api/airflow/events');
+  es.onmessage = (ev) => {
+    try {
+      onMessage(JSON.parse(ev.data) as AirflowStreamMessage);
+    } catch {
+      /* ignore invalid JSON */
+    }
+  };
   return () => es.close();
 }

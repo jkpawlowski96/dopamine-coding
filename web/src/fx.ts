@@ -14,22 +14,30 @@ export const SARCASTIC_SKIP_EMOJI = ['🙄', '💨', '🎪', '🃏'];
 export const SARCASTIC_UNSURE_EMOJI = ['🫠', '🤯', '🖍️', '😵‍💫'];
 export const SARCASTIC_CONFETTI = ['🔥', '💀', '🌶️', '💅', '👑', '🧨', '😈', '🍷', '🎪'];
 
-/** Wybuch emoji z punktu (x, y) w pikselach okna. */
-export function burst(x: number, y: number, emojis: string[], count = 14, spread = 140): void {
+/** Wybuch emoji lub tokenów (np. terminalowych w trybie Hacker) z punktu (x, y) w pikselach okna. */
+export function burst(
+  x: number,
+  y: number,
+  emojis: string[],
+  count = 14,
+  spread = 140,
+  extraClass?: string,
+): void {
   if (reduced()) return;
+  const isTerminal = Boolean(extraClass?.includes('hacker-burst'));
   for (let i = 0; i < count; i++) {
     const el = document.createElement('span');
-    el.className = 'fx-burst';
+    el.className = extraClass ? `fx-burst ${extraClass}` : 'fx-burst';
     el.textContent = emojis[i % emojis.length];
     const angle = (Math.PI * 2 * i) / count + Math.random() * 0.6;
     const dist = spread * (0.55 + Math.random() * 0.6);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     el.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
-    el.style.setProperty('--dy', `${Math.sin(angle) * dist - 40}px`);
-    el.style.setProperty('--rot', `${(Math.random() - 0.5) * 120}deg`);
-    el.style.fontSize = `${16 + Math.random() * 16}px`;
-    el.style.animationDelay = `${Math.random() * 60}ms`;
+    el.style.setProperty('--dy', `${Math.sin(angle) * dist - (isTerminal ? 12 : 40)}px`);
+    el.style.setProperty('--rot', isTerminal ? '0deg' : `${(Math.random() - 0.5) * 120}deg`);
+    el.style.fontSize = isTerminal ? `${10 + Math.random() * 4}px` : `${16 + Math.random() * 16}px`;
+    el.style.animationDelay = `${Math.random() * (isTerminal ? 40 : 60)}ms`;
     el.addEventListener('animationend', () => el.remove());
     document.body.appendChild(el);
   }

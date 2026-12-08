@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AutomationsProvider } from './AutomationsBoard';
 import { ConfirmHost } from './confirm';
 import { DopamineButton } from './DopamineButton';
 import { Home } from './Home';
@@ -23,10 +24,12 @@ export function App() {
   return (
     <VibeProvider>
       <LangProvider>
-        {id ? <SessionView id={id} onHome={() => setId(null)} /> : <Home onOpen={setId} />}
-        <DopamineButton />
-        <VersionBar />
-        <ConfirmHost />
+        <AutomationsProvider>
+          {id ? <SessionView id={id} onHome={() => setId(null)} /> : <Home onOpen={setId} />}
+          <DopamineButton />
+          <VersionBar />
+          <ConfirmHost />
+        </AutomationsProvider>
       </LangProvider>
     </VibeProvider>
   );
