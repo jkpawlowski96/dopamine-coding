@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, Logo } from './icons';
+import { ArrowRight, GitHubIcon, LinkedInIcon, Logo } from './icons';
 import { useLang } from './i18n';
 import { useVibe } from './theme';
 
@@ -140,7 +140,7 @@ export function HomeHub({
             <ArrowRight />
           </button>
           <a className="hub-cta-repo" href={REPO_URL} target="_blank" rel="noopener noreferrer">
-            {isHacker ? '[git] ' : '⭐ '}
+            <GitHubIcon size={15} />
             {t.hubGithubRepo} ↗
           </a>
           {sessionsCount > 0 && (
@@ -323,15 +323,15 @@ export function HomeHub({
 
         <div className="hub-footer-links">
           <a className="hub-footer-btn" href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
-            {isHacker ? '>_ ' : '👤 '}
+            <GitHubIcon size={15} />
             {t.hubFooterProfile} ↗
           </a>
           <a className="hub-footer-btn" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-            {isHacker ? '[in] ' : '💼 '}
+            <LinkedInIcon size={15} />
             LinkedIn ↗
           </a>
           <a className="hub-footer-btn primary" href={REPO_URL} target="_blank" rel="noopener noreferrer">
-            {isHacker ? '[git] ' : '⭐ '}
+            <GitHubIcon size={15} />
             {t.hubFooterStarRepo} · dopamine-coding ↗
           </a>
         </div>

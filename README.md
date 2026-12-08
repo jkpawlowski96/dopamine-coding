@@ -312,10 +312,17 @@ flowchart LR
 
 ### Built so that code reviews actually get finished. 💜
 
-[MIT License](LICENSE) © [Jakub Pawłowski](https://github.com/jkpawlowski96) · [LinkedIn](https://www.linkedin.com/in/jakubp) · [GitHub](https://github.com/jkpawlowski96)
+[MIT License](LICENSE) © [Jakub Pawłowski](https://github.com/jkpawlowski96)
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Jakub%20Paw%C5%82owski-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/jakubp)
-[![GitHub](https://img.shields.io/badge/GitHub-@jkpawlowski96-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/jkpawlowski96)
+<p align="center">
+  <a href="https://www.linkedin.com/in/jakubp">
+    <img src="docs/assets/badge-linkedin.svg" alt="LinkedIn — Jakub Pawłowski" height="38" />
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/jkpawlowski96">
+    <img src="docs/assets/badge-github.svg" alt="GitHub — @jkpawlowski96" height="38" />
+  </a>
+</p>
 
 [🚀 Live Demo](https://jkpawlowski96.github.io/dopamine-coding/) ·
 [🍎 macOS Guide](docs/INSTALL_MACOS.md) ·
