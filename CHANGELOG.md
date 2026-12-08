@@ -6,6 +6,14 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.4.2 — 2026-12-08
+### MacBook Pro Desktop Review Preview & Full Starting Page Showcase
+
+- **MacBook Pro desktop preview:** replaced the outdated mobile phone mockup with an interactive **MacBook Pro** frame (`web/src/MacBookReviewMock.tsx`) on both the Starting Page and the New Code Review tab, toggling between a real **12×8 Code Reel** (multi-line `L8–L10` selection, `@mention` inline comment, Edge Cases, AI suggestions) and **Report & Send** (verdict reasoning, Refresh AI / AI Prompt, 1-click send).
+- **Full Starting Page feature coverage (EN / PL / ES):** added showcase cards & hero CTAs for **Voice Alerts, AI Command Hub & Automations** (live soundwave, 6 intro chimes + custom MP3/WAV, background watchers, voice briefings) and **Command Panel, Dual Vibes & Live Changelog**, upgraded **PR Boards** to highlight **Review Radar (Teams)** & **Watchlist**, and expanded the daily dopamine loop to 4 clickable steps.
+
+---
+
 ## v0.4.1 — 2026-12-08
 ### Cleaner Review Loading Flow & Background Generation Control
 

@@ -7,6 +7,7 @@ import { LangToggle, useLang } from './i18n';
 import { AiHubBoard } from './AiHubBoard';
 import { AutomationsBoard, useAutomations } from './AutomationsBoard';
 import { HomeHub } from './HomeHub';
+import { MacBookReviewMock } from './MacBookReviewMock';
 import { MyPrsBoard, prefetchMyPrsOpen } from './MyPrsBoard';
 import { prefetchReviewPrsOpen, ReviewRadarBoard, type ReviewPrefetchSummary } from './ReviewRadarBoard';
 import { StartDashboard } from './StartDashboard';
@@ -434,8 +435,10 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             myPrsCount={myPrsCount}
             reviewAttentionCount={reviewAttentionCount}
             sessionsCount={sessions.length}
-            phonePreview={<PhoneMock />}
+            desktopPreview={<MacBookReviewMock />}
             onOpenPanel={() => switchHomeView('panel')}
+            onOpenAi={() => switchHomeView('ai')}
+            onOpenAutomations={() => switchHomeView('automations')}
             onOpenReview={() => switchHomeView('review', { reviewSub: 'new' })}
             onOpenBoard={() => switchHomeView('prs', { prsSub: 'mine' })}
             onOpenReviews={() => switchHomeView('prs', { prsSub: 'reviews' })}
@@ -716,8 +719,8 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
               </ul>
             </section>
 
-            <section className="hero-right" aria-hidden>
-              <PhoneMock />
+            <section className="hero-right">
+              <MacBookReviewMock compact />
             </section>
               </main>
             )}
@@ -1018,103 +1021,6 @@ function Floaters() {
           {f.e}
         </span>
       ))}
-    </div>
-  );
-}
-
-/** Telefon z przewijającym się w kółko feedem przykładowych rolek. */
-function PhoneMock() {
-  const reels = [
-    {
-      title: 'retry on 429',
-      lines: [
-        ['ctx', 'for attempt in range(3):'],
-        ['del', '    resp = call()'],
-        ['add', '    resp = call(timeout=5)'],
-        ['add', '    if resp.status == 429:'],
-        ['add', '        sleep(backoff(attempt))'],
-      ],
-      react: '🐛',
-      sugg: ['No jitter on backoff', 'Timeout too short?'],
-      tag: 'data flow',
-      tone: 'data',
-    },
-    {
-      title: 'new status reason',
-      lines: [
-        ['ctx', 'class Reason(str, Enum):'],
-        ['ctx', '    REPLIED = "replied"'],
-        ['add', '    NO_RESPONSE = "no_response"'],
-        ['ctx', '    WAITING = "waiting"'],
-      ],
-      react: '✅',
-      sugg: ['Callers miss the new value', 'Migration needed?'],
-      tag: 'depends on',
-      tone: 'depends',
-    },
-    {
-      title: 'cache bypass',
-      lines: [
-        ['add', 'if force or expired(entry):'],
-        ['add', '    return fetch_fresh(key)'],
-        ['ctx', 'return entry.value'],
-        ['del', '# TODO: expiry'],
-      ],
-      react: '🔥',
-      sugg: ['Force skips the cache', 'Stale TODO removed'],
-      tag: 'calls',
-      tone: 'calls',
-    },
-  ];
-  return (
-    <div className="phone">
-      <div className="phone-notch" />
-      <div className="phone-screen">
-        <div className="phone-track">
-          {[...reels, reels[0]].map((r, i) => (
-            <div className="mini-reel" key={i}>
-              <div className="mini-head">
-                <span className="mini-badge">fragment</span> {r.title}
-              </div>
-              <div className="mini-intro">
-                <i>WHAT</i> one tight change <br />
-                <i className="w">CHECK</i> the edge case
-              </div>
-              <div className="mini-code">
-                {r.lines.map(([k, t], j) => (
-                  <div key={j} className={`mini-line ${k}`}>
-                    <span>{k === 'add' ? '+' : k === 'del' ? '-' : ' '}</span>
-                    {t}
-                  </div>
-                ))}
-              </div>
-              <div className={`mini-link ${r.tone}`}>
-                <svg viewBox="0 0 120 30" preserveAspectRatio="none">
-                  <path d="M2,4 C60,4 60,26 116,26" />
-                </svg>
-                <em>{r.tag}</em>
-              </div>
-              <div className="mini-sugg">
-                <div>What may be wrong?</div>
-                <div className="on">☑ {r.sugg[0]}<b>major</b></div>
-                <div>☐ {r.sugg[1]}</div>
-              </div>
-              <div className="mini-actions">
-                <span className="mb bad">✗</span>
-                <span className="mb ok">✓ OK</span>
-                <span className="mb">↷</span>
-              </div>
-              <div className="mini-react">{r.react}</div>
-            </div>
-          ))}
-        </div>
-        <div className="phone-rail">
-          <span>💜</span>
-          <span>✅</span>
-          <span>🐛</span>
-          <span>↷</span>
-        </div>
-      </div>
     </div>
   );
 }

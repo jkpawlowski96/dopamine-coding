@@ -1,7 +1,41 @@
 {
-  "latest": "0.4.1",
+  "latest": "0.4.2",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.4.2",
+      "date": "2026-12-08",
+      "title": {
+        "en": "MacBook Pro Desktop Review Preview & Full Starting Page Showcase",
+        "pl": "Podgląd w MacBooku Pro i pełna prezentacja funkcji na stronie startowej",
+        "es": "Vista previa en MacBook Pro y página de inicio completa"
+      },
+      "summary": {
+        "en": "Replaced the outdated mobile phone mockup with an interactive MacBook Pro desktop review preview (12×8 Code Reels + Report & Send) and expanded the Starting Page to showcase Voice Alerts, AI Command Hub, Automations, PR Boards, Command Panel & Changelog.",
+        "pl": "Zastąpiono nieaktualny mockup telefonu interaktywnym podglądem desktopowego review w ramce MacBooka Pro (Rolki 12×8 + Report & Send) oraz rozbudowano stronę startową o Alerty Głosowe, AI Command Hub, Automatyzacje, Boardy PR, Panel i Changelog.",
+        "es": "Se reemplazó el antiguo teléfono por una vista previa interactiva en MacBook Pro (Reels 12×8 + Report & Send) y se amplió la página de inicio para mostrar Alertas de Voz, AI Hub, Automatizaciones, Tableros PR, Panel y Changelog."
+      },
+      "highlights": {
+        "en": [
+          "New interactive MacBook Pro preview replacing the old phone mockup on both the Starting Page and the New Code Review screen — toggle between 12×8 Code Reel (multi-line L8–L10 comment + @mention + Edge Cases) and Report & Send.",
+          "Added dedicated Voice Alerts, AI Command Hub & Automations showcase card with live soundwave visualizer, 6 intro chimes + custom MP3/WAV, background watchers, and direct launch buttons.",
+          "Added Command Panel, Dual Vibes & Live Changelog showcase card and expanded the hero CTA row + 4-step daily workflow loop across EN / PL / ES.",
+          "Upgraded the GitHub PR Boards preview to highlight Review Radar (GitHub Teams), PR Watchlist, and 1-Click Local Terminal / AI CLI fixes."
+        ],
+        "pl": [
+          "Nowy interaktywny podgląd w ramce MacBooka Pro zamiast telefonu na stronie startowej i w zakładce New Code Review — z przełączaniem między Rolką 12×8 (komentarz wieloliniowy L8–L10 + @mention + Edge Cases) a Report & Send.",
+          "Dodano pełną kartę Alertów Głosowych, AI Command Hub i Automatyzacji z animowaną falą dźwiękową, 6 gongami + własnym MP3/WAV, watcherami w tle i bezpośrednimi przyciskami startu.",
+          "Dodano kartę Command Panel, 2 stylów wizualnych i Live Changelogu oraz rozszerzono przyciski hero i 4-krokową pętlę dnia w EN / PL / ES.",
+          "Rozbudowano podgląd boardów PR o Review Radar (GitHub Teams), PR Watchlist oraz 1-klik lokalną naprawę w Terminalu / AI CLI."
+        ],
+        "es": [
+          "Nueva vista previa interactiva en MacBook Pro en lugar del teléfono tanto en la página de inicio como en New Code Review, alternando entre Code Reel 12×8 (comentario multilínea + @mención) y Report & Send.",
+          "Nueva tarjeta de Alertas de Voz, AI Command Hub y Automatizaciones con onda de audio animada, 6 tonos intro + MP3/WAV propio y watchers en segundo plano.",
+          "Nueva tarjeta de Command Panel, estilos Dopamine/Hacker y Changelog en vivo, además de un bucle diario de 4 pasos en EN / PL / ES.",
+          "Vista previa de tableros PR actualizada con Review Radar (GitHub Teams), PR Watchlist y arreglo local en 1 clic."
+        ]
+      }
+    },
     {
       "version": "0.4.1",
       "date": "2026-12-08",

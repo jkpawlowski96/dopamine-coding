@@ -226,8 +226,15 @@
   background: conic-gradient(#00ff66, #00bfa5, #008f39 var(--pct), var(--border) var(--pct));
 }
 
-[data-vibe='hacker'] .hub-card-visual.phone-stage {
-  background: radial-gradient(circle at 50% 40%, rgba(0, 255, 102, 0.14), transparent 70%);
+[data-vibe='hacker'] .hub-card-visual.macbook-stage {
+  background: radial-gradient(circle at 50% 42%, rgba(0, 255, 102, 0.14), transparent 72%);
+}
+[data-vibe='hacker'] .macbook-lid {
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 90px rgba(0, 255, 102, 0.16);
+}
+[data-vibe='hacker'] .mb-scene-tab.on {
+  border-color: rgba(0, 255, 102, 0.65);
+  background: rgba(0, 255, 102, 0.22);
 }
 
 [data-vibe='hacker'] .feed {
