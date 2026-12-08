@@ -7,6 +7,7 @@ import {
   type PrMap,
   type Reel,
   type ReviewTone,
+  type RewriteCommentRequest,
   type UiLang,
 } from '@dr/shared';
 import { dcEnv } from '../env.js';
@@ -420,11 +421,62 @@ RULES:
 1. Return one polished inline comment per input item below, preserving its EXACT path, line, and side.
 2. Keep each comment concise, collaborative, and concrete (1-3 sentences). Explain the risk and a clear fix.
 3. When a small, unambiguous single-line or few-line code fix is obvious from the snippet, include a GitHub \`\`\`suggestion\\n...\\n\`\`\` block.
-4. Write a short, friendly overall review "summary" (2-4 sentences) incorporating any general/out-of-diff notes.
+4. Write a crisp, helpful overall review "summary" (3-5 sentences or short structured bullet highlights) that clearly states the overall impression and key blockers/takeaways so the PR author knows immediately what matters most.
 5. Do NOT invent new issues that the reviewer did not select.
 
 PR: ${pr.title} (${pr.url})
 
 Selected inline items:
 ${items || '(none)'}${general}`;
+}
+
+/** Przebudowuje pojedynczy komentarz inline lub wiadomość przewodnią review (odświeżenie albo wg własnego promptu). */
+export function rewriteCommentPrompt(pr: PrInfo, req: RewriteCommentRequest, lang?: UiLang, tone?: ReviewTone): string {
+  const effectiveLang = req.lang ?? lang;
+  const userInstruction = req.userPrompt?.trim()
+    ? `\nReviewer's explicit instruction (FOLLOW THIS CLOSELY):\n${req.userPrompt.trim()}\n`
+    : '\nNo extra instruction was given — produce a fresh, noticeably sharper, clearer, ready-to-post version.\n';
+
+  if (req.kind === 'overall') {
+    const items = (req.inlineItems ?? [])
+      .map((c, i) => `${i + 1}. ${c.path}:${c.line}${c.severity ? ` (${c.severity})` : ''} — ${c.body.replace(/\s+/g, ' ').slice(0, 220)}`)
+      .join('\n');
+    return `You are rewriting the overall GitHub Pull Request review lead comment ("body") for a senior code review.
+${langInstruction(effectiveLang, tone)}
+${userInstruction}
+RULES:
+1. Make it read like a clear, human, senior engineer's top-level PR review message (not robotic boilerplate).
+2. Reflect the intended review verdict (${req.recommendedEvent ?? 'COMMENT'}) clearly and naturally.
+3. Summarize the core takeaway + up to 3–5 concise bullet points for the most important issues (if any), and keep it scannable in Markdown.
+4. Preserve any @mentions from the reviewer's draft or prompt.
+5. Do NOT invent issues that aren't in the draft or inline list.
+
+PR: ${pr.title} (${pr.url})
+Current overall draft:
+${req.currentBody || '(empty)'}
+
+Inline comments attached to this review:
+${items || '(none)'}`;
+  }
+
+  const rangeLabel = req.startLine && req.line && req.startLine < req.line ? `L${req.startLine}–L${req.line}` : `L${req.line ?? '?'}`;
+  const codeBlock = req.snippet?.length
+    ? `\nCode snippet around ${req.path ?? 'file'} ${rangeLabel}:\n` +
+      req.snippet.map((l) => `${l.no}${l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ' '} ${l.text}`).join('\n')
+    : '';
+
+  return `You are rewriting ONE inline GitHub Pull Request review comment so it is crystal-clear, actionable, and ready to post.
+${langInstruction(effectiveLang, tone)}
+${userInstruction}
+RULES:
+1. Return ONLY the rewritten Markdown comment body in the JSON "body" field.
+2. Keep it concise, specific, and collaborative (1–4 sentences). Include a GitHub \`\`\`suggestion\\n...\\n\`\`\` block if a concrete code fix is helpful and unambiguous.
+3. Preserve any @mentions from the current comment or reviewer's instruction.
+4. Stay strictly grounded in the snippet and reviewer's intent — do not invent unrelated issues.
+
+PR: ${pr.title} (${pr.url})
+Location: ${req.path ?? '(general)'} ${rangeLabel} (${req.side ?? 'RIGHT'})${codeBlock}
+
+Current comment draft:
+${req.currentBody}`;
 }

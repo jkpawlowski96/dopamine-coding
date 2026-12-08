@@ -1,6 +1,6 @@
-import type { PrMap, Reel } from '@dr/shared';
+import type { PrMap, Reel, RewriteCommentRequest } from '@dr/shared';
 import type { Piece } from '../render.js';
-import type { DraftComments, IntroSlide, RawReel } from './schemas.js';
+import type { DraftComments, IntroSlide, RawReel, RewriteCommentResult } from './schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, ReviewEngine } from './types.js';
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -175,6 +175,14 @@ export class FakeEngine implements ReviewEngine {
         side: s.side,
         body: `[fake polished] ${s.note}`,
       })),
+    };
+  }
+
+  async rewriteComment(_ctx: EngineContext, req: RewriteCommentRequest): Promise<RewriteCommentResult> {
+    await delay(120);
+    const hint = req.userPrompt?.trim() ? ` (prompt: "${req.userPrompt.trim()}")` : '';
+    return {
+      body: `[fake rewritten${hint}] ${req.currentBody}`,
     };
   }
 }

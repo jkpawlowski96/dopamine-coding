@@ -7,6 +7,7 @@ import { ClaudeCliEngine } from './engine/claudeEngine.js';
 import { FakeEngine } from './engine/fakeEngine.js';
 import { getProvidersInfo, resolveDefaultProvider, RouterEngine } from './engine/providers.js';
 import { dcEnv } from './env.js';
+import { fetchGitHubMentionUsers } from './githubMentions.js';
 import { launchInTerminal, resolveLocalEnv } from './localAction.js';
 import { fetchMyPrs } from './myPrs.js';
 import { fetchReviewPrs } from './reviewPrs.js';
@@ -336,6 +337,18 @@ app.get('/api/github/review-prs', async (req) => {
   }
 });
 
+app.get('/api/github/mention-users', async (req) => {
+  const query = z
+    .object({
+      owner: z.string().trim().min(1).max(120),
+      repo: z.string().trim().min(1).max(160),
+      pr: z.coerce.number().int().positive().optional(),
+      q: z.string().max(80).optional(),
+    })
+    .parse(req.query ?? {});
+  return fetchGitHubMentionUsers(query.owner, query.repo, query.pr, query.q);
+});
+
 app.get('/api/github/watched-prs', async (req) => {
   const query = z.object({ refresh: z.enum(['0', '1', 'true', 'false']).optional() }).parse(req.query ?? {});
   const forceRefresh = query.refresh === '1' || query.refresh === 'true';
@@ -447,17 +460,31 @@ app.get<{ Params: { id: string } }>('/api/sessions/:id/events', (req, reply) => 
   send();
 });
 
+const CustomCommentSchema = z.object({
+  id: z.string(),
+  file: z.string(),
+  line: z.number().int(),
+  side: z.enum(['L', 'R']),
+  startLine: z.number().int().optional(),
+  startSide: z.enum(['L', 'R']).optional(),
+  body: z.string().min(1),
+});
+
 const DecisionBody = z.object({
   verdict: z.enum(['ok', 'bad']),
   chosenSuggestionIds: z.array(z.string()).default([]),
-  customComments: z
-    .array(z.object({ id: z.string(), file: z.string(), line: z.number().int(), side: z.enum(['L', 'R']), body: z.string().min(1) }))
-    .default([]),
+  customComments: z.array(CustomCommentSchema).default([]),
 });
 
 app.put<{ Params: { id: string; reelId: string } }>('/api/sessions/:id/decisions/:reelId', async (req) => {
   need(req.params.id);
   return sessions.decide(req.params.id, req.params.reelId, DecisionBody.parse(req.body));
+});
+
+app.put<{ Params: { id: string; reelId: string } }>('/api/sessions/:id/reels/:reelId/comments', async (req) => {
+  need(req.params.id);
+  const body = z.object({ customComments: z.array(CustomCommentSchema) }).parse(req.body ?? {});
+  return sessions.setComments(req.params.id, req.params.reelId, body.customComments);
 });
 
 app.delete<{ Params: { id: string; reelId: string } }>('/api/sessions/:id/decisions/:reelId', async (req) => {
@@ -519,6 +546,39 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/comments/generate', asyn
   return sessions.generateComments(req.params.id, body.lang);
 });
 
+const RewriteCommentBodySchema = z.object({
+  kind: z.enum(['inline', 'overall']),
+  currentBody: z.string().max(12_000).default(''),
+  userPrompt: z.string().max(2_000).optional(),
+  lang: LangSchema.optional(),
+  recommendedEvent: z.enum(['APPROVE', 'COMMENT', 'REQUEST_CHANGES']).optional(),
+  path: z.string().max(500).optional(),
+  line: z.number().int().optional(),
+  startLine: z.number().int().optional(),
+  side: z.enum(['LEFT', 'RIGHT']).optional(),
+  snippet: z
+    .array(z.object({ no: z.number().int(), kind: z.enum(['add', 'del', 'ctx']), text: z.string() }))
+    .max(40)
+    .optional(),
+  inlineItems: z
+    .array(
+      z.object({
+        path: z.string(),
+        line: z.number().int(),
+        body: z.string(),
+        severity: z.enum(['info', 'minor', 'major', 'blocker']).optional(),
+      }),
+    )
+    .max(60)
+    .optional(),
+});
+
+app.post<{ Params: { id: string } }>('/api/sessions/:id/comments/rewrite', async (req) => {
+  need(req.params.id);
+  const parsed = RewriteCommentBodySchema.parse(req.body ?? {});
+  return sessions.rewriteComment(req.params.id, parsed);
+});
+
 app.get<{ Params: { id: string } }>('/api/sessions/:id/export.md', async (req, reply) => {
   const s = need(req.params.id);
   reply.type('text/markdown; charset=utf-8');
@@ -527,9 +587,19 @@ app.get<{ Params: { id: string } }>('/api/sessions/:id/export.md', async (req, r
 
 const PublishOverrideSchema = z.object({
   confirm: z.literal(true),
+  event: z.enum(['APPROVE', 'COMMENT', 'REQUEST_CHANGES']).optional(),
   body: z.string().optional(),
   inline: z
-    .array(z.object({ path: z.string(), line: z.number().int(), side: z.enum(['LEFT', 'RIGHT']), body: z.string() }))
+    .array(
+      z.object({
+        path: z.string(),
+        line: z.number().int(),
+        side: z.enum(['LEFT', 'RIGHT']),
+        startLine: z.number().int().optional(),
+        startSide: z.enum(['LEFT', 'RIGHT']).optional(),
+        body: z.string(),
+      }),
+    )
     .optional(),
 });
 
@@ -541,7 +611,7 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/publish', async (req) =>
     body: parsed.body ?? fallback.body,
     inline: parsed.inline ?? fallback.inline,
   };
-  const url = await publishPending(s, payload);
+  const url = await publishPending(s, payload, parsed.event);
   return { url };
 });
 

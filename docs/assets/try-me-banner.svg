@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 186" width="1280" height="186" role="img" aria-label="Try Dopamine Coding Interactive Demo Live — No Install Required">
+  <defs>
+    <linearGradient id="tryBg" x1="0" y1="0" x2="1280" y2="186" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#220c35"/>
+      <stop offset="50%" stop-color="#170b2b"/>
+      <stop offset="100%" stop-color="#0b1a2e"/>
+    </linearGradient>
+    <radialGradient id="tryGlow1" cx="180" cy="93" r="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff4d88" stop-opacity="0.38"/>
+      <stop offset="60%" stop-color="#fa7e1e" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#170b2b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tryGlow2" cx="1090" cy="93" r="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#25f4ee" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#7c4dff" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0b1a2e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tryBorder" x1="0" y1="0" x2="1280" y2="186" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#feda75"/>
+      <stop offset="32%" stop-color="#fa7e1e"/>
+      <stop offset="66%" stop-color="#ff4d88"/>
+      <stop offset="100%" stop-color="#25f4ee"/>
+    </linearGradient>
+    <linearGradient id="btnGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fa7e1e"/>
+      <stop offset="52%" stop-color="#ff3b7f"/>
+      <stop offset="100%" stop-color="#9b4dff"/>
+    </linearGradient>
+    <filter id="btnGlow" x="-20%" y="-40%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#ff3b7f" flood-opacity="0.58"/>
+    </filter>
+  </defs>
+
+  <!-- Card surface -->
+  <rect x="2" y="2" width="1276" height="182" rx="24" fill="url(#tryBg)"/>
+  <rect x="2" y="2" width="1276" height="182" rx="24" fill="url(#tryGlow1)"/>
+  <rect x="2" y="2" width="1276" height="182" rx="24" fill="url(#tryGlow2)"/>
+  <rect x="2" y="2" width="1276" height="182" rx="24" fill="none" stroke="url(#tryBorder)" stroke-width="2.5"/>
+
+  <!-- Decorative dopamine sparkles -->
+  <path d="M54 34l2.2 5.6 5.6 2.2-5.6 2.2-2.2 5.6-2.2-5.6-5.6-2.2 5.6-2.2Z" fill="#feda75" opacity="0.95"/>
+  <path d="M890 36l1.7 4.4 4.4 1.7-4.4 1.7-1.7 4.4-1.7-4.4-4.4-1.7 4.4-1.7Z" fill="#25f4ee" opacity="0.9"/>
+  <path d="M1226 146l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#feda75" opacity="0.88"/>
+
+  <!-- Left copy block -->
+  <g transform="translate(88, 34)">
+    <!-- Live pill -->
+    <rect x="0" y="0" width="386" height="28" rx="14" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-opacity="0.55" stroke-width="1"/>
+    <circle cx="18" cy="14" r="4.5" fill="#34d399"/>
+    <text x="32" y="18.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="800" fill="#a7f3d0" letter-spacing="0.7">LIVE INTERACTIVE DEMO  ·  NO INSTALL NEEDED</text>
+
+    <!-- Main headline -->
+    <text x="0" y="69" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="31" font-weight="900" fill="#ffffff" letter-spacing="-0.6">
+      Click &amp; test the full dopamine cockpit right now
+    </text>
+
+    <!-- Subline -->
+    <text x="0" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="16" font-weight="500" fill="#cbd5e1">
+      Explore Panel · Voice Automations · PR Boards · Multi-Line Comments · @Mentions · AI Report &amp; Send
+    </text>
+  </g>
+
+  <!-- Right dopamine CTA button -->
+  <g transform="translate(916, 52)" filter="url(#btnGlow)">
+    <rect x="0" y="0" width="308" height="82" rx="41" fill="url(#btnGrad)"/>
+    <rect x="2" y="2" width="304" height="78" rx="39" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="1.5"/>
+    <!-- Play triangle icon -->
+    <polygon points="40,28 40,54 62,41" fill="#ffffff"/>
+    <text x="80" y="40" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="22" font-weight="900" fill="#ffffff" letter-spacing="0.4">TRY ME LIVE</text>
+    <text x="80" y="60" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#ffe4f0" letter-spacing="0.2">Open in browser  ↗</text>
+  </g>
+</svg>

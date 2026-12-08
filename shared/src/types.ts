@@ -214,6 +214,9 @@ export interface CustomComment {
   file: string;
   line: number;
   side: Side;
+  /** Opcjonalna linia początkowa dla komentarza wieloliniowego (startLine <= line). */
+  startLine?: number;
+  startSide?: Side;
   body: string;
 }
 
@@ -329,6 +332,8 @@ export interface Session {
   /** licznik do unikalnych id rolek (po Skip kolejność i długość listy się zmieniają) */
   reelSeq: number;
   decisions: Record<string, Decision>;
+  /** Zapisane robocze uwagi własne dla rolek, które nie mają jeszcze ostatecznej decyzji OK/Bad. */
+  draftComments?: Record<string, CustomComment[]>;
   coverage: Coverage;
   createdAt: string;
 }
@@ -348,12 +353,43 @@ export interface InlineCommentSnippetLine {
   text: string;
 }
 
+export type GitHubReviewEvent = 'APPROVE' | 'COMMENT' | 'REQUEST_CHANGES';
+
+export interface ReviewRecommendation {
+  event: GitHubReviewEvent;
+  severities: Record<Severity, number>;
+  badReels: number;
+  okReels: number;
+  inlineCount: number;
+  customCount: number;
+  coveragePct: number;
+}
+
 export interface PublishInlineComment {
   path: string;
   line: number;
   side: 'LEFT' | 'RIGHT';
+  /** Dla komentarzy wieloliniowych na GitHubie (start_line < line). */
+  startLine?: number;
+  startSide?: 'LEFT' | 'RIGHT';
+  /** Opcjonalny poziom ważności (jeśli pochodzi z sugestii AI). */
+  severity?: Severity;
   body: string;
   snippet?: InlineCommentSnippetLine[];
+}
+
+export interface GitHubMentionUser {
+  login: string;
+  name?: string;
+  avatarUrl?: string;
+  role?: 'author' | 'reviewer' | 'participant' | 'collaborator';
+}
+
+export interface GitHubMentionsResponse {
+  repo: string;
+  prNumber?: number;
+  users: GitHubMentionUser[];
+  fetchedAt: string;
 }
 
 export interface PublishPreview {
@@ -361,8 +397,24 @@ export interface PublishPreview {
   inline: PublishInlineComment[];
   /** komentarze do linii spoza diffu — lądują w treści review */
   folded: { file: string; line: number; body: string }[];
+  /** rekomendacja typu review (Approve / Comment / Request changes) z podziałem na severity */
+  recommendation?: ReviewRecommendation;
   /** gotowa komenda `gh api` do uruchomienia w konsoli */
   ghCommand?: string;
+}
+
+export interface RewriteCommentRequest {
+  kind: 'inline' | 'overall';
+  currentBody: string;
+  userPrompt?: string;
+  lang?: UiLang;
+  recommendedEvent?: GitHubReviewEvent;
+  path?: string;
+  line?: number;
+  startLine?: number;
+  side?: 'LEFT' | 'RIGHT';
+  snippet?: InlineCommentSnippetLine[];
+  inlineItems?: { path: string; line: number; body: string; severity?: Severity }[];
 }
 
 export type MyPrStateFilter = 'open' | 'merged' | 'closed' | 'all';

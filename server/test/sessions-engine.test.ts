@@ -438,4 +438,51 @@ describe('intro reels, faster, not sure', () => {
     expect(introAfterMore.length).toBeGreaterThan(introAfterBetter.length);
     expect(introAfterMore.length).toBeLessThanOrEqual(m.get(s.id)!.introMaxSlides ?? 18);
   });
+
+  it('persists custom single & multi-line comments before, during, and after decisions (including undo)', async () => {
+    const m = manager();
+    const s = await m.create(pr.url, { skipTests: false, intro: false });
+    await waitFor(() => m.get(s.id)!.generatingRound === null);
+
+    const sess = m.get(s.id)!;
+    const codeReel = sess.reels.find((r) => r.segments.length > 0)!;
+    const seg = codeReel.segments[0];
+    const firstLine = seg.lines[0];
+    const lastLine = seg.lines[seg.lines.length - 1];
+    const comment = {
+      id: 'c-multi-1',
+      file: seg.file,
+      line: lastLine.no,
+      side: (lastLine.kind === 'del' ? 'L' : 'R') as 'L' | 'R',
+      ...(firstLine.no < lastLine.no
+        ? { startLine: firstLine.no, startSide: (firstLine.kind === 'del' ? 'L' : 'R') as 'L' | 'R' }
+        : {}),
+      body: 'Hey @anna-k please double-check this block',
+    };
+
+    // 1. Zapis uwagi PRZED decyzją OK/Bad -> trafia do draftComments i od razu do podglądu publikacji
+    m.setComments(s.id, codeReel.id, [comment]);
+    expect(m.get(s.id)!.draftComments?.[codeReel.id]).toHaveLength(1);
+    const prevDraft = buildPreview(m.get(s.id)!, m.filesOf(s.id));
+    expect(prevDraft.inline.some((c) => c.body.includes('@anna-k'))).toBe(true);
+    if (firstLine.no < lastLine.no) {
+      expect(prevDraft.inline[0].startLine).toBe(firstLine.no);
+      expect(prevDraft.ghCommand).toContain('"start_line"');
+    }
+
+    // 2. Decyzja przenosi uwagi na decision i czyści draftComments
+    m.decide(s.id, codeReel.id, { verdict: 'ok', chosenSuggestionIds: [], customComments: [comment] });
+    expect(m.get(s.id)!.draftComments?.[codeReel.id]).toBeUndefined();
+    expect(m.get(s.id)!.decisions[codeReel.id].customComments).toHaveLength(1);
+
+    // 3. Edycja uwagi na już ocenionej rolce zapisuje się natychmiast w decision
+    const updatedComment = { ...comment, body: 'Updated note for @marek-dev' };
+    m.setComments(s.id, codeReel.id, [updatedComment]);
+    expect(m.get(s.id)!.decisions[codeReel.id].customComments[0].body).toBe('Updated note for @marek-dev');
+
+    // 4. Undo zachowuje uwagi w draftComments zamiast je kasować
+    m.undo(s.id, codeReel.id);
+    expect(m.get(s.id)!.decisions[codeReel.id]).toBeUndefined();
+    expect(m.get(s.id)!.draftComments?.[codeReel.id]?.[0].body).toBe('Updated note for @marek-dev');
+  });
 });

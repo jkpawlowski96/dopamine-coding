@@ -1,27 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { PublishInlineComment, PublishPreview, Session } from '@dr/shared';
+import type { GitHubReviewEvent, PublishInlineComment, PublishPreview, Session, Severity } from '@dr/shared';
 import { api, IS_DEMO } from './api';
 import { confirmDialog } from './confirm';
 import { toast } from './fx';
 import { useLang } from './i18n';
+import { MentionTextarea } from './MentionTextarea';
 
-type ReviewEvent = '' | 'COMMENT' | 'REQUEST_CHANGES' | 'APPROVE';
+type SendDeliveryMode = 'pending' | 'submit';
+
+function toGhCommentPayload(c: PublishInlineComment): Record<string, unknown> {
+  const base: Record<string, unknown> = { path: c.path, line: c.line, side: c.side, body: c.body };
+  if (c.startLine !== undefined && c.startLine < c.line) {
+    base.start_line = c.startLine;
+    base.start_side = c.startSide ?? c.side;
+  }
+  return base;
+}
 
 function formatGhApiCommand(
   session: Session,
   body: string,
   inline: PublishInlineComment[],
-  event: ReviewEvent,
+  event?: GitHubReviewEvent,
 ): string {
   const { owner, repo, number, headSha } = session.pr;
   const payloadObj: Record<string, unknown> = {
     commit_id: headSha,
     body,
-    comments: inline.map((c) => ({ path: c.path, line: c.line, side: c.side, body: c.body })),
+    comments: inline.map(toGhCommentPayload),
   };
   if (event) payloadObj.event = event;
   const json = JSON.stringify(payloadObj, null, 2);
-  let marker = 'DR_REVIEW_EOF';
+  let marker = 'DC_REVIEW_EOF';
   while (json.includes(marker)) marker += '_END';
   return `gh api -X POST repos/${owner}/${repo}/pulls/${number}/reviews --input - <<'${marker}'\n${json}\n${marker}`;
 }
@@ -31,9 +41,14 @@ export function Summary({ session }: { session: Session }) {
   const [preview, setPreview] = useState<PublishPreview | null>(null);
   const [bodyText, setBodyText] = useState('');
   const [inlineList, setInlineList] = useState<PublishInlineComment[]>([]);
-  const [mode, setMode] = useState<'inline' | 'console'>('inline');
-  const [eventType, setEventType] = useState<ReviewEvent>('');
-  const [generating, setGenerating] = useState(false);
+  const [selectedVerdict, setSelectedVerdict] = useState<GitHubReviewEvent>('COMMENT');
+  const [verdictTouched, setVerdictTouched] = useState(false);
+  const [deliveryMode, setDeliveryMode] = useState<SendDeliveryMode>('pending');
+  const [sendChannel, setSendChannel] = useState<'direct' | 'terminal'>('direct');
+  const [generatingAll, setGeneratingAll] = useState(false);
+  const [rewritingKey, setRewritingKey] = useState<string | null>(null);
+  const [promptOpenKey, setPromptOpenKey] = useState<string | null>(null);
+  const [promptDrafts, setPromptDrafts] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [err, setErr] = useState('');
   const [published, setPublished] = useState('');
@@ -46,18 +61,110 @@ export function Summary({ session }: { session: Session }) {
         setPreview(p);
         setBodyText(p.body);
         setInlineList(p.inline);
+        if (!verdictTouched && p.recommendation?.event) {
+          setSelectedVerdict(p.recommendation.event);
+        }
       })
       .catch((e) => setErr(String(e.message ?? e)));
-  }, [session.id, session.decisions, session.options.lang]);
+  }, [session.id, session.decisions, session.draftComments, session.options.lang]);
 
-  const decided = Object.values(session.decisions);
-  const bad = session.reels.filter((r) => session.decisions[r.id]?.verdict === 'bad');
-  const ok = decided.filter((d) => d.verdict === 'ok').length;
-  const total = inlineList.length + (preview?.folded.length ?? 0);
+  // Rozbudowane statystyki sesji
+  const stats = useMemo(() => {
+    const codeReels = session.reels.filter((r) => r.kind !== 'intro');
+    const severities: Record<Severity, number> = { blocker: 0, major: 0, minor: 0, info: 0 };
+    let okReels = 0;
+    let badReels = 0;
+    let aiFlags = 0;
+    let customNotes = 0;
+    const seenCustom = new Set<string>();
+    const files = new Set<string>();
+
+    for (const r of codeReels) {
+      for (const seg of r.segments) if (seg.file) files.add(seg.file);
+      const d = session.decisions[r.id];
+      if (d) {
+        if (d.verdict === 'bad') {
+          badReels += 1;
+          for (const sid of d.chosenSuggestionIds) {
+            const s = r.suggestions.find((x) => x.id === sid);
+            if (s) {
+              severities[s.severity] += 1;
+              aiFlags += 1;
+            }
+          }
+        } else {
+          okReels += 1;
+        }
+        for (const c of d.customComments) {
+          if (!seenCustom.has(c.id)) {
+            seenCustom.add(c.id);
+            customNotes += 1;
+          }
+        }
+      }
+      for (const c of session.draftComments?.[r.id] ?? []) {
+        if (!seenCustom.has(c.id)) {
+          seenCustom.add(c.id);
+          customNotes += 1;
+        }
+      }
+    }
+
+    const totalComments = inlineList.length + (preview?.folded.length ?? 0);
+    const recommended: GitHubReviewEvent =
+      preview?.recommendation?.event ??
+      (severities.blocker > 0 || severities.major > 0 || badReels > 0
+        ? 'REQUEST_CHANGES'
+        : totalComments > 0
+          ? 'COMMENT'
+          : 'APPROVE');
+
+    return {
+      codeReelsTotal: codeReels.length,
+      codeReelsReviewed: okReels + badReels,
+      okReels,
+      badReels,
+      aiFlags,
+      customNotes,
+      severities,
+      filesCount: files.size,
+      coveragePct: Math.round((session.coverage?.reviewed ?? 0) * 100),
+      totalComments,
+      recommended,
+    };
+  }, [session, inlineList.length, preview]);
+
+  const verdictReason = useMemo(() => {
+    const { severities, badReels, totalComments, coveragePct, recommended } = stats;
+    if (lang === 'pl') {
+      if (recommended === 'REQUEST_CHANGES') {
+        const heavy = severities.blocker + severities.major;
+        return heavy > 0
+          ? `Zaznaczono ${severities.blocker} blockerów i ${severities.major} majorów (${badReels} problematycznych rolek) — zalecamy Request Changes przed mergem.`
+          : `Oznaczono ${badReels} rolki jako wymagające poprawek (${totalComments} uwag) — zalecamy Request Changes.`;
+      }
+      if (recommended === 'COMMENT') {
+        return `Dodano ${totalComments} drobnych uwag/komentarzy bez blokerów ani majorów — wystarczy zwykły Comment.`;
+      }
+      return `Przejrzano ${coveragePct}% zmienionych linii bez żadnych blokerów ani uwag — PR wygląda na gotowy do Approve.`;
+    }
+    if (recommended === 'REQUEST_CHANGES') {
+      const heavy = severities.blocker + severities.major;
+      return heavy > 0
+        ? `Flagged ${severities.blocker} blocker(s) and ${severities.major} major issue(s) across ${badReels} reel(s) — recommend Request Changes before merge.`
+        : `Flagged ${badReels} reel(s) with issues (${totalComments} comments) — recommend Request Changes.`;
+    }
+    if (recommended === 'COMMENT') {
+      return `Left ${totalComments} non-blocking note(s) with zero blockers or majors — a regular Comment review fits best.`;
+    }
+    return `Reviewed ${coveragePct}% of changed lines with zero flagged issues — looks clean and ready to Approve.`;
+  }, [stats, lang]);
+
+  const effectivePublishEvent: GitHubReviewEvent | undefined = deliveryMode === 'pending' ? undefined : selectedVerdict;
 
   const ghCommand = useMemo(
-    () => formatGhApiCommand(session, bodyText, inlineList, eventType),
-    [session, bodyText, inlineList, eventType],
+    () => formatGhApiCommand(session, bodyText, inlineList, effectivePublishEvent),
+    [session, bodyText, inlineList, effectivePublishEvent],
   );
 
   const copyText = async (key: string, value: string) => {
@@ -71,8 +178,8 @@ export function Summary({ session }: { session: Session }) {
     }
   };
 
-  const generateAiComments = async () => {
-    setGenerating(true);
+  const generateAllWithAi = async () => {
+    setGeneratingAll(true);
     setErr('');
     try {
       const drafted = await api.generateComments(session.id, lang);
@@ -83,7 +190,64 @@ export function Summary({ session }: { session: Session }) {
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
-      setGenerating(false);
+      setGeneratingAll(false);
+    }
+  };
+
+  const rewriteOverall = async (userPrompt?: string) => {
+    setRewritingKey('overall');
+    setErr('');
+    try {
+      const res = await api.rewriteComment(session.id, {
+        kind: 'overall',
+        currentBody: bodyText,
+        userPrompt: userPrompt?.trim() || undefined,
+        lang,
+        recommendedEvent: selectedVerdict,
+        inlineItems: inlineList.map((c) => ({ path: c.path, line: c.line, body: c.body, severity: c.severity })),
+      });
+      setBodyText(res.body);
+      if (userPrompt) {
+        setPromptOpenKey(null);
+        setPromptDrafts((prev) => ({ ...prev, overall: '' }));
+      }
+      toast(lang === 'pl' ? 'Wiadomość przewodnia przebudowana przez AI' : 'Overall comment updated by AI', 'ok');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRewritingKey(null);
+    }
+  };
+
+  const rewriteInline = async (idx: number, userPrompt?: string) => {
+    const target = inlineList[idx];
+    if (!target) return;
+    const key = `inline-${idx}`;
+    setRewritingKey(key);
+    setErr('');
+    try {
+      const res = await api.rewriteComment(session.id, {
+        kind: 'inline',
+        currentBody: target.body,
+        userPrompt: userPrompt?.trim() || undefined,
+        lang,
+        recommendedEvent: selectedVerdict,
+        path: target.path,
+        line: target.line,
+        startLine: target.startLine,
+        side: target.side,
+        snippet: target.snippet,
+      });
+      setInlineList((prev) => prev.map((c, i) => (i === idx ? { ...c, body: res.body } : c)));
+      if (userPrompt) {
+        setPromptOpenKey(null);
+        setPromptDrafts((prev) => ({ ...prev, [key]: '' }));
+      }
+      toast(lang === 'pl' ? 'Komentarz przebudowany przez AI' : 'Inline comment rewritten by AI', 'ok');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRewritingKey(null);
     }
   };
 
@@ -91,22 +255,43 @@ export function Summary({ session }: { session: Session }) {
     setInlineList((prev) => prev.map((c, i) => (i === idx ? { ...c, body: next } : c)));
   };
 
+  const removeInline = (idx: number) => {
+    setInlineList((prev) => prev.filter((_, i) => i !== idx));
+  };
+
   const publish = async () => {
     if (!preview) return;
+    const modeDesc =
+      deliveryMode === 'pending'
+        ? lang === 'pl'
+          ? 'Wyśle prywatny szkic (Pending Review) na GitHub — widoczny tylko dla Ciebie, dopóki nie klikniesz „Submit review” na GitHubie.'
+          : 'Creates a private Pending Review draft on GitHub — visible ONLY to you until you click "Submit review" on GitHub.com.'
+        : lang === 'pl'
+          ? `Opublikuje review NATYCHMIAST jako ${selectedVerdict} (${inlineList.length} komentarzy inline).`
+          : `Submits this review PUBLICLY right away as ${selectedVerdict} (${inlineList.length} inline comment(s)).`;
+
     const confirmed = await confirmDialog({
-      title: t.publishConfirmTitle,
-      body: t.publishConfirmBody(inlineList.length, preview.folded.length),
-      confirmLabel: t.publishConfirmBtn,
+      title: deliveryMode === 'pending' ? 'Save Pending Draft on GitHub?' : `Submit ${selectedVerdict} on GitHub?`,
+      body: modeDesc,
+      confirmLabel: deliveryMode === 'pending' ? 'Save Pending Draft' : `Submit ${selectedVerdict}`,
     });
     if (!confirmed) return;
     setBusy(true);
     setErr('');
     try {
       const res = await api.publish(session.id, {
+        event: effectivePublishEvent,
         body: bodyText,
-        inline: inlineList.map(({ path, line, side, body }) => ({ path, line, side, body })),
+        inline: inlineList.map(({ path, line, side, startLine, startSide, body }) => ({
+          path,
+          line,
+          side,
+          ...(startLine !== undefined && startLine < line ? { startLine, startSide } : {}),
+          body,
+        })),
       });
       setPublished(res.url);
+      toast(lang === 'pl' ? 'Wysłano review na GitHub!' : 'Review sent to GitHub!', 'ok');
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -114,168 +299,444 @@ export function Summary({ session }: { session: Session }) {
     }
   };
 
+  const verdictOptions: { id: GitHubReviewEvent; icon: string; title: string; subtitle: string; cls: string }[] = [
+    {
+      id: 'APPROVE',
+      icon: '✅',
+      title: 'Approve',
+      subtitle: 'Clean & ready to merge',
+      cls: 'v-approve',
+    },
+    {
+      id: 'COMMENT',
+      icon: '💬',
+      title: 'Comment',
+      subtitle: 'Notes & questions, non-blocking',
+      cls: 'v-comment',
+    },
+    {
+      id: 'REQUEST_CHANGES',
+      icon: '🛑',
+      title: 'Request Changes',
+      subtitle: 'Must fix before merge',
+      cls: 'v-changes',
+    },
+  ];
+
   return (
-    <div className="summary">
+    <div className="summary summary-v2">
+      {/* Nagłówek + przycisk masowego dopracowania AI */}
       <div className="summary-top">
         <div>
-          <h2>{t.summaryTitle}</h2>
-          <p>{t.summaryStats(decided.length, session.reels.length, ok, bad.length, Math.round(session.coverage.reviewed * 100))}</p>
+          <h2>📋 Report &amp; Send Review</h2>
+          <p className="muted">
+            {session.pr.owner}/{session.pr.repo}#{session.pr.number} · {session.pr.title}
+          </p>
         </div>
-        <button className="primary" disabled={generating || total === 0} onClick={generateAiComments}>
-          {generating ? t.generatingComments : t.generateCommentsBtn}
+        <button className="primary" disabled={generatingAll || stats.totalComments === 0} onClick={generateAllWithAi}>
+          {generatingAll ? t.generatingComments : t.generateCommentsBtn}
         </button>
       </div>
+
       {session.coverage.reviewed < 1 && <div className="banner">{t.summaryIncomplete}</div>}
 
-      <h3>{t.badReelsHeading}</h3>
-      {bad.length === 0 && <p className="muted">{t.none}</p>}
-      <ul className="badlist">
-        {bad.map((r) => {
-          const d = session.decisions[r.id];
-          return (
-            <li key={r.id}>
-              <b>{r.title}</b>
-              <ul>
-                {r.suggestions.filter((s) => d.chosenSuggestionIds.includes(s.id)).map((s) => (
-                  <li key={s.id}>
-                    {s.title} <i className="sev">{s.severity}</i>
-                  </li>
-                ))}
-                {d.customComments.map((c) => (
-                  <li key={c.id}>
-                    💬 <code>{c.file}:{c.line}</code> {c.body}
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="summary-head-row">
-        <h3>{t.githubPreviewHeading}</h3>
-        <div className="summary-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === 'inline'} className={mode === 'inline' ? 'active' : ''} onClick={() => setMode('inline')}>
-            {t.tabInlinePaste} ({inlineList.length})
-          </button>
-          <button type="button" role="tab" aria-selected={mode === 'console'} className={mode === 'console' ? 'active' : ''} onClick={() => setMode('console')}>
-            {t.tabConsoleApi}
-          </button>
+      {/* Pasek rozbudowanych statystyk review */}
+      <div className="summary-kpi-grid">
+        <div className="sum-kpi">
+          <span className="sum-kpi-label">Coverage</span>
+          <strong className="sum-kpi-val">{stats.coveragePct}%</strong>
+          <span className="muted">
+            {session.coverage.reviewedLines}/{session.coverage.totalLines} lines · {stats.filesCount} files
+          </span>
+        </div>
+        <div className="sum-kpi">
+          <span className="sum-kpi-label">Reels Reviewed</span>
+          <strong className="sum-kpi-val">
+            {stats.codeReelsReviewed}/{stats.codeReelsTotal}
+          </strong>
+          <span className="muted">
+            ✓ {stats.okReels} OK · ✗ {stats.badReels} flagged
+          </span>
+        </div>
+        <div className="sum-kpi">
+          <span className="sum-kpi-label">Comments Ready</span>
+          <strong className="sum-kpi-val">{stats.totalComments}</strong>
+          <span className="muted">
+            🤖 {stats.aiFlags} AI flags · 💬 {stats.customNotes} custom
+          </span>
+        </div>
+        <div className="sum-kpi">
+          <span className="sum-kpi-label">Severities</span>
+          <div className="sum-sev-row">
+            <span className={`sev-pill sev-blocker ${stats.severities.blocker === 0 ? 'zero' : ''}`}>
+              blocker {stats.severities.blocker}
+            </span>
+            <span className={`sev-pill sev-major ${stats.severities.major === 0 ? 'zero' : ''}`}>
+              major {stats.severities.major}
+            </span>
+            <span className={`sev-pill sev-minor ${stats.severities.minor === 0 ? 'zero' : ''}`}>
+              minor {stats.severities.minor}
+            </span>
+            <span className={`sev-pill sev-info ${stats.severities.info === 0 ? 'zero' : ''}`}>
+              info {stats.severities.info}
+            </span>
+          </div>
         </div>
       </div>
 
-      {preview && mode === 'inline' && (
-        <div className="draft-section">
-          <div className="draft-card">
+      {/* Wyraźne wnioskowanie i wybór werdyktu review (Approve / Comment / Request Changes) */}
+      <section className="verdict-panel">
+        <div className="verdict-panel-head">
+          <div>
+            <h3>🧭 Review Verdict Recommendation</h3>
+            <p className="verdict-reason">{verdictReason}</p>
+          </div>
+        </div>
+        <div className="verdict-cards" role="radiogroup" aria-label="GitHub review verdict">
+          {verdictOptions.map((opt) => {
+            const isSelected = selectedVerdict === opt.id;
+            const isRecommended = stats.recommended === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                className={`verdict-card ${opt.cls} ${isSelected ? 'selected' : ''}`}
+                onClick={() => {
+                  setSelectedVerdict(opt.id);
+                  setVerdictTouched(true);
+                }}
+              >
+                <div className="verdict-card-top">
+                  <span className="verdict-icon">{opt.icon}</span>
+                  <strong>{opt.title}</strong>
+                  {isRecommended && <span className="verdict-rec-tag">✨ Recommended</span>}
+                </div>
+                <span className="muted verdict-card-sub">{opt.subtitle}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Wiadomość przewodnia review (Overall Review Comment) z AI Refresh + AI Prompt + @mentions */}
+      {preview && (
+        <section className="draft-section">
+          <div className="draft-card overall-card">
             <div className="draft-card-head">
-              <b>{t.overallCommentHeading}</b>
-              <button type="button" className="ghost" onClick={() => void copyText('summary', bodyText)}>
-                {copiedKey === 'summary' ? t.copied : t.copy}
+              <div className="draft-loc">
+                <b>📝 {t.overallCommentHeading}</b>
+                <span className={`badge verdict-mini ${selectedVerdict.toLowerCase()}`}>{selectedVerdict}</span>
+              </div>
+              <div className="draft-card-actions">
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={rewritingKey !== null}
+                  onClick={() => void rewriteOverall()}
+                  title="Regenerate overall review message with AI"
+                >
+                  {rewritingKey === 'overall' ? '⏳ Rewriting…' : '🔄 Refresh AI'}
+                </button>
+                <button
+                  type="button"
+                  className={`ghost ${promptOpenKey === 'overall' ? 'active' : ''}`}
+                  disabled={rewritingKey !== null}
+                  onClick={() => setPromptOpenKey((cur) => (cur === 'overall' ? null : 'overall'))}
+                  title="Give AI a custom prompt to rewrite this message"
+                >
+                  ✨ AI Prompt
+                </button>
+                <button type="button" className="ghost" onClick={() => void copyText('summary', bodyText)}>
+                  {copiedKey === 'summary' ? t.copied : t.copy}
+                </button>
+              </div>
+            </div>
+
+            {promptOpenKey === 'overall' && (
+              <form
+                className="ai-prompt-bar"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void rewriteOverall(promptDrafts.overall ?? '');
+                }}
+              >
+                <input
+                  autoFocus
+                  type="text"
+                  placeholder="Tell AI how to rewrite the overall comment (e.g. '2 concise sentences, friendly tone, mention @anna-k')…"
+                  value={promptDrafts.overall ?? ''}
+                  onChange={(e) => setPromptDrafts((prev) => ({ ...prev, overall: e.target.value }))}
+                />
+                <button type="submit" className="primary" disabled={rewritingKey !== null}>
+                  {rewritingKey === 'overall' ? '⏳…' : '✨ Rewrite'}
+                </button>
+                <button type="button" className="ghost" onClick={() => setPromptOpenKey(null)}>
+                  {t.cancel}
+                </button>
+              </form>
+            )}
+
+            <MentionTextarea
+              className="draft-textarea"
+              rows={Math.min(10, Math.max(4, bodyText.split('\n').length + 1))}
+              pr={session.pr}
+              value={bodyText}
+              onChange={setBodyText}
+              placeholder="Write your overall PR review message… type @ to mention someone on GitHub"
+            />
+          </div>
+
+          {/* Lista komentarzy inline z opcjami Refresh AI + AI Prompt na każdym komentarzu */}
+          <div className="draft-inline-header">
+            <h3 className="draft-subhead">
+              💬 {t.inlineCardsHeading} ({inlineList.length})
+            </h3>
+            <span className="muted">Type @ in any comment to mention GitHub collaborators.</span>
+          </div>
+
+          {inlineList.length === 0 && <p className="muted">{t.noInlineYet}</p>}
+
+          {inlineList.map((c, idx) => {
+            const key = `inline-${idx}`;
+            const isBusy = rewritingKey === key;
+            const isPromptOpen = promptOpenKey === key;
+            return (
+              <div key={`${c.path}-${c.startLine ?? ''}-${c.line}-${c.side}-${idx}`} className="draft-card">
+                <div className="draft-card-head">
+                  <div className="draft-loc">
+                    <code>{c.path}</code>
+                    <span className="badge context">
+                      {c.startLine && c.startLine < c.line
+                        ? `L${c.startLine}–L${c.line} (${c.side})`
+                        : t.lineTargetBadge(c.line, c.side)}
+                    </span>
+                    {c.severity && <span className={`sev-pill sev-${c.severity}`}>{c.severity}</span>}
+                  </div>
+                  <div className="draft-card-actions">
+                    <button
+                      type="button"
+                      className="ghost"
+                      disabled={rewritingKey !== null}
+                      onClick={() => void rewriteInline(idx)}
+                      title="Regenerate this comment fresh with AI"
+                    >
+                      {isBusy ? '⏳…' : '🔄 Refresh'}
+                    </button>
+                    <button
+                      type="button"
+                      className={`ghost ${isPromptOpen ? 'active' : ''}`}
+                      disabled={rewritingKey !== null}
+                      onClick={() => setPromptOpenKey((cur) => (cur === key ? null : key))}
+                      title="Rewrite this comment using your own AI prompt"
+                    >
+                      ✨ AI Prompt
+                    </button>
+                    <a className="btn" href={`${session.pr.url}/files`} target="_blank" rel="noreferrer">
+                      {t.openFileInPr}
+                    </a>
+                    <button type="button" className="ghost" onClick={() => void copyText(key, c.body)}>
+                      {copiedKey === key ? t.copied : t.copy}
+                    </button>
+                    <button type="button" className="ghost danger-ghost" onClick={() => removeInline(idx)} title="Remove from this review">
+                      ✕
+                    </button>
+                  </div>
+                </div>
+
+                {isPromptOpen && (
+                  <form
+                    className="ai-prompt-bar"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void rewriteInline(idx, promptDrafts[key] ?? '');
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      type="text"
+                      placeholder="Prompt for AI (e.g. 'add a ```suggestion code fix', 'make it softer', 'ask @marek-dev')…"
+                      value={promptDrafts[key] ?? ''}
+                      onChange={(e) => setPromptDrafts((prev) => ({ ...prev, [key]: e.target.value }))}
+                    />
+                    <button type="submit" className="primary" disabled={rewritingKey !== null}>
+                      {isBusy ? '⏳…' : '✨ Rewrite'}
+                    </button>
+                    <button type="button" className="ghost" onClick={() => setPromptOpenKey(null)}>
+                      {t.cancel}
+                    </button>
+                  </form>
+                )}
+
+                {c.snippet && c.snippet.length > 0 && (
+                  <div className="draft-snippet">
+                    <table>
+                      <tbody>
+                        {c.snippet.map((l, j) => {
+                          const lo = c.startLine && c.startLine < c.line ? c.startLine : c.line;
+                          const sideMatches = (c.side === 'LEFT' && l.kind === 'del') || (c.side === 'RIGHT' && l.kind !== 'del');
+                          const isTarget = l.no >= lo && l.no <= c.line && (c.startLine ? true : sideMatches);
+                          return (
+                            <tr key={j} className={`${l.kind} ${isTarget ? 'target' : ''}`}>
+                              <td className="sn-mark">{isTarget ? '→' : ''}</td>
+                              <td className="sn-no">{l.no}</td>
+                              <td className="sn-sign">{l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ''}</td>
+                              <td className="sn-code">
+                                <pre>{l.text || ' '}</pre>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                <MentionTextarea
+                  className="draft-textarea"
+                  rows={Math.min(8, Math.max(3, c.body.split('\n').length + 1))}
+                  pr={session.pr}
+                  value={c.body}
+                  onChange={(next) => updateInlineBody(idx, next)}
+                />
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {/* Jasny i czytelny wybór sposobu wysyłki na GitHub (Direct 1-Click vs Terminal gh api) */}
+      {preview && (
+        <section className="publish-panel">
+          <div className="publish-panel-head">
+            <h3>🚀 Send to GitHub</h3>
+            <div className="summary-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sendChannel === 'direct'}
+                className={sendChannel === 'direct' ? 'active' : ''}
+                onClick={() => setSendChannel('direct')}
+              >
+                🚀 1-Click Send (Recommended)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sendChannel === 'terminal'}
+                className={sendChannel === 'terminal' ? 'active' : ''}
+                onClick={() => setSendChannel('terminal')}
+              >
+                💻 Manual Terminal (`gh api`)
               </button>
             </div>
-            <textarea className="draft-textarea" rows={4} value={bodyText} onChange={(e) => setBodyText(e.target.value)} />
           </div>
 
-          <h4 className="draft-subhead">{t.inlineCardsHeading}</h4>
-          {inlineList.length === 0 && <p className="muted">{t.noInlineYet}</p>}
-          {inlineList.map((c, idx) => (
-            <div key={`${c.path}-${c.line}-${c.side}-${idx}`} className="draft-card">
-              <div className="draft-card-head">
-                <div className="draft-loc">
-                  <code>{c.path}</code>
-                  <span className="badge context">{t.lineTargetBadge(c.line, c.side)}</span>
-                </div>
-                <div className="draft-card-actions">
-                  <a className="btn" href={`${session.pr.url}/files`} target="_blank" rel="noreferrer">
-                    {t.openFileInPr}
-                  </a>
-                  <button type="button" onClick={() => void copyText(`inline-${idx}`, c.body)}>
-                    {copiedKey === `inline-${idx}` ? t.copied : t.copy}
-                  </button>
-                </div>
-              </div>
-              {c.snippet && c.snippet.length > 0 && (
-                <div className="draft-snippet">
-                  <table>
-                    <tbody>
-                      {c.snippet.map((l, j) => {
-                        const isTarget = l.no === c.line && ((c.side === 'LEFT' && l.kind === 'del') || (c.side === 'RIGHT' && l.kind !== 'del'));
-                        return (
-                          <tr key={j} className={`${l.kind} ${isTarget ? 'target' : ''}`}>
-                            <td className="sn-mark">{isTarget ? '→' : ''}</td>
-                            <td className="sn-no">{l.no}</td>
-                            <td className="sn-sign">{l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ''}</td>
-                            <td className="sn-code">
-                              <pre>{l.text || ' '}</pre>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <textarea
-                className="draft-textarea"
-                rows={Math.min(8, Math.max(3, c.body.split('\n').length + 1))}
-                value={c.body}
-                onChange={(e) => updateInlineBody(idx, e.target.value)}
-              />
-            </div>
-          ))}
-          <p className="muted">{t.previewCounts(inlineList.length, preview.folded.length)}</p>
-        </div>
-      )}
+          {sendChannel === 'direct' ? (
+            <div className="publish-direct-box">
+              <p className="muted publish-explain">
+                Dopamine Coding calls your local <code>gh</code> CLI for you — choose whether to save a <strong>private Pending Draft</strong> on GitHub first, or <strong>submit publicly right away</strong> as <strong>{selectedVerdict}</strong>.
+              </p>
 
-      {preview && mode === 'console' && (
-        <div className="draft-section">
-          <p className="muted">{t.consoleHint}</p>
-          <div className="console-controls">
-            <div className="summary-tabs" role="radiogroup">
-              {(
-                [
-                  ['', t.modePending],
-                  ['COMMENT', t.modeComment],
-                  ['REQUEST_CHANGES', t.modeRequestChanges],
-                  ['APPROVE', t.modeApprove],
-                ] as [ReviewEvent, string][]
-              ).map(([val, label]) => (
+              <div className="delivery-mode-grid" role="radiogroup" aria-label="Publish mode">
                 <button
-                  key={val || 'pending'}
                   type="button"
                   role="radio"
-                  aria-checked={eventType === val}
-                  className={eventType === val ? 'active' : ''}
-                  onClick={() => setEventType(val)}
+                  aria-checked={deliveryMode === 'pending'}
+                  className={`delivery-card ${deliveryMode === 'pending' ? 'selected' : ''}`}
+                  onClick={() => setDeliveryMode('pending')}
                 >
-                  {label}
+                  <strong>📝 Save as Private Pending Draft</strong>
+                  <span className="muted">
+                    Creates a hidden draft on GitHub visible ONLY to you. Open the PR on GitHub.com to do a final check and click “Submit review”.
+                  </span>
                 </button>
-              ))}
-            </div>
-            <button type="button" className="primary" onClick={() => void copyText('ghcmd', ghCommand)}>
-              {copiedKey === 'ghcmd' ? t.copied : t.copyCommand}
-            </button>
-          </div>
-          <pre className="preview console-cmd">{ghCommand}</pre>
-          <p className="muted">{t.previewCounts(inlineList.length, preview.folded.length)}</p>
-        </div>
-      )}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={deliveryMode === 'submit'}
+                  className={`delivery-card ${deliveryMode === 'submit' ? 'selected' : ''}`}
+                  onClick={() => setDeliveryMode('submit')}
+                >
+                  <strong>🚀 Submit Immediately as {selectedVerdict}</strong>
+                  <span className="muted">
+                    Publishes your overall comment and all {inlineList.length} inline comment(s) immediately to the PR with verdict <code>{selectedVerdict}</code>.
+                  </span>
+                </button>
+              </div>
 
-      {err && <div className="error">{err}</div>}
-      {published && (
-        <div className="banner">
-          {t.publishedBanner} <a href={published} target="_blank" rel="noreferrer">{published}</a> {t.publishedBannerTail}
-          {IS_DEMO && <div className="muted">{t.demoPublishNotice}</div>}
-        </div>
+              <div className="publish-actions-row">
+                <button
+                  type="button"
+                  className="cta publish-cta"
+                  disabled={busy || (stats.totalComments === 0 && !bodyText.trim())}
+                  onClick={publish}
+                >
+                  {busy
+                    ? t.publishing
+                    : deliveryMode === 'pending'
+                      ? `📝 Save Pending Draft on GitHub (${inlineList.length} inline)`
+                      : `🚀 Submit ${selectedVerdict} on GitHub (${inlineList.length} inline)`}
+                </button>
+                <a
+                  className="btn"
+                  href={api.exportUrl(session.id)}
+                  download={IS_DEMO ? `pr-${session.pr.number}-review.md` : undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  📄 {t.exportMarkdown}
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className="publish-terminal-box">
+              <p className="muted publish-explain">
+                <strong>Manual CLI alternative (nothing is sent automatically):</strong> copy the exact <code>gh api</code> command below and paste it into your own terminal whenever you want full manual control or want to inspect the JSON payload first.
+              </p>
+              <div className="console-controls">
+                <div className="summary-tabs" role="radiogroup">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={deliveryMode === 'pending'}
+                    className={deliveryMode === 'pending' ? 'active' : ''}
+                    onClick={() => setDeliveryMode('pending')}
+                  >
+                    📝 Pending Draft
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={deliveryMode === 'submit'}
+                    className={deliveryMode === 'submit' ? 'active' : ''}
+                    onClick={() => setDeliveryMode('submit')}
+                  >
+                    🚀 Submit ({selectedVerdict})
+                  </button>
+                </div>
+                <button type="button" className="primary" onClick={() => void copyText('ghcmd', ghCommand)}>
+                  {copiedKey === 'ghcmd' ? t.copied : t.copyCommand}
+                </button>
+              </div>
+              <pre className="preview console-cmd">{ghCommand}</pre>
+            </div>
+          )}
+
+          {err && <div className="error">{err}</div>}
+          {published && (
+            <div className="banner">
+              {t.publishedBanner}{' '}
+              <a href={published} target="_blank" rel="noreferrer">
+                {published}
+              </a>{' '}
+              {t.publishedBannerTail}
+              {IS_DEMO && <div className="muted">{t.demoPublishNotice}</div>}
+            </div>
+          )}
+        </section>
       )}
-      <div className="row">
-        <a className="btn" href={api.exportUrl(session.id)} download={IS_DEMO ? `pr-${session.pr.number}-review.md` : undefined} target="_blank" rel="noreferrer">
-          {t.exportMarkdown}
-        </a>
-        <button className="primary" disabled={busy || total === 0} onClick={publish}>
-          {busy ? t.publishing : t.publishPending}
-        </button>
-      </div>
     </div>
   );
 }

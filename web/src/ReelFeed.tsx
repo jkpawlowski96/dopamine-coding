@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CustomComment, Reel, Session } from '@dr/shared';
+import type { CustomComment, GitHubReviewEvent, Reel, Session, Severity } from '@dr/shared';
 import { api } from './api';
 import {
   BAD_EMOJI,
@@ -91,16 +91,37 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     (r: Reel): Draft => {
       if (drafts[r.id]) return drafts[r.id];
       const d = session.decisions[r.id];
-      return d ? { chosen: d.chosenSuggestionIds, comments: d.customComments } : EMPTY;
+      if (d) return { chosen: d.chosenSuggestionIds, comments: d.customComments };
+      const savedDraft = session.draftComments?.[r.id];
+      if (savedDraft?.length) return { chosen: [], comments: savedDraft };
+      return EMPTY;
     },
-    [drafts, session.decisions],
+    [drafts, session.decisions, session.draftComments],
   );
   const setDraft = (id: string, fn: (d: Draft) => Draft) =>
     setDrafts((all) => {
       const d = session.decisions[id];
-      const base = all[id] ?? (d ? { chosen: d.chosenSuggestionIds, comments: d.customComments } : EMPTY);
+      const savedDraft = session.draftComments?.[id];
+      const base =
+        all[id] ??
+        (d
+          ? { chosen: d.chosenSuggestionIds, comments: d.customComments }
+          : savedDraft?.length
+            ? { chosen: [], comments: savedDraft }
+            : EMPTY);
       return { ...all, [id]: fn(base) };
     });
+
+  const persistComments = (r: Reel, nextComments: CustomComment[]) => {
+    setDraft(r.id, (d) => ({ ...d, comments: nextComments }));
+    api
+      .setComments(session.id, r.id, nextComments)
+      .then((s) => {
+        onSession(s);
+        setErr('');
+      })
+      .catch((e) => setErr(e instanceof Error ? e.message : String(e)));
+  };
 
   // ---- nawigacja z animacją: stara karta wylatuje, nowa wjeżdża z przeciwnej strony ----
   const go = (to: number, dir: Dir, animateLeave = true) => {
@@ -169,8 +190,16 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     if (p) burst(p.x, p.y, emojis, n);
   };
 
-  const decide = (r: Reel, verdict: 'ok' | 'bad', opts: { swiped?: boolean } = {}) => {
+  const decide = (r: Reel, verdict: 'ok' | 'bad', opts: { swiped?: boolean; pendingComment?: CustomComment } = {}) => {
     const d = draftOf(r);
+    const mergedComments = opts.pendingComment
+      ? d.comments.some((c) => c.id === opts.pendingComment!.id)
+        ? d.comments.map((c) => (c.id === opts.pendingComment!.id ? opts.pendingComment! : c))
+        : [...d.comments, opts.pendingComment]
+      : d.comments;
+    if (opts.pendingComment) {
+      setDraft(r.id, (cur) => ({ ...cur, comments: mergedComments }));
+    }
     const first = Object.keys(session.decisions).length === 0;
     const okSet = isSarcastic ? SARCASTIC_OK_EMOJI : OK_EMOJI;
     const badSet = isSarcastic ? SARCASTIC_BAD_EMOJI : BAD_EMOJI;
@@ -179,7 +208,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     const idx = list.findIndex((x) => x.id === r.id);
     go(idx + 1, verdict === 'ok' ? 'right' : 'left', !opts.swiped);
     api
-      .decide(session.id, r.id, verdict, verdict === 'bad' ? d.chosen : [], d.comments)
+      .decide(session.id, r.id, verdict, verdict === 'bad' ? d.chosen : [], mergedComments)
       .then((s) => {
         onSession(s);
         setErr('');
@@ -353,8 +382,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   const onPointerDown = (e: React.PointerEvent) => {
     if (!swipeable) return;
     const t = e.target as HTMLElement;
-    if (t.closest('button, input, textarea, select, label, a, td.no, .comment-row')) return;
-    if (e.pointerType === 'mouse' && t.closest('td.code')) return; // myszą zaznacza się kod
+    if (t.closest('button, input, textarea, select, label, a, td.no, .segment, .comment-row, .mention-popover')) return;
     drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, active: false };
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -487,6 +515,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
       return (
         <ReelCard
           reel={r}
+          pr={session.pr}
           index={list.indexOf(r) === -1 ? pos : list.indexOf(r)}
           total={list.length}
           active={live}
@@ -495,9 +524,15 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
           progress={progress}
           hud={live ? hud : undefined}
           onToggle={(sid) => setDraft(r.id, (d) => ({ ...d, chosen: d.chosen.includes(sid) ? d.chosen.filter((x) => x !== sid) : [...d.chosen, sid] }))}
-          onAddComment={(cm: CustomComment) => setDraft(r.id, (d) => ({ ...d, comments: [...d.comments, cm] }))}
-          onRemoveComment={(cid) => setDraft(r.id, (d) => ({ ...d, comments: d.comments.filter((x) => x.id !== cid) }))}
-          onDecide={(v) => decide(r, v)}
+          onAddComment={(cm: CustomComment) => persistComments(r, [...draftOf(r).comments, cm])}
+          onUpdateComment={(cm: CustomComment) =>
+            persistComments(
+              r,
+              draftOf(r).comments.map((x) => (x.id === cm.id ? cm : x)),
+            )
+          }
+          onRemoveComment={(cid) => persistComments(r, draftOf(r).comments.filter((x) => x.id !== cid))}
+          onDecide={(v, pendingComment) => decide(r, v, { pendingComment })}
           onUndo={() => void undo(r)}
           onSkip={() => void skip(r)}
           onUnsure={() => void unsure(r)}
@@ -562,9 +597,79 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
         </div>
       );
     }
+    const severities: Record<Severity, number> = { blocker: 0, major: 0, minor: 0, info: 0 };
+    let aiSuggestionsCount = 0;
+    let customCommentsCount = 0;
+    const seenCustom = new Set<string>();
+    const touchedFiles = new Set<string>();
+
+    for (const r of codeReels) {
+      for (const seg of r.segments) if (seg.file) touchedFiles.add(seg.file);
+      const d = session.decisions[r.id];
+      if (d) {
+        if (d.verdict === 'bad') {
+          for (const sid of d.chosenSuggestionIds) {
+            const s = r.suggestions.find((x) => x.id === sid);
+            if (s) {
+              severities[s.severity] += 1;
+              aiSuggestionsCount += 1;
+            }
+          }
+        }
+        for (const c of d.customComments) {
+          if (!seenCustom.has(c.id)) {
+            seenCustom.add(c.id);
+            customCommentsCount += 1;
+          }
+        }
+      }
+      for (const c of session.draftComments?.[r.id] ?? []) {
+        if (!seenCustom.has(c.id)) {
+          seenCustom.add(c.id);
+          customCommentsCount += 1;
+        }
+      }
+    }
+
+    const totalComments = aiSuggestionsCount + customCommentsCount;
+    const skippedOnly = session.skipped.filter((x) => !x.unsure).length;
+    const unsureOnly = session.skipped.filter((x) => x.unsure).length;
+    const covPct = Math.round(session.coverage.reviewed * 100);
+    const recEvent: GitHubReviewEvent =
+      severities.blocker > 0 || severities.major > 0 || badCount > 0
+        ? 'REQUEST_CHANGES'
+        : totalComments > 0 || severities.minor > 0 || severities.info > 0
+          ? 'COMMENT'
+          : 'APPROVE';
+
+    const recMeta: Record<GitHubReviewEvent, { icon: string; label: string; reason: string; cls: string }> = {
+      APPROVE: {
+        icon: '✅',
+        label: 'Recommended: Approve',
+        reason: `0 flagged issues across ${covPct}% of changed lines — clean and ready to merge.`,
+        cls: 'ok',
+      },
+      COMMENT: {
+        icon: '💬',
+        label: 'Recommended: Inline Comment',
+        reason: `${totalComments} non-blocking note${totalComments === 1 ? '' : 's'} left — no blockers or major issues.`,
+        cls: 'info',
+      },
+      REQUEST_CHANGES: {
+        icon: '🛑',
+        label: 'Recommended: Request Changes',
+        reason:
+          severities.blocker + severities.major > 0
+            ? `${severities.blocker} blocker · ${severities.major} major issue${severities.major === 1 ? '' : 's'} flagged across ${badCount} reel${badCount === 1 ? '' : 's'}.`
+            : `${badCount} reel${badCount === 1 ? '' : 's'} flagged with problems (${totalComments} comment${totalComments === 1 ? '' : 's'}) to fix before merge.`,
+        cls: 'bad',
+      },
+    };
+    const rec = recMeta[recEvent];
+
     return (
       <div className="stage-center">
-        <div className="endcard">
+        <div className="endcard endcard-rich">
           {session.generatingRound !== null ? (
             <>
               <div className="end-emoji cooking-emoji">🍳</div>
@@ -580,32 +685,111 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
                   <p className="muted">{t.cookingRoundSub}</p>
                 </>
               )}
+              <button className="cta end-primary-cta" onClick={onSummary}>
+                📋 {t.summaryAndPublish}
+              </button>
+              <div className="stage-switch">{trackSwitch}</div>
             </>
           ) : (
             <>
-              <div className="end-emoji">🏆</div>
-              <h2 className="end-title">{t.roundComplete(session.currentRound)}</h2>
-              <p>{t.linesReviewedLine(session.coverage.reviewedLines, session.coverage.totalLines, Math.round(session.coverage.reviewed * 100))}</p>
-              <div className="end-stats">
-                <span className="es ok">{t.statOk(okCount)}</span>
-                <span className="es bad">{t.statBad(badCount)}</span>
-                <span className="es">{t.statSkipped(session.skipped.filter((x) => !x.unsure).length)}</span>
-                <span className="es">{t.statUnsure(session.skipped.filter((x) => x.unsure).length)}</span>
-                <span className="es">📖 {session.introDone ? t.statIntroDone : t.statIntroPartial(introRead, introReels.length)}</span>
+              <div className="end-top">
+                <div className="end-emoji">🏆</div>
+                <div>
+                  <h2 className="end-title">{t.roundComplete(session.currentRound)}</h2>
+                  <div className={`end-verdict-pill ${rec.cls}`}>
+                    <strong>
+                      {rec.icon} {rec.label}
+                    </strong>
+                    <span>{rec.reason}</span>
+                  </div>
+                </div>
               </div>
+
+              {/* Główna akcja NA GÓRZE: Report & Send przed opcjonalną Rundą 2 */}
+              <div className="end-primary-box">
+                <button className="cta end-primary-cta" onClick={onSummary}>
+                  📋 {t.summaryAndPublish}
+                </button>
+                <span className="muted end-primary-sub">
+                  Review your verdict, rewrite comments with AI, or send directly to GitHub.
+                </span>
+              </div>
+
+              {/* Rozbudowane statystyki z review */}
+              <div className="end-analytics-grid">
+                <div className="end-metric-card">
+                  <div className="end-metric-head">
+                    <span className="muted">Code coverage</span>
+                    <strong>{covPct}%</strong>
+                  </div>
+                  <div className="end-cov-bar">
+                    <div className="end-cov-fill" style={{ width: `${Math.min(100, covPct)}%` }} />
+                  </div>
+                  <div className="end-metric-sub muted">
+                    {session.coverage.reviewedLines} / {session.coverage.totalLines} lines · {touchedFiles.size} file
+                    {touchedFiles.size === 1 ? '' : 's'}
+                  </div>
+                </div>
+
+                <div className="end-metric-card">
+                  <div className="end-metric-head">
+                    <span className="muted">Reel decisions</span>
+                    <strong>
+                      {codeDone}/{codeReels.length}
+                    </strong>
+                  </div>
+                  <div className="end-metric-chips">
+                    <span className="es ok">✓ {okCount} OK</span>
+                    <span className="es bad">✗ {badCount} Flagged</span>
+                    {skippedOnly > 0 && <span className="es">↷ {skippedOnly}</span>}
+                    {unsureOnly > 0 && <span className="es">🤷 {unsureOnly}</span>}
+                  </div>
+                </div>
+
+                <div className="end-metric-card">
+                  <div className="end-metric-head">
+                    <span className="muted">Comments &amp; severities</span>
+                    <strong>{totalComments}</strong>
+                  </div>
+                  <div className="end-metric-chips">
+                    <span className="es">🤖 {aiSuggestionsCount} AI</span>
+                    <span className="es">💬 {customCommentsCount} custom</span>
+                    {severities.blocker > 0 && <span className="es bad">blocker: {severities.blocker}</span>}
+                    {severities.major > 0 && <span className="es bad">major: {severities.major}</span>}
+                    {severities.minor > 0 && <span className="es">minor: {severities.minor}</span>}
+                    {severities.info > 0 && <span className="es">info: {severities.info}</span>}
+                  </div>
+                </div>
+
+                <div className="end-metric-card">
+                  <div className="end-metric-head">
+                    <span className="muted">Context &amp; rounds</span>
+                    <strong>R{session.currentRound}</strong>
+                  </div>
+                  <div className="end-metric-sub muted">
+                    📖 {session.introDone ? t.statIntroDone : t.statIntroPartial(introRead, introReels.length)} ·{' '}
+                    {session.currentRound} round{session.currentRound === 1 ? '' : 's'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Opcjonalna Runda N+1 wyraźnie NIŻEJ niż Report & Send */}
               {session.canUnlockNext && (
-                <>
-                  <p className="muted">{t.wantMore}</p>
-                  <button className="cta" onClick={unlock} disabled={unlocking}>
+                <div className="end-next-round-box">
+                  <div className="end-next-round-copy">
+                    <strong>🔍 Want a deeper second pass?</strong>
+                    <span className="muted">{t.wantMore}</span>
+                  </div>
+                  <button className="ghost end-round-btn" onClick={unlock} disabled={unlocking}>
                     {t.unlockRound(session.currentRound + 1)}
                   </button>
-                </>
+                </div>
               )}
+
               {session.statusDetail && <p className="muted">{session.statusDetail}</p>}
+              <div className="stage-switch">{trackSwitch}</div>
             </>
           )}
-          <button onClick={onSummary}>{t.summaryAndPublish}</button>
-          <div className="stage-switch">{trackSwitch}</div>
         </div>
       </div>
     );

@@ -183,3 +183,8 @@ export const DraftCommentsSchema = z.object({
   ),
 });
 export type DraftComments = z.infer<typeof DraftCommentsSchema>;
+
+export const RewriteCommentSchema = z.object({
+  body: z.string().min(1).describe('rewritten, ready-to-post GitHub review comment in Markdown'),
+});
+export type RewriteCommentResult = z.infer<typeof RewriteCommentSchema>;

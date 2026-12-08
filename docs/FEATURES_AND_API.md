@@ -27,8 +27,8 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
 - **PR Map & Intro Slides:** before diving into code, the AI maps the PR's goal, modules, decisions, and generates context slides using a **10-style AI slide catalog** (including flow, compare, list, risks, scope, timeline, etc.).
 - **Interactive Intro Controls:** tap **Explain better** on any intro slide to unpack it in a clearer visual format, or **More slides** for deeper context, or jump straight **To code**.
 - **12×8 Grid Code Reels:** a **10-style code reel catalog** placing caller/callee or before/after blocks side by side with relation arrows (`calls`, `data`, `depends`, `conflict`, `relates`, `tests`) and severity levels (`info`, `minor`, `major`, `blocker`).
-- **Fast Review Loop:** tap **✅ OK**, **🐛 Problem**, **🤷 Unsure**, or **↷ Skip** (with full undo and **Faster** mode), revisit skipped/unsure items in subsequent **Rounds**, and celebrate completion with dopamine FX (respecting `prefers-reduced-motion`).
-- **AI Comment Drafting & Publishing:** turn your reel selections and custom inline notes into polished AI-generated review comments, preview inline snippets and the exact `gh api` payload, **Publish to GitHub** with explicit confirmation, or **Export as Markdown**.
+- **Fast Review Loop & Multi-Line Inline Comments:** tap **✅ OK**, **🐛 Problem**, **🤷 Unsure**, or **↷ Skip** (with full undo and **Faster** mode); click anywhere on a code line or **drag across multiple lines** to leave single- or multi-line (`start_line`–`line`) inline comments with live **GitHub `@mention` autocomplete** — saved immediately to the session so notes are never lost.
+- **Report & Send (Verdict Reasoning, AI Rewrite & Publishing):** rich review analytics (coverage, severities, OK/flagged breakdown), clear recommendation (**Approve** / **Comment** / **Request Changes**), **🔄 Refresh AI** & **✨ AI Prompt** rewriting on both the overall review comment and every individual inline comment, and **1-Click Send** (Private Pending Draft or immediate submit) plus **Manual Terminal (`gh api`)** and **Export Markdown**.
 
 ### 📬 PR Boards (`PRs`)
 - **My PRs:** overview of your `open`, `merged`, `closed`, or `all` pull requests with CI check states, review decisions, merge readiness, and a **PR Fix Modal** that locates your local git clone (`DC_REPOS_DIR` + standard workspace folders) and prepares/launches fix commands.
@@ -129,7 +129,8 @@ GET    /api/sessions/:id                     Get full session state
 DELETE /api/sessions/:id                     Delete a session
 GET    /api/sessions/:id/events              SSE stream for live session updates
 PUT    /api/sessions/:id/decisions/:reelId   Save decision (ok/bad, suggestions, custom comments)
-DELETE /api/sessions/:id/decisions/:reelId   Undo decision on a reel
+PUT    /api/sessions/:id/reels/:reelId/comments  Immediately persist single/multi-line custom comments
+DELETE /api/sessions/:id/decisions/:reelId   Undo decision on a reel (preserves custom comments)
 POST   /api/sessions/:id/reels/:reelId/skip  Skip a reel to next round
 POST   /api/sessions/:id/reels/:reelId/unsure Mark reel unsure / regenerate clarity
 POST   /api/sessions/:id/faster              Speed up remaining reel generation
@@ -139,7 +140,8 @@ POST   /api/sessions/:id/rounds/next         Unlock next review round
 POST   /api/sessions/:id/reset               Reset & regenerate session with new options
 GET    /api/sessions/:id/publish/preview     Preview review body, inline comments & gh api command
 POST   /api/sessions/:id/comments/generate   Generate polished AI review comments from decisions
-POST   /api/sessions/:id/publish             Publish review to GitHub (requires confirm: true)
+POST   /api/sessions/:id/comments/rewrite    Refresh or rewrite overall or single inline comment with optional AI prompt
+POST   /api/sessions/:id/publish             Send review to GitHub (Pending Draft or immediate APPROVE/COMMENT/REQUEST_CHANGES)
 GET    /api/sessions/:id/export.md           Export review summary as Markdown
 ```
 
@@ -148,6 +150,7 @@ GET    /api/sessions/:id/export.md           Export review summary as Markdown
 GET    /api/github/my-prs                    Your PRs (?state=open|merged|closed|all&refresh=1)
 GET    /api/github/review-prs                Review Radar PRs (?state=...&teams=org/team1,org/team2&refresh=1)
 GET    /api/github/watched-prs               PR Watchlist (?refresh=1)
+GET    /api/github/mention-users             GitHub users for @mention autocomplete (?owner=...&repo=...&pr=...&q=...)
 POST   /api/github/watched-prs               Add PR URL + optional note to Watchlist
 DELETE /api/github/watched-prs               Remove PR URL from Watchlist
 POST   /api/local/resolve-repos              Find local git clones matching owner/repo list

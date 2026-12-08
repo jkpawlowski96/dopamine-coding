@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import type { AiModelOption, AiProvider, AiProviderInfo, PrMap, ProvidersResponse, Reel } from '@dr/shared';
+import type { AiModelOption, AiProvider, AiProviderInfo, PrMap, ProvidersResponse, Reel, RewriteCommentRequest } from '@dr/shared';
 import type { Piece } from '../render.js';
 import { dcEnv } from '../env.js';
 import { agyBin, listAgyModels } from './agyCli.js';
 import { claudeBin } from './claudeCli.js';
-import type { DraftComments, IntroSlide, RawReel } from './schemas.js';
+import type { DraftComments, IntroSlide, RawReel, RewriteCommentResult } from './schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
 
 export const CLAUDE_MODELS: AiModelOption[] = [
@@ -132,5 +132,9 @@ export class RouterEngine implements ReviewEngine {
 
   draftComments(ctx: EngineContext, seeds: CommentSeed[], foldedNotes: string[]): Promise<DraftComments> {
     return this.pick(ctx).draftComments(ctx, seeds, foldedNotes);
+  }
+
+  rewriteComment(ctx: EngineContext, req: RewriteCommentRequest): Promise<RewriteCommentResult> {
+    return this.pick(ctx).rewriteComment(ctx, req);
   }
 }

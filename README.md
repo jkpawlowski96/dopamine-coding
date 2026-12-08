@@ -7,7 +7,14 @@
 <br />
 <br />
 
-[![Try Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Try%20Live%20Demo-Interactive%20App-d62976?style=for-the-badge)](https://jkpawlowski96.github.io/dopamine-coding/)
+<a href="https://jkpawlowski96.github.io/dopamine-coding/">
+  <img src="docs/assets/try-me-banner.svg" alt="TRY ME LIVE — Click & test the full Dopamine Coding interactive demo right in your browser (no install needed)" width="100%" />
+</a>
+
+<br />
+<br />
+
+[![Try Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Try%20Live%20Demo-Click%20to%20Play-d62976?style=for-the-badge)](https://jkpawlowski96.github.io/dopamine-coding/)
 [![AI 1-Prompt Install](https://img.shields.io/badge/%F0%9F%A4%96%20AI%20End--to--End-Install%20Prompts-7c4dff?style=for-the-badge)](docs/AI_INSTALL.md)
 [![macOS Guide](https://img.shields.io/badge/%F0%9F%8D%8E%20macOS-Install%20Guide-1f2937?style=for-the-badge)](docs/INSTALL_MACOS.md)
 [![Linux Guide](https://img.shields.io/badge/%F0%9F%90%A7%20Linux-Install%20Guide-1f2937?style=for-the-badge)](docs/INSTALL_LINUX.md)
@@ -100,26 +107,31 @@ Replace a dozen scattered GitHub tabs with fast, priority-sorted tables across e
 
 ---
 
-### 4. 🎬 Swipeable AI Code Review Reels
+### 4. 🎬 Swipeable AI Code Review Reels, Multi-Line `@mentions` & Smart Report & Send
 
-When it's time to review code, paste any PR link (or click **Review** right from the tables) and let AI turn giant diffs into visual intro slides and bite-sized **12×8 grid code reels** (powered by a **10×10 AI slide &amp; reel catalog**). Tap **OK**, **Bad**, **Not sure**, or **Skip**, then generate AI-polished inline comments and publish straight to GitHub.
+When it's time to review code, paste any PR link (or click **Review** right from the tables) and let AI turn giant diffs into visual intro slides and bite-sized **12×8 grid code reels**. Click anywhere on a line — or **drag across multiple lines** — to leave inline notes with live **GitHub `@mention` autocomplete**, then finish on the **Report & Send** screen with smart verdict recommendations (`Approve` / `Comment` / `Request Changes`), per-comment **AI Refresh & Custom Prompt rewrite**, and crystal-clear **1-Click Send** (Private Pending Draft or Submit Immediately) or **Manual Terminal (`gh api`)**.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/04-reel-code.png" alt="AI Code Review Reel showing diff hunks, Edge Cases panel, False-positive risk callout and one-tap review buttons" width="100%" />
+      <img src="docs/assets/screenshots/04-reel-code.png" alt="AI Code Review Reel showing click-or-drag multi-line comments with GitHub @mentions, Edge Cases panel and one-tap review decisions" width="100%" />
       <br /><br />
-      <strong>💻 12×8 Code Reels &amp; Risk Callouts</strong><br />
-      Code hunks paired with edge-case checklists, false-positive warnings, relation arrows, severity suggestions, and keyboard-first decisions (<code>O</code> OK · <code>X</code> Bad · <code>N</code> Not sure · <code>S</code> Skip).
+      <strong>💻 12×8 Code Reels, Multi-Line Comments &amp; <code>@mentions</code></strong><br />
+      Click any line or drag across multiple lines (<code>L6–L10</code>) to attach inline notes with GitHub <code>@mention</code> autocomplete, alongside edge-case checklists, risk callouts &amp; keyboard decisions.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/03-reel-intro.png" alt="Cinematic AI Intro Context Slide with Got it, Explain better and To code controls" width="100%" />
+      <img src="docs/assets/screenshots/09-report-send.png" alt="Report & Send Review screen with coverage analytics, Verdict Recommendation, Overall Review Comment and per-comment AI Refresh & Prompt rewrite" width="100%" />
       <br /><br />
-      <strong>📖 Cinematic AI Intro Context Slides</strong><br />
-      Grasp the <em>what</em> and <em>why</em> before reading a single diff line. Tap <strong>Got it</strong>, ask AI to <strong>Explain better</strong> or generate <strong>More slides</strong>, or jump straight <strong>To code</strong>.
+      <strong>📋 Report &amp; Send — Verdict Reasoning &amp; AI Rewrite</strong><br />
+      Rich review stats, smart <strong>Approve / Comment / Request Changes</strong> reasoning, per-comment <strong>🔄 Refresh AI</strong> &amp; <strong>✨ AI Prompt</strong> rewriting, and 1-click Private Pending Draft or immediate GitHub submit.
     </td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/assets/screenshots/03-reel-intro.png" alt="Cinematic AI Intro Context Slide with Got it, Explain better and To code controls" width="84%" /><br />
+  <em>📖 Cinematic AI Intro Context Slides — grasp the <strong>what</strong> and <strong>why</strong> before reading a single diff line (<strong>Got it</strong> · <strong>Explain better</strong> · <strong>More slides</strong> · <strong>To code</strong>).</em>
+</p>
 
 ---
 

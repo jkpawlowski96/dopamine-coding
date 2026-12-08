@@ -12,6 +12,9 @@ import type {
   AppUpdateStatus,
   AppVersionInfo,
   CustomComment,
+  GitHubMentionUser,
+  GitHubMentionsResponse,
+  GitHubReviewEvent,
   GitHubTeamInfo,
   LaunchTerminalRequest,
   LaunchTerminalResponse,
@@ -24,9 +27,12 @@ import type {
   Reel,
   ReviewPrItem,
   ReviewPrsResponse,
+  ReviewRecommendation,
   ReviewTone,
+  RewriteCommentRequest,
   Session,
   SessionSummary,
+  Severity,
   UiLang,
   WatchedPrItem,
   WatchedPrsResponse,
@@ -187,18 +193,41 @@ export function setDemoSessionLang(id: string, lang: UiLang): void {
   emit(id);
 }
 
-function findDemoSnippet(s: Session, file: string, line: number, side: 'LEFT' | 'RIGHT') {
+function findDemoSnippet(
+  s: Session,
+  file: string,
+  line: number,
+  side: 'LEFT' | 'RIGHT',
+  startLine?: number,
+  startSide?: 'LEFT' | 'RIGHT',
+) {
   const targetSide = side === 'LEFT' ? 'L' : 'R';
   for (const r of s.reels) {
     for (const seg of r.segments) {
       if (seg.file !== file) continue;
-      const idx = seg.lines.findIndex((l) => l.no === line && (l.kind === 'del' ? 'L' : 'R') === targetSide);
-      if (idx === -1) continue;
-      return seg.lines.slice(Math.max(0, idx - 1), Math.min(seg.lines.length, idx + 2));
+      const endIdx = seg.lines.findIndex((l) => l.no === line && (l.kind === 'del' ? 'L' : 'R') === targetSide);
+      if (endIdx === -1) continue;
+      let startIdx = endIdx;
+      if (startLine !== undefined && startLine < line) {
+        const sSide = (startSide ?? side) === 'LEFT' ? 'L' : 'R';
+        const found = seg.lines.findIndex((l) => l.no === startLine && (l.kind === 'del' ? 'L' : 'R') === sSide);
+        if (found !== -1 && found <= endIdx) startIdx = found;
+      }
+      return seg.lines.slice(Math.max(0, startIdx - 1), Math.min(seg.lines.length, endIdx + 2));
     }
   }
   return undefined;
 }
+
+const DEMO_MENTION_USERS: GitHubMentionUser[] = [
+  { login: 'jkpawlowski96', name: 'Jakub Pawłowski', role: 'author' },
+  { login: 'anna-k', name: 'Anna Kowalska', role: 'reviewer' },
+  { login: 'marek-dev', name: 'Marek Nowak', role: 'reviewer' },
+  { login: 'kasia-fe', name: 'Kasia Zielińska', role: 'participant' },
+  { login: 'tomasz-sec', name: 'Tomasz Wiśniewski', role: 'collaborator' },
+  { login: 'ola-ui', name: 'Ola Kamińska', role: 'collaborator' },
+  { login: 'piotr-sre', name: 'Piotr Wójcik', role: 'collaborator' },
+];
 
 const DEMO_POLISHED: Record<UiLang, Record<string, string>> = {
   en: {
@@ -247,13 +276,49 @@ function buildDemoPreview(s: Session, polished = false, overrideLang?: UiLang): 
   const inline: PublishPreview['inline'] = [];
   const folded: PublishPreview['folded'] = [];
 
+  const seenCustom = new Set<string>();
+  const severities: Record<Severity, number> = { blocker: 0, major: 0, minor: 0, info: 0 };
+  const highlights: string[] = [];
+  let badReels = 0;
+  let okReels = 0;
+  let customCount = 0;
+
+  const addCustom = (c: CustomComment) => {
+    if (seenCustom.has(c.id)) return;
+    seenCustom.add(c.id);
+    customCount += 1;
+    if (c.line <= 0) {
+      folded.push({ file: c.file, line: 0, body: c.body });
+      highlights.push(`- \`${c.file}\` — ${c.body.trim().split('\n')[0].slice(0, 100)}`);
+      return;
+    }
+    const side = c.side === 'L' ? 'LEFT' : 'RIGHT';
+    const hasRange = c.startLine !== undefined && c.startLine < c.line;
+    const startSide = hasRange ? ((c.startSide ?? c.side) === 'L' ? 'LEFT' : 'RIGHT') : undefined;
+    inline.push({
+      path: c.file,
+      line: c.line,
+      side,
+      ...(hasRange ? { startLine: c.startLine, startSide } : {}),
+      body: c.body,
+      snippet: findDemoSnippet(s, c.file, c.line, side, hasRange ? c.startLine : undefined, startSide),
+    });
+    const loc = hasRange ? `${c.file}:${c.startLine}-${c.line}` : `${c.file}:${c.line}`;
+    highlights.push(`- \`${loc}\` — ${c.body.trim().split('\n')[0].slice(0, 100)}`);
+  };
+
   for (const r of s.reels) {
     const d = s.decisions[r.id];
     if (!d) continue;
+    if (r.kind !== 'intro') {
+      if (d.verdict === 'bad') badReels += 1;
+      else okReels += 1;
+    }
     if (d.verdict === 'bad') {
       for (const sid of d.chosenSuggestionIds) {
         const sug = r.suggestions.find((x) => x.id === sid);
         if (!sug) continue;
+        severities[sug.severity] += 1;
         const body = polished && DEMO_POLISHED[lang]?.[sid] ? DEMO_POLISHED[lang][sid] : `**${sug.title}** _(${sug.severity})_\n\n${sug.detail}`;
         if (sug.anchor) {
           const side = sug.anchor.side === 'L' ? 'LEFT' : 'RIGHT';
@@ -261,44 +326,71 @@ function buildDemoPreview(s: Session, polished = false, overrideLang?: UiLang): 
             path: sug.anchor.file,
             line: sug.anchor.line,
             side,
+            severity: sug.severity,
             body,
             snippet: findDemoSnippet(s, sug.anchor.file, sug.anchor.line, side),
           });
+          highlights.push(`- \`${sug.anchor.file}:${sug.anchor.line}\` _(${sug.severity})_ — **${sug.title}**`);
         } else {
           folded.push({ file: r.title, line: 1, body });
+          highlights.push(`- \`${r.title}\` _(${sug.severity})_ — **${sug.title}**`);
         }
       }
     }
-    for (const c of d.customComments) {
-      const side = c.side === 'L' ? 'LEFT' : 'RIGHT';
-      inline.push({
-        path: c.file,
-        line: c.line,
-        side,
-        body: c.body,
-        snippet: findDemoSnippet(s, c.file, c.line, side),
-      });
-    }
+    for (const c of d.customComments) addCustom(c);
+  }
+  for (const list of Object.values(s.draftComments ?? {})) {
+    for (const c of list) addCustom(c);
   }
 
-  const summaryIntro: Record<UiLang, string> = {
-    en: polished
-      ? `Thanks for the PR! Overall the retry helper and PR cache are clean and easy to follow. Left ${inline.length} concrete inline suggestion${inline.length === 1 ? '' : 's'} below covering edge cases around error matching, non-idempotent commands, and cache invalidation.`
-      : `Review prepared with dopamine-coding: ${Object.keys(s.decisions).length} reels reviewed, ${inline.length} inline comment(s).`,
-    pl: polished
-      ? `Dzięki za PR! Helper retry i cache metadanych są bardzo czytelne. Zostawiłem ${inline.length} konkretnych komentarzy inline poniżej (dopasowanie błędów, komendy nieidempotentne i odświeżanie cache).`
-      : `Review przygotowany w dopamine-coding: ${Object.keys(s.decisions).length} rolek ocenionych, ${inline.length} komentarzy inline.`,
-    es: polished
-      ? `¡Gracias por el PR! El helper de reintentos y la caché están muy claros. Dejé ${inline.length} sugerencias concretas en línea sobre detección de errores, comandos no idempotentes e invalidación de caché.`
-      : `Revisión preparada con dopamine-coding: ${Object.keys(s.decisions).length} reels evaluados, ${inline.length} comentarios en línea.`,
+  let recEvent: GitHubReviewEvent = 'APPROVE';
+  if (severities.blocker > 0 || severities.major > 0 || badReels > 0) recEvent = 'REQUEST_CHANGES';
+  else if (inline.length > 0 || customCount > 0 || severities.minor > 0 || severities.info > 0) recEvent = 'COMMENT';
+
+  const recommendation: ReviewRecommendation = {
+    event: recEvent,
+    severities,
+    badReels,
+    okReels,
+    inlineCount: inline.length,
+    customCount,
+    coveragePct: Math.round((s.coverage?.reviewed ?? 0) * 100),
   };
 
-  const summaryLines = [summaryIntro[lang]];
+  const totalItems = inline.length + folded.length;
+  const leadByLang: Record<UiLang, Record<GitHubReviewEvent, string>> = {
+    en: {
+      APPROVE: `Looks great! I reviewed **${s.pr.title}** end-to-end and everything looks clean and ready to merge. 🚀`,
+      COMMENT: `Thanks for the PR! Overall the changes look solid — I left **${totalItems} small note${totalItems === 1 ? '' : 's'}** inline for consideration (no blockers).`,
+      REQUEST_CHANGES: polished
+        ? `Thanks for the PR! Overall the retry helper and PR cache are clean and easy to follow, though I flagged **${totalItems} item${totalItems === 1 ? '' : 's'}** to tighten up before merge:`
+        : `Thanks for putting this PR together! I went through the changes and flagged **${totalItems} item${totalItems === 1 ? '' : 's'}** to address before merge:`,
+    },
+    pl: {
+      APPROVE: `Wygląda super! Przejrzałem **${s.pr.title}** od początku do końca — kod jest czysty i gotowy do merge'a. 🚀`,
+      COMMENT: `Dzięki za PR! Całość wygląda solidnie — zostawiłem **${totalItems} ${totalItems === 1 ? 'drobną uwagę' : 'drobne uwagi'}** inline (bez blokerów).`,
+      REQUEST_CHANGES: polished
+        ? `Dzięki za PR! Helper retry i cache metadanych są bardzo czytelne, ale zaznaczyłem **${totalItems} rzeczy** do dopracowania przed mergem:`
+        : `Dzięki za PR! Przejrzałem zmiany i zaznaczyłem **${totalItems} rzeczy** do poprawy przed mergem:`,
+    },
+    es: {
+      APPROVE: `¡Se ve genial! Revisé **${s.pr.title}** de principio a fin y todo está limpio y listo para merge. 🚀`,
+      COMMENT: `¡Gracias por el PR! En general los cambios se ven sólidos — dejé **${totalItems} nota${totalItems === 1 ? '' : 's'}** en línea (sin bloqueadores).`,
+      REQUEST_CHANGES: polished
+        ? `¡Gracias por el PR! El helper de reintentos y la caché están claros, pero marqué **${totalItems} puntos** para ajustar antes del merge:`
+        : `¡Gracias por el PR! Revisé los cambios y marqué **${totalItems} puntos** para resolver antes del merge:`,
+    },
+  };
+
+  const summaryLines = [leadByLang[lang][recEvent]];
+  if (recEvent !== 'APPROVE' && highlights.length) {
+    summaryLines.push('', ...highlights.slice(0, 6));
+  }
   if (folded.length) {
-    summaryLines.push('', '### Notes');
+    summaryLines.push('', '### Additional notes');
     for (const f of folded) summaryLines.push(`- **${f.file}**: ${f.body}`);
   }
-  return { body: summaryLines.join('\n'), inline, folded };
+  return { body: summaryLines.join('\n'), inline, folded, recommendation };
 }
 
 const now = Date.now();
@@ -808,7 +900,7 @@ let demoAirflowState: AirflowSnapshot = {
   config: {
     enabled: false,
     voiceMode: 'browser',
-    lang: 'pl',
+    lang: 'en',
     introSound: 'airport',
     selectedTeams: [],
     jobs: {
@@ -835,8 +927,8 @@ let demoAirflowState: AirflowSnapshot = {
   platform: 'web-demo',
   macosSpeechAvailable: false,
   systemVoices: [
-    { name: 'Zosia', locale: 'pl_PL', sample: 'Witaj, nazywam się Zosia.' },
     { name: 'Samantha', locale: 'en_US', sample: 'Hello! My name is Samantha.' },
+    { name: 'Zosia', locale: 'pl_PL', sample: 'Witaj, nazywam się Zosia.' },
     { name: 'Monica', locale: 'es_ES', sample: 'Hola, me llamo Mónica.' },
   ],
   jobs: [
@@ -1471,6 +1563,7 @@ export const demoApi = {
   ): Promise<Session> => {
     const s = must(id);
     s.decisions[reelId] = { reelId, verdict, chosenSuggestionIds, customComments, decidedAt: new Date().toISOString() };
+    if (s.draftComments?.[reelId]) delete s.draftComments[reelId];
     const reel = s.reels.find((r) => r.id === reelId);
     if (reel?.kind === 'intro' && verdict === 'ok') {
       s.introFeedback ??= [];
@@ -1488,8 +1581,34 @@ export const demoApi = {
     emit(id);
     return clone(s);
   },
+  setComments: async (id: string, reelId: string, customComments: CustomComment[]): Promise<Session> => {
+    const s = must(id);
+    const existing = s.decisions[reelId];
+    if (existing) {
+      s.decisions[reelId] = { ...existing, customComments };
+      if (s.draftComments?.[reelId]) delete s.draftComments[reelId];
+    } else {
+      s.draftComments ??= {};
+      if (customComments.length > 0) s.draftComments[reelId] = customComments;
+      else delete s.draftComments[reelId];
+    }
+    emit(id);
+    return clone(s);
+  },
+  mentionUsers: async (owner: string, repo: string, prNumber?: number, q?: string): Promise<GitHubMentionsResponse> => {
+    const needle = q?.trim().toLowerCase() ?? '';
+    const users = needle
+      ? DEMO_MENTION_USERS.filter((u) => u.login.toLowerCase().includes(needle) || (u.name?.toLowerCase().includes(needle) ?? false))
+      : DEMO_MENTION_USERS;
+    return { repo: `${owner}/${repo}`, prNumber, users, fetchedAt: new Date().toISOString() };
+  },
   undo: async (id: string, reelId: string): Promise<Session> => {
     const s = must(id);
+    const prev = s.decisions[reelId];
+    if (prev?.customComments?.length) {
+      s.draftComments ??= {};
+      s.draftComments[reelId] = prev.customComments;
+    }
     delete s.decisions[reelId];
     recompute(s);
     emit(id);
@@ -1769,6 +1888,52 @@ export const demoApi = {
   generateComments: async (id: string, lang?: UiLang) => {
     await new Promise((r) => setTimeout(r, 350));
     return buildDemoPreview(must(id), true, lang);
+  },
+  rewriteComment: async (_id: string, payload: RewriteCommentRequest): Promise<{ body: string }> => {
+    await new Promise((r) => setTimeout(r, 320));
+    const lang = payload.lang ?? 'en';
+    const prompt = payload.userPrompt?.trim();
+    if (payload.kind === 'overall') {
+      const verdict = payload.recommendedEvent ?? 'COMMENT';
+      const count = payload.inlineItems?.length ?? 0;
+      if (prompt) {
+        if (lang === 'pl') {
+          return {
+            body: `Dzięki za PR! (${prompt})\n\n${verdict === 'APPROVE' ? 'Wszystko wygląda czysto — gotowe do merge\'a. 🚀' : `Zostawiłem ${count} konkretnych uwag inline poniżej — po ich dopięciu możemy mergować.`}`,
+          };
+        }
+        return {
+          body: `Thanks for the PR! (${prompt})\n\n${verdict === 'APPROVE' ? 'Everything looks clean and ready to merge. 🚀' : `Left ${count} focused inline comment${count === 1 ? '' : 's'} below — happy to approve right after these are addressed.`}`,
+        };
+      }
+      if (lang === 'pl') {
+        return {
+          body:
+            verdict === 'APPROVE'
+              ? 'Świetna robota! Przejrzałem cały diff i nie widzę blokerów — gotowe do merge\'a. 🚀'
+              : `Dobra robota z tym PR-em! Zostawiłem ${count} konkretnych uwag inline skupionych na edge case'ach i stabilności — po ich poprawieniu możemy śmiało mergować.`,
+        };
+      }
+      return {
+        body:
+          verdict === 'APPROVE'
+            ? 'Nice work! Reviewed the full diff end-to-end with no blockers — ready to merge. 🚀'
+            : `Great work on this PR! Left ${count} targeted inline note${count === 1 ? '' : 's'} below focusing on edge cases and reliability — once addressed, this is ready to ship.`,
+      };
+    }
+    const cleanBase = payload.currentBody.replace(/^\*\*|\*\*$/g, '').trim();
+    if (prompt) {
+      return {
+        body: `${cleanBase}\n\n_(Refined per your instruction: "${prompt}" — clear, actionable & ready for GitHub.)_`,
+      };
+    }
+    const loc = payload.startLine && payload.line && payload.startLine < payload.line ? `L${payload.startLine}–L${payload.line}` : `L${payload.line ?? ''}`;
+    return {
+      body:
+        lang === 'pl'
+          ? `Warto doprecyzować ten fragment (${loc}): ${cleanBase}\n\nProponuję dodać krótki guard lub test jednostkowy, żeby zabezpieczyć ten przypadek brzegowy.`
+          : `Could we tighten this up around ${loc}? ${cleanBase}\n\nAdding a focused guard and a quick unit test here will prevent regressions.`,
+    };
   },
   publish: async () => ({ url: `${DEMO_PR_URL}#pullrequestreview-demo` }),
   exportUrl: (id: string) => {

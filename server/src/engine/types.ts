@@ -1,6 +1,6 @@
-import type { AiProvider, FileDiff, InlineCommentSnippetLine, IntroFeedbackItem, PrInfo, PrMap, Reel, ReviewTone, UiLang } from '@dr/shared';
+import type { AiProvider, FileDiff, InlineCommentSnippetLine, IntroFeedbackItem, PrInfo, PrMap, Reel, ReviewTone, RewriteCommentRequest, UiLang } from '@dr/shared';
 import type { Piece } from '../render.js';
-import type { DraftComments, IntroSlide, RawReel } from './schemas.js';
+import type { DraftComments, IntroSlide, RawReel, RewriteCommentResult } from './schemas.js';
 
 export interface EngineContext {
   pr: PrInfo;
@@ -54,4 +54,6 @@ export interface ReviewEngine {
   nextRound(ctx: EngineContext, round: number, history: DecisionNote[], existingTitles: string[]): Promise<RawReel[]>;
   /** Po review: zamienia zaznaczone uwagi i notatki w dopracowane komentarze gotowe na GitHuba. */
   draftComments(ctx: EngineContext, seeds: CommentSeed[], foldedNotes: string[]): Promise<DraftComments>;
+  /** Odświeża lub przebudowuje pojedynczy komentarz inline albo wiadomość przewodnią (opcjonalnie wg promptu usera). */
+  rewriteComment(ctx: EngineContext, req: RewriteCommentRequest): Promise<RewriteCommentResult>;
 }

@@ -6,6 +6,7 @@ import {
   type LayoutBlock,
   type LayoutLink,
   type LinkKind,
+  type PrInfo,
   type Reel,
   type ReelStyle,
   type ReelWidget,
@@ -13,14 +14,57 @@ import {
   type StorySlide,
 } from '@dr/shared';
 import { useLang } from './i18n';
+import { MentionTextarea } from './MentionTextarea';
 
 export interface Draft {
   chosen: string[];
   comments: CustomComment[];
 }
 
+interface CommentTarget {
+  file: string;
+  line: number;
+  side: 'L' | 'R';
+  startLine?: number;
+  startSide?: 'L' | 'R';
+  editingId?: string;
+}
+
+function makeCommentId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function formatRangeBadge(file: string, line: number, startLine?: number): string {
+  const short = basename(file);
+  if (line <= 0) return short;
+  if (startLine !== undefined && startLine < line) return `${short} · L${startLine}–L${line}`;
+  return `${short} · L${line}`;
+}
+
+/** Wyróżnia wzmianki `@login` w zapisanej treści komentarza. */
+function CommentBodyText({ body }: { body: string }) {
+  const parts = body.split(/(@[a-zA-Z0-9_-]{1,39})/g);
+  return (
+    <span className="comment-body-text">
+      {parts.map((part, i) =>
+        part.startsWith('@') ? (
+          <span key={i} className="mention-chip">
+            {part}
+          </span>
+        ) : (
+          <Fragment key={i}>{part}</Fragment>
+        ),
+      )}
+    </span>
+  );
+}
+
 interface Props {
   reel: Reel;
+  pr: PrInfo;
   index: number;
   total: number;
   active: boolean;
@@ -28,8 +72,9 @@ interface Props {
   draft: Draft;
   onToggle: (suggestionId: string) => void;
   onAddComment: (c: CustomComment) => void;
+  onUpdateComment: (c: CustomComment) => void;
   onRemoveComment: (id: string) => void;
-  onDecide: (v: 'ok' | 'bad') => void;
+  onDecide: (v: 'ok' | 'bad', pendingComment?: CustomComment) => void;
   onUndo: () => void;
   onSkip: () => void;
   onUnsure: () => void;
@@ -86,6 +131,7 @@ function lineKey(segIdx: number, side: 'L' | 'R', line: number): string {
 
 export function ReelCard({
   reel,
+  pr,
   index,
   total,
   active,
@@ -93,6 +139,7 @@ export function ReelCard({
   draft,
   onToggle,
   onAddComment,
+  onUpdateComment,
   onRemoveComment,
   onDecide,
   onUndo,
@@ -105,12 +152,13 @@ export function ReelCard({
   hud,
 }: Props) {
   const { isSarcastic, t } = useLang();
-  const [editing, setEditing] = useState<{ file: string; line: number; side: 'L' | 'R' } | null>(null);
+  const [editing, setEditing] = useState<CommentTarget | null>(null);
   const [text, setText] = useState('');
   const [hoverLinkId, setHoverLinkId] = useState<string | null>(null);
   const [hoverAnchor, setHoverAnchor] = useState<{ file: string; line: number; side: 'L' | 'R' } | null>(null);
   const [tick, setTick] = useState(0);
   const storyRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
 
   // slajd intro musi zmieścić się na jednym ekranie
   useLayoutEffect(() => {
@@ -243,11 +291,64 @@ export function ReelCard({
     return null;
   };
 
+  const buildPendingComment = (): CustomComment | null => {
+    if (!editing || !text.trim()) return null;
+    const normalizedStart =
+      editing.startLine !== undefined && editing.startLine < editing.line
+        ? { startLine: editing.startLine, startSide: editing.startSide ?? editing.side }
+        : {};
+    return {
+      id: editing.editingId ?? makeCommentId(),
+      file: editing.file,
+      line: editing.line,
+      side: editing.side,
+      ...normalizedStart,
+      body: text.trim(),
+    };
+  };
+
   const save = () => {
-    if (!editing || !text.trim()) return;
-    onAddComment({ id: crypto.randomUUID(), file: editing.file, line: editing.line, side: editing.side, body: text.trim() });
+    const cm = buildPendingComment();
+    if (!cm) return;
+    if (editing?.editingId) onUpdateComment(cm);
+    else onAddComment(cm);
     setText('');
     setEditing(null);
+  };
+
+  const handleDecide = (verdict: 'ok' | 'bad') => {
+    const pending = buildPendingComment();
+    if (pending) {
+      setText('');
+      setEditing(null);
+    }
+    onDecide(verdict, pending ?? undefined);
+  };
+
+  const openQuickComment = () => {
+    const firstSeg = reel.segments.find((s) => s.changed) ?? reel.segments[0];
+    if (firstSeg && firstSeg.lines.length > 0) {
+      const targetLine = firstSeg.lines.find((l) => l.kind !== 'ctx') ?? firstSeg.lines[0];
+      const side: 'L' | 'R' = targetLine.kind === 'del' ? 'L' : 'R';
+      setEditing({ file: firstSeg.file, line: targetLine.no, side });
+      setText('');
+      requestAnimationFrame(() => composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return;
+    }
+    setEditing({ file: '(general)', line: 0, side: 'R' });
+    setText('');
+  };
+
+  const insertAtTrigger = () => {
+    const next = text.length === 0 || /\s$/.test(text) ? `${text}@` : `${text} @`;
+    setText(next);
+    requestAnimationFrame(() => {
+      const el = composerRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(next.length, next.length);
+      }
+    });
   };
 
   if (reel.pending) {
@@ -476,17 +577,26 @@ export function ReelCard({
                     key={`${seg.file}-${seg.startLine}-${segIdx}`}
                     seg={seg}
                     segIdx={segIdx}
+                    pr={pr}
                     comments={draft.comments}
                     editing={editing}
                     text={text}
+                    composerRef={composerRef}
                     lineTags={lineTags}
                     hoverLinkId={hoverLinkId}
                     onHoverLink={setHoverLinkId}
                     highlightOf={(side, no) => isLineHighlighted(segIdx, seg, side, no)}
                     onText={setText}
-                    onOpen={(line, side) => (setEditing({ file: seg.file, line, side }), setText(''))}
+                    onOpen={(target) => {
+                      setEditing(target);
+                      setText(target.editingId ? draft.comments.find((c) => c.id === target.editingId)?.body ?? '' : '');
+                    }}
+                    onInsertAt={insertAtTrigger}
                     onSave={save}
-                    onCancel={() => setEditing(null)}
+                    onCancel={() => {
+                      setEditing(null);
+                      setText('');
+                    }}
                     onRemove={onRemoveComment}
                   />
                 ))}
@@ -577,16 +687,79 @@ export function ReelCard({
                 })}
               </div>
             )}
+
+            {/* Uwagi ogólne rolki (np. gdy brak fragmentu kodu albo kliknięto 💬 bez linii) */}
+            {(draft.comments.some((c) => c.line <= 0) || (editing && editing.line <= 0)) && (
+              <div className="suggestions-panel general-notes-panel">
+                <h3>💬 {t.commentsStatTitle}</h3>
+                {draft.comments
+                  .filter((c) => c.line <= 0)
+                  .map((c) => (
+                    <div key={c.id} className="comment-card">
+                      <div className="comment-card-body">
+                        <CommentBodyText body={c.body} />
+                      </div>
+                      <div className="comment-card-actions">
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() => {
+                            setEditing({ file: c.file, line: c.line, side: c.side, editingId: c.id });
+                            setText(c.body);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button type="button" className="link" onClick={() => onRemoveComment(c.id)}>
+                          {t.remove}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                {editing && editing.line <= 0 && (
+                  <div className="comment-composer">
+                    <MentionTextarea
+                      textareaRef={composerRef}
+                      autoFocus
+                      rows={3}
+                      pr={pr}
+                      placeholder={t.commentPlaceholder}
+                      value={text}
+                      onChange={setText}
+                      onSubmit={save}
+                      onCancel={() => {
+                        setEditing(null);
+                        setText('');
+                      }}
+                    />
+                    <div className="comment-composer-bar">
+                      <button type="button" className="ghost mention-trigger-btn" onClick={insertAtTrigger} title="Mention a GitHub user (@)">
+                        @
+                      </button>
+                      <span className="muted comment-shortcut-hint">@mention · ⌘↵</span>
+                      <div className="comment-composer-btns">
+                        <button type="button" className="ghost" onClick={() => (setEditing(null), setText(''))}>
+                          {t.cancel}
+                        </button>
+                        <button type="button" className="primary" disabled={!text.trim()} onClick={save}>
+                          {t.add}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </aside>
         </div>
 
         <div className="rail">
-          <button className="rail-btn ok" onClick={() => onDecide('ok')} title={t.okTitle}>
+          <button className="rail-btn ok" onClick={() => handleDecide('ok')} title={t.okTitle}>
             <span className="rb-icon">{isSarcastic ? '💅' : '✓'}</span>
             <span className="rb-label">{t.ok}</span>
             <kbd>o</kbd>
           </button>
-          <button className="rail-btn bad" onClick={() => onDecide('bad')} title={t.badTitle}>
+          <button className="rail-btn bad" onClick={() => handleDecide('bad')} title={t.badTitle}>
             <span className="rb-icon">{isSarcastic ? '🔥' : '✗'}</span>
             <span className="rb-label">{t.bad}</span>
             <kbd>x</kbd>
@@ -610,10 +783,15 @@ export function ReelCard({
               <span className="rb-label">{t.undo}</span>
             </button>
           )}
-          <div className="rail-stat" title={t.commentsStatTitle}>
+          <button
+            type="button"
+            className={`rail-btn comment ${draft.comments.length > 0 ? 'has-comments' : ''}`}
+            onClick={openQuickComment}
+            title={t.addCommentTitle}
+          >
             <span className="rb-icon">{isSarcastic ? '🗣️' : '💬'}</span>
             <span className="rb-label">{draft.comments.length}</span>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -648,23 +826,97 @@ function StoriesBar({ progress, index }: { progress: ('ok' | 'bad' | 'todo')[]; 
 function SegmentView(props: {
   seg: Segment;
   segIdx: number;
+  pr: PrInfo;
   comments: CustomComment[];
-  editing: { file: string; line: number; side: 'L' | 'R' } | null;
+  editing: CommentTarget | null;
   text: string;
+  composerRef: React.RefObject<HTMLTextAreaElement>;
   lineTags: Map<string, LineTag[]>;
   hoverLinkId: string | null;
   onHoverLink: (id: string | null) => void;
   highlightOf: (side: 'L' | 'R', line: number) => LinkKind | 'anchor' | null;
   onText: (v: string) => void;
-  onOpen: (line: number, side: 'L' | 'R') => void;
+  onOpen: (target: CommentTarget) => void;
+  onInsertAt: () => void;
   onSave: () => void;
   onCancel: () => void;
   onRemove: (id: string) => void;
 }) {
-  const { seg, segIdx, comments, editing, lineTags, hoverLinkId } = props;
-  const { isSarcastic, t } = useLang();
+  const { seg, segIdx, pr, comments, editing, lineTags, hoverLinkId } = props;
+  const { t } = useLang();
+  const [dragSel, setDragSel] = useState<{
+    anchorIdx: number;
+    focusIdx: number;
+    crossedRows: boolean;
+    startX: number;
+    fromGutter: boolean;
+  } | null>(null);
+  const dragRef = useRef(dragSel);
+  dragRef.current = dragSel;
+
+  // Zakończenie zaznaczania (pojedyncze kliknięcie w dowolne miejsce linii lub przeciągnięcie po wielu liniach)
+  useEffect(() => {
+    if (!dragSel) return;
+    const onUp = (ev: MouseEvent) => {
+      const cur = dragRef.current;
+      setDragSel(null);
+      if (!cur) return;
+
+      const lo = Math.min(cur.anchorIdx, cur.focusIdx);
+      const hi = Math.max(cur.anchorIdx, cur.focusIdx);
+      const startRow = seg.lines[lo];
+      const endRow = seg.lines[hi];
+      if (!startRow || !endRow) return;
+
+      // Jeśli użytkownik zaznaczył poziomo kawałek tekstu w obrębie jednej linii (np. do skopiowania), nie przerywamy
+      if (!cur.crossedRows && !cur.fromGutter) {
+        const selectedText = window.getSelection()?.toString().trim() ?? '';
+        if (selectedText.length > 0 && Math.abs(ev.clientX - cur.startX) > 8) {
+          return;
+        }
+      }
+
+      if (cur.crossedRows) {
+        window.getSelection()?.removeAllRanges();
+      }
+
+      const endSide: 'L' | 'R' = endRow.kind === 'del' ? 'L' : 'R';
+      const startSide: 'L' | 'R' = startRow.kind === 'del' ? 'L' : 'R';
+      props.onOpen({
+        file: seg.file,
+        line: endRow.no,
+        side: endSide,
+        ...(hi > lo && startRow.no < endRow.no ? { startLine: startRow.no, startSide } : {}),
+      });
+    };
+
+    window.addEventListener('mouseup', onUp);
+    return () => window.removeEventListener('mouseup', onUp);
+  }, [dragSel !== null, seg.file, seg.lines]);
+
+  // Zakres aktualnie podświetlony podczas przeciągania lub edycji komentarza
+  const activeSelection = useMemo(() => {
+    if (dragSel) {
+      return { lo: Math.min(dragSel.anchorIdx, dragSel.focusIdx), hi: Math.max(dragSel.anchorIdx, dragSel.focusIdx) };
+    }
+    if (editing && editing.file === seg.file) {
+      const endIdx = seg.lines.findIndex((l) => l.no === editing.line && (l.kind === 'del' ? 'L' : 'R') === editing.side);
+      if (endIdx === -1) return null;
+      let startIdx = endIdx;
+      if (editing.startLine !== undefined && editing.startLine < editing.line) {
+        const sSide = editing.startSide ?? editing.side;
+        const found = seg.lines.findIndex((l) => l.no === editing.startLine && (l.kind === 'del' ? 'L' : 'R') === sSide);
+        if (found !== -1 && found <= endIdx) startIdx = found;
+      }
+      return { lo: startIdx, hi: endIdx };
+    }
+    return null;
+  }, [dragSel, editing, seg.file, seg.lines]);
+
+  const dragLineCount = dragSel ? Math.abs(dragSel.focusIdx - dragSel.anchorIdx) + 1 : 0;
+
   return (
-    <div className={`code-card segment ${seg.changed ? '' : 'unchanged'}`}>
+    <div className={`code-card segment ${seg.changed ? '' : 'unchanged'} ${dragSel?.crossedRows ? 'is-selecting-lines' : ''}`}>
       <div className="seg-head" title={seg.file}>
         <code>{seg.file.split('/').slice(-2).join('/')}</code>
         <span className="muted">
@@ -672,6 +924,12 @@ function SegmentView(props: {
         </span>
         {seg.label && <span className="badge">{seg.label}</span>}
         {!seg.changed && <span className="badge ctx">{t.unchanged}</span>}
+        {dragSel && dragLineCount > 1 && (
+          <span className="badge sel-range-pill">
+            L{seg.lines[Math.min(dragSel.anchorIdx, dragSel.focusIdx)]?.no}–L
+            {seg.lines[Math.max(dragSel.anchorIdx, dragSel.focusIdx)]?.no} ({dragLineCount})
+          </span>
+        )}
       </div>
       <div className="seg-table-wrap">
         <table>
@@ -683,15 +941,44 @@ function SegmentView(props: {
               const tags = lineTags.get(lineKey(segIdx, side, l.no)) ?? [];
               const hi = props.highlightOf(side, l.no);
               const hiColor = hi === 'anchor' ? 'var(--bad)' : hi ? LINK_STYLE[hi].color : undefined;
+              const isSelected = activeSelection !== null && i >= activeSelection.lo && i <= activeSelection.hi;
+              const isSelStart = activeSelection !== null && i === activeSelection.lo;
+              const isSelEnd = activeSelection !== null && i === activeSelection.hi;
               return (
                 <Fragment key={i}>
                   <tr
-                    className={`${l.kind}${hi ? ' line-lit' : ''}${tags.length ? ' line-linked' : ''}`}
+                    className={`code-row ${l.kind}${hi ? ' line-lit' : ''}${tags.length ? ' line-linked' : ''}${isSelected ? ' line-selected' : ''}${isSelStart ? ' line-sel-start' : ''}${isSelEnd ? ' line-sel-end' : ''}`}
                     style={hiColor ? { ['--lit-color' as string]: hiColor } : undefined}
                     data-line={`${side}${l.no}`}
+                    onMouseDown={(e) => {
+                      if (e.button !== 0) return;
+                      const targetEl = e.target as HTMLElement;
+                      if (targetEl.closest('.line-tag, button, a, input, textarea')) return;
+                      const fromGutter = Boolean(targetEl.closest('td.no, td.sign'));
+                      if (fromGutter) e.preventDefault();
+                      setDragSel({
+                        anchorIdx: i,
+                        focusIdx: i,
+                        crossedRows: false,
+                        startX: e.clientX,
+                        fromGutter,
+                      });
+                    }}
+                    onMouseEnter={() => {
+                      if (!dragRef.current) return;
+                      setDragSel((prev) => {
+                        if (!prev || prev.focusIdx === i) return prev;
+                        const crossedRows = prev.crossedRows || i !== prev.anchorIdx;
+                        if (crossedRows) window.getSelection()?.removeAllRanges();
+                        return { ...prev, focusIdx: i, crossedRows };
+                      });
+                    }}
                   >
-                    <td className="no" onClick={() => props.onOpen(l.no, side)} title={t.addCommentTitle}>
-                      {l.no}
+                    <td className="no" title={t.addCommentTitle}>
+                      <span className="line-plus" aria-hidden>
+                        +
+                      </span>
+                      <span className="line-num">{l.no}</span>
                     </td>
                     <td className="sign">{l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ''}</td>
                     <td className="code">
@@ -717,34 +1004,88 @@ function SegmentView(props: {
                       </div>
                     </td>
                   </tr>
-                  {here.map((c) => (
-                    <tr key={c.id} className="comment-row">
-                      <td colSpan={3}>
-                        💬 {c.body}{' '}
-                        <button className="link" onClick={() => props.onRemove(c.id)}>
-                          {t.remove}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {here
+                    .filter((c) => !editing || editing.editingId !== c.id)
+                    .map((c) => (
+                      <tr key={c.id} className="comment-row">
+                        <td colSpan={3}>
+                          <div className="comment-card">
+                            <div className="comment-card-main">
+                              <span className="comment-loc-pill">
+                                💬 {c.startLine && c.startLine < c.line ? `L${c.startLine}–L${c.line}` : `L${c.line}`}
+                              </span>
+                              <CommentBodyText body={c.body} />
+                            </div>
+                            <div className="comment-card-actions">
+                              <button
+                                type="button"
+                                className="link"
+                                onClick={() =>
+                                  props.onOpen({
+                                    file: c.file,
+                                    line: c.line,
+                                    side: c.side,
+                                    startLine: c.startLine,
+                                    startSide: c.startSide,
+                                    editingId: c.id,
+                                  })
+                                }
+                              >
+                                Edit
+                              </button>
+                              <button type="button" className="link" onClick={() => props.onRemove(c.id)}>
+                                {t.remove}
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
                   {isEditing && (
-                    <tr className="comment-row">
+                    <tr className="comment-row composer-row">
                       <td colSpan={3}>
-                        <textarea
-                          autoFocus
-                          rows={2}
-                          placeholder={t.commentPlaceholder}
-                          value={props.text}
-                          onChange={(e) => props.onText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) props.onSave();
-                            if (e.key === 'Escape') props.onCancel();
-                          }}
-                        />
-                        <button onClick={props.onSave}>{t.add}</button>{' '}
-                        <button className="ghost" onClick={props.onCancel}>
-                          {t.cancel}
-                        </button>
+                        <div className="comment-composer">
+                          <div className="comment-composer-head">
+                            <span className="comment-loc-pill active">
+                              💬 {formatRangeBadge(editing.file, editing.line, editing.startLine)}
+                            </span>
+                            {editing.startLine && editing.startLine < editing.line && (
+                              <span className="muted comment-range-count">
+                                {editing.line - editing.startLine + 1} lines
+                              </span>
+                            )}
+                          </div>
+                          <MentionTextarea
+                            textareaRef={props.composerRef}
+                            autoFocus
+                            rows={3}
+                            pr={pr}
+                            placeholder={t.commentPlaceholder}
+                            value={props.text}
+                            onChange={props.onText}
+                            onSubmit={props.onSave}
+                            onCancel={props.onCancel}
+                          />
+                          <div className="comment-composer-bar">
+                            <button
+                              type="button"
+                              className="ghost mention-trigger-btn"
+                              onClick={props.onInsertAt}
+                              title="Mention a GitHub user (@)"
+                            >
+                              @
+                            </button>
+                            <span className="muted comment-shortcut-hint">@mention · ⌘↵</span>
+                            <div className="comment-composer-btns">
+                              <button type="button" className="ghost" onClick={props.onCancel}>
+                                {t.cancel}
+                              </button>
+                              <button type="button" className="primary" disabled={!props.text.trim()} onClick={props.onSave}>
+                                {t.add}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   )}

@@ -1,5 +1,5 @@
 import { tmpdir } from 'node:os';
-import type { PrMap, Reel } from '@dr/shared';
+import type { PrMap, Reel, RewriteCommentRequest } from '@dr/shared';
 import type { z } from 'zod';
 import { callAgy } from './agyCli.js';
 import {
@@ -13,8 +13,9 @@ import {
   nextRoundPrompt,
   quickPrompt,
   regeneratePrompt,
+  rewriteCommentPrompt,
 } from './prompts.js';
-import { DraftCommentsSchema, IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, type DraftComments, type IntroSlide, type RawReel } from './schemas.js';
+import { DraftCommentsSchema, IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, RewriteCommentSchema, type DraftComments, type IntroSlide, type RawReel, type RewriteCommentResult } from './schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
 import type { Piece } from '../render.js';
 import { dcEnv } from '../env.js';
@@ -106,5 +107,9 @@ export class AgyCliEngine implements ReviewEngine {
 
   async draftComments(ctx: EngineContext, seeds: CommentSeed[], foldedNotes: string[]): Promise<DraftComments> {
     return this.call(ctx, draftCommentsPrompt(ctx.pr, seeds, foldedNotes, ctx.lang), DraftCommentsSchema, 'fast');
+  }
+
+  async rewriteComment(ctx: EngineContext, req: RewriteCommentRequest): Promise<RewriteCommentResult> {
+    return this.call(ctx, rewriteCommentPrompt(ctx.pr, req, ctx.lang, ctx.tone), RewriteCommentSchema, 'fast');
   }
 }

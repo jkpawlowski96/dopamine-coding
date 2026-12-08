@@ -12,6 +12,8 @@ import type {
   AppUpdateStatus,
   AppVersionInfo,
   CustomComment,
+  GitHubMentionsResponse,
+  GitHubReviewEvent,
   LaunchTerminalRequest,
   LaunchTerminalResponse,
   LocalEnvInfo,
@@ -21,6 +23,7 @@ import type {
   PublishPreview,
   ReviewPrsResponse,
   ReviewTone,
+  RewriteCommentRequest,
   Session,
   SessionSummary,
   UiLang,
@@ -89,6 +92,12 @@ const httpApi = {
   },
   watchedPrs: (refresh = false) =>
     req<WatchedPrsResponse>('GET', `/api/github/watched-prs${refresh ? '?refresh=1' : ''}`),
+  mentionUsers: (owner: string, repo: string, prNumber?: number, q?: string) => {
+    const params = new URLSearchParams({ owner, repo });
+    if (prNumber) params.set('pr', String(prNumber));
+    if (q?.trim()) params.set('q', q.trim());
+    return req<GitHubMentionsResponse>('GET', `/api/github/mention-users?${params.toString()}`);
+  },
   watchPr: (url: string, note?: string) =>
     req<WatchedPrsResponse>('POST', '/api/github/watched-prs', { url, ...(note?.trim() ? { note: note.trim() } : {}) }),
   unwatchPr: (url: string) => req<WatchedPrsResponse>('DELETE', '/api/github/watched-prs', { url }),
@@ -111,6 +120,8 @@ const httpApi = {
   remove: (id: string) => req<{ ok: true }>('DELETE', `/api/sessions/${id}`),
   decide: (id: string, reelId: string, verdict: 'ok' | 'bad', chosenSuggestionIds: string[], customComments: CustomComment[]) =>
     req<Session>('PUT', `/api/sessions/${id}/decisions/${reelId}`, { verdict, chosenSuggestionIds, customComments }),
+  setComments: (id: string, reelId: string, customComments: CustomComment[]) =>
+    req<Session>('PUT', `/api/sessions/${id}/reels/${reelId}/comments`, { customComments }),
   undo: (id: string, reelId: string) => req<Session>('DELETE', `/api/sessions/${id}/decisions/${reelId}`),
   reset: (id: string, overrides?: { provider?: AiProvider; model?: string; skipTests?: boolean; lang?: UiLang; tone?: ReviewTone }) =>
     req<Session>('POST', `/api/sessions/${id}/reset`, overrides ?? {}),
@@ -122,7 +133,16 @@ const httpApi = {
   preview: (id: string) => req<PublishPreview>('GET', `/api/sessions/${id}/publish/preview`),
   generateComments: (id: string, lang?: UiLang) =>
     req<PublishPreview>('POST', `/api/sessions/${id}/comments/generate`, { lang }),
-  publish: (id: string, payload?: { body?: string; inline?: { path: string; line: number; side: 'LEFT' | 'RIGHT'; body: string }[] }) =>
+  rewriteComment: (id: string, payload: RewriteCommentRequest) =>
+    req<{ body: string }>('POST', `/api/sessions/${id}/comments/rewrite`, payload),
+  publish: (
+    id: string,
+    payload?: {
+      event?: GitHubReviewEvent;
+      body?: string;
+      inline?: { path: string; line: number; side: 'LEFT' | 'RIGHT'; startLine?: number; startSide?: 'LEFT' | 'RIGHT'; body: string }[];
+    },
+  ) =>
     req<{ url: string }>('POST', `/api/sessions/${id}/publish`, { confirm: true, ...payload }),
   exportUrl: (id: string) => `/api/sessions/${id}/export.md`,
 };

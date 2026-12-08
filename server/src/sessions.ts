@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
-import type { Decision, FileDiff, PublishPreview, Reel, Session, SessionOptions, SessionSummary, UiLang } from '@dr/shared';
+import type { Decision, FileDiff, PublishPreview, Reel, RewriteCommentRequest, Session, SessionOptions, SessionSummary, UiLang } from '@dr/shared';
 import { buildFallbackReels, computeCoverage, uncoveredLineIds } from './coverage.js';
 import { parseDiff } from './diff.js';
 import type { RawReel } from './engine/schemas.js';
@@ -494,8 +494,30 @@ export class SessionManager {
     const reel = s.reels.find((r) => r.id === reelId);
     if (!reel) throw new HttpError(404, 'No such reel');
     s.decisions[reelId] = { ...d, reelId, decidedAt: new Date().toISOString() };
+    if (s.draftComments?.[reelId]) {
+      delete s.draftComments[reelId];
+    }
     if (reel.kind === 'intro' && d.verdict === 'ok') {
       this.recordIntroFeedback(s, reel, 'clear');
+    }
+    this.touch(st);
+    return s;
+  }
+
+  /** Natychmiastowy zapis uwag własnych dla rolki (zarówno przed decyzją OK/Bad, jak i po niej). */
+  setComments(id: string, reelId: string, customComments: Decision['customComments']): Session {
+    const st = this.mustGet(id);
+    const s = st.stored.session;
+    const reel = s.reels.find((r) => r.id === reelId);
+    if (!reel) throw new HttpError(404, 'No such reel');
+    const existing = s.decisions[reelId];
+    if (existing) {
+      s.decisions[reelId] = { ...existing, customComments };
+      if (s.draftComments?.[reelId]) delete s.draftComments[reelId];
+    } else {
+      s.draftComments ??= {};
+      if (customComments.length > 0) s.draftComments[reelId] = customComments;
+      else delete s.draftComments[reelId];
     }
     this.touch(st);
     return s;
@@ -504,6 +526,11 @@ export class SessionManager {
   undo(id: string, reelId: string): Session {
     const st = this.mustGet(id);
     const s = st.stored.session;
+    const prev = s.decisions[reelId];
+    if (prev?.customComments?.length) {
+      s.draftComments ??= {};
+      s.draftComments[reelId] = prev.customComments;
+    }
     delete s.decisions[reelId];
     if (s.introFeedback) {
       s.introFeedback = s.introFeedback.filter((f) => !(f.reelId === reelId && f.status === 'clear'));
@@ -579,6 +606,7 @@ export class SessionManager {
     s.reels = [];
     s.skipped = [];
     s.decisions = {};
+    s.draftComments = {};
     st.files = [];
     st.worktree = undefined;
     st.onFast?.(); // obudź i porzuć stare przygotowanie
@@ -679,20 +707,52 @@ export class SessionManager {
     const foldedNotes = base.folded.map((f) => `${f.file}${f.line ? `:${f.line}` : ''} — ${f.body}`);
     const ctx = lang ? { ...this.ctx(st), lang } : this.ctx(st);
     const drafted = await this.engine.draftComments(ctx, seeds, foldedNotes);
-    const inline = drafted.comments.map((c) => ({
-      path: c.path,
-      line: c.line,
-      side: c.side,
-      body: c.body,
-      snippet: snippetAt(st.files, c.path, c.line, c.side === 'LEFT' ? 'L' : 'R'),
-    }));
+    const inline = drafted.comments.map((c, idx) => {
+      const matchedBase =
+        base.inline.find((b) => b.path === c.path && b.line === c.line && b.side === c.side) ?? base.inline[idx];
+      const startLine = matchedBase?.startLine;
+      const startSide = matchedBase?.startSide;
+      return {
+        path: c.path,
+        line: c.line,
+        side: c.side,
+        ...(startLine !== undefined && startLine < c.line ? { startLine, startSide } : {}),
+        body: c.body,
+        snippet: snippetAt(
+          st.files,
+          c.path,
+          c.line,
+          c.side === 'LEFT' ? 'L' : 'R',
+          startLine,
+          startSide === 'LEFT' ? 'L' : startSide === 'RIGHT' ? 'R' : undefined,
+        ),
+      };
+    });
     const preview: PublishPreview = {
       body: drafted.summary,
       inline: inline.length ? inline : base.inline,
       folded: base.folded,
+      recommendation: base.recommendation,
     };
-    preview.ghCommand = buildGhApiCommand(s, preview);
+    preview.ghCommand = buildGhApiCommand(s, preview, base.recommendation?.event);
     return preview;
+  }
+
+  /** Odświeża lub przebudowuje pojedynczy komentarz inline albo wiadomość przewodnią wg opcjonalnego promptu usera. */
+  async rewriteComment(id: string, req: RewriteCommentRequest): Promise<{ body: string }> {
+    const st = this.mustGet(id);
+    const ctx = req.lang ? { ...this.ctx(st), lang: req.lang } : this.ctx(st);
+    const enriched: RewriteCommentRequest = { ...req };
+    if (req.kind === 'inline' && !req.snippet && req.path && req.line) {
+      enriched.snippet = snippetAt(
+        st.files,
+        req.path,
+        req.line,
+        req.side === 'LEFT' ? 'L' : 'R',
+        req.startLine,
+      );
+    }
+    return this.engine.rewriteComment(ctx, enriched);
   }
 
   /**
