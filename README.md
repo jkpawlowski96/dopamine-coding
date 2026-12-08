@@ -2,13 +2,14 @@
 
 # 🎰 Dopamine Coding
 
-### Code review that's as addictive as a feed. Swipe through changes instead of scrolling diffs.
+### Code review that's as addictive as a feed — plus a local-first AI command center for all your GitHub PRs.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
-![Claude](https://img.shields.io/badge/AI-Claude%20%7C%20Antigravity-D97757)
+![AI](https://img.shields.io/badge/AI-Claude%20%7C%20Antigravity-D97757)
+![OS](https://img.shields.io/badge/OS-macOS%20%7C%20Linux-4B5563)
 ![Local first](https://img.shields.io/badge/local--first-yes-2ea44f)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
@@ -22,20 +23,31 @@
 
 ---
 
+## 📚 Documentation & Guides
+
+| Guide | What's inside |
+| --- | --- |
+| **[🤖 AI End-to-End Install Prompts](docs/AI_INSTALL.md)** | Copy-paste prompts & CLI one-liners (`claude`, `agy`, `codex`) that install, configure, and verify everything end-to-end **from just the repo URL** |
+| **[🍎 macOS Installation Guide](docs/INSTALL_MACOS.md)** | Homebrew prerequisites, `gh` & AI CLI setup, native `launchd` background service, `say` voice alerts, iTerm2/Terminal launcher, troubleshooting |
+| **[🐧 Linux Installation Guide](docs/INSTALL_LINUX.md)** | Ubuntu/Debian, Fedora, Arch prerequisites, `systemd --user` background service, SSH tunneling for headless servers, `inotify` & TTS tips |
+| **[📚 Features, Configuration & API](docs/FEATURES_AND_API.md)** | Deep dive into every board, all environment variables, local storage layout, and the complete REST + SSE API reference |
+
+---
+
 ## ✨ Why?
 
-Reviewing a huge PR means 40 files, 2,000 lines and a fading attention span. **Dopamine Coding** turns it into
-a series of small, self-contained cards. Each one has context, one question and one decision to make.
-Add a progress bar, confetti and a fast "next!" loop, and you actually finish the review instead of postponing it.
+Reviewing a huge PR means 40 files, 2,000 lines, and a fading attention span. **Dopamine Coding** turns it into
+a series of small, self-contained cards — each with context, one question, and one decision to make — while giving you a local-first PR cockpit for tracking your own PRs, team review queues, watchlists, AI briefings, and spoken background automations.
 
-| 😵 Classic review | 🎰 Dopamine review |
+| 😵 Classic review | 🎰 Dopamine Coding |
 | --- | --- |
-| One giant diff | Dozens of short cards |
-| You dig for context yourself | Every card explains *what*, *why* and *what to watch for* |
-| No idea how much is left | Progress bar and a summary at the end |
-| Comments written by hand | Decisions become PR comments |
+| One giant diff | Short intro slides & 12×8 grid code reels |
+| You dig for context yourself | Every card explains *what*, *why*, *relations*, and *what to watch for* |
+| Scattered GitHub tabs | Unified **Panel**, **My PRs**, **Review Radar (user + teams)** & **Watchlist** |
+| Polling GitHub manually | **Automations** & **AI Hub** with scheduled watchers, briefings & voice alerts |
+| Comments written by hand | Decisions become AI-polished inline PR comments ready to publish |
 
-## 🎬 What it looks like
+## 🎬 What a Reel Looks Like
 
 ```text
 ┌──────────────────────────────────────────────────────────┐
@@ -54,227 +66,153 @@ Add a progress bar, confetti and a fast "next!" loop, and you actually finish th
 └──────────────────────────────────────────────────────────┘
 ```
 
-> The AI designs each card's layout on a 12×8 grid: code next to code (caller and callee, before and after),
-> context notes, and arrows between blocks.
+> The AI designs each card on a 12×8 grid using a **10×10 AI slide & code reel catalog**: caller & callee side by side, before/after views, context notes, and arrows between blocks.
+
+---
 
 ## 🧩 Features
 
-- 🎞️ **Reels instead of diffs.** The AI splits a PR into logical pieces: plain hunks, cross-cutting changes, context and design decisions.
-- 🗺️ **PR map.** Purpose, modules, design decisions and file dependencies before you start.
-- 🕸️ **Relations on screen.** Arrows in six kinds: `calls`, `data`, `depends`, `conflict`, `relates`, `tests`.
-- 🚦 **Severity levels.** `info` · `minor` · `major` · `blocker`.
-- 🎯 **Quick decisions.** ✅ OK, 🐛 problem, 🤷 unsure, ↷ skip. Undo or change them any time.
-- 🔁 **Rounds.** Come back to whatever you skipped or weren't sure about.
-- 🎉 **Dopamine.** Emoji bursts and confetti at the end, respecting `prefers-reduced-motion`.
-- 🌗 **Dark and light themes.**
-- 🌍 **Multi-language (EN / PL / ES).** Switch between English, Polish, and Spanish — updates both the entire UI and the language the AI uses to translate and explain PR changes.
-- 🌶️ **Corporate Mode vs Sarcastic Mode.** Pick crisp, HR-approved senior feedback or brutally witty, metaphor-packed roasts that turn dry diffs into dopamine micro-rewards.
-- 📤 **Publish to GitHub** with a preview before sending, plus **Markdown export**.
-- 🔒 **Local-first.** Session data stays on your machine; code goes nowhere except through the local `claude` or `agy` CLI you choose.
-- 🔄 **1-click self-update in GUI.** Subtle version badge in the bottom-right checks GitHub for newer commits; click **Update** to `git pull`, reinstall deps if needed, rebuild, and restart the service automatically.
-- 🎬 **Interactive static demo.** Pre-rendered in [`demo/`](demo) with hardcoded AI responses for [PR #1](https://github.com/jkpawlowski96/DopamineCodeReview/pull/1) and auto-deployed to GitHub Pages.
-- 🧪 **`fake` mode.** The whole UI works without AI, for demos and development.
+- 🎞️ **Reels & Intro Slides instead of raw diffs.** AI maps the PR, creates visual context slides (**Explain better** / **More slides** / **To code**), and slices code into logical reels with relation arrows (`calls`, `data`, `depends`, `conflict`, `relates`, `tests`) and severity levels (`info`, `minor`, `major`, `blocker`).
+- 🎯 **Fast Decisions & Multi-Round Review.** Tap ✅ OK, 🐛 Problem, 🤷 Unsure, or ↷ Skip (with undo & **Faster** mode), revisit skipped/unsure cards in subsequent rounds, then generate AI-polished review comments, preview before publishing to GitHub, or export as Markdown.
+- 📊 **Panel Dashboard & PR Boards.**
+  - **My PRs:** track your open/merged/closed PRs, CI status, reviews, and launch local fixes in your repo clone.
+  - **Review Radar:** PRs waiting on you directly or via your **GitHub Teams** (`gh auth refresh -s read:org`), highlighting re-reviews and threads needing replies.
+  - **PR Watchlist:** pin any GitHub PR URL with custom notes.
+- 🧠 **AI Hub.** On-demand **AI PR Briefings**, deep **AI PR Status Inspector** (focus on action needed, discussion, CI/risks, or quick TL;DR), and **Custom Scheduled AI Tasks** with presets and optional local repo access.
+- ⚡ **Automations & Voice Alerts.** Background watchers (`my-prs-watch`, `review-radar-watch`) with real-time SSE events, AI change summaries, and spoken alerts with **6 built-in intro chimes** (`airport`, `bell`, `alarm`, `sonar`, `retro_arcade`, `radio_beep`) or custom uploaded audio — via native macOS `say` + `afplay` or Browser Web Speech API on Linux & macOS.
+- 🎨 **Themes, Vibes, Languages & Tone.** Switch between **Dopamine** & **Hacker** visual vibes, **Dark / Light** themes, **EN / PL / ES** UI & AI output, and **Corporate vs Sarcastic** review tone.
+- 🔄 **1-Click GUI Self-Updater.** Bottom-right version badge checks GitHub for newer commits; click **Update** to `git pull --ff-only`, reinstall deps if needed, rebuild, and restart the service automatically on macOS `launchd`.
+- 🔒 **Local-First & `fake` Mode.** Binds strictly to `127.0.0.1`; code stays local and only goes through the local `claude` or `agy` CLI you pick. Includes `DR_ENGINE=fake` for trying the full UI without any AI CLI.
+
+👉 *See the full feature tour and API reference in [docs/FEATURES_AND_API.md](docs/FEATURES_AND_API.md).*
+
+---
+
+## 🤖 Zero-Effort AI Install (From Repo Link Only)
+
+Don't want to run setup steps manually? Paste this prompt into **Claude Code**, **Antigravity (`agy`)**, **Codex**, or **Cursor** — starting from any empty folder with **only the repo link**:
+
+````text
+Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview:
+1. Detect my OS (macOS or Linux), check/install prerequisites (Node.js 20+, git, gh), and check `gh auth status` plus `claude` / `agy` CLI availability.
+2. Clone the repo into ~/workspace/DopamineCodeReview and run `npm install`.
+3. Follow `docs/INSTALL_MACOS.md` (macOS LaunchAgent `com.dopamine-coding`) or `docs/INSTALL_LINUX.md` (Linux `systemd --user` unit `dopamine-coding.service`) so it runs persistently in the background with the right PATH for node, npm, gh, claude, and agy.
+4. Verify `/api/health`, `/api/providers`, `/api/version`, and `http://localhost:5173/`, then report status and everyday restart/stop/logs commands.
+````
+
+Or run a **one-liner** directly in your terminal with an existing AI CLI:
+
+```bash
+# Claude Code
+claude "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview by reading docs/AI_INSTALL.md and following the Universal Auto-Detect Install for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
+
+# Antigravity CLI
+agy "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/DopamineCodeReview by reading docs/AI_INSTALL.md and following the Universal Auto-Detect Install for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
+```
+
+👉 **More prompts** (macOS-specific, Linux-specific, `fake` mode, `codex` one-liner, upgrade/repair): **[docs/AI_INSTALL.md](docs/AI_INSTALL.md)**.
+
+---
+
+## 🚀 Manual Quick Start (macOS & Linux)
+
+**Requirements:**
+- **Node.js 20+** and `npm`
+- **Git** (`git` 2.25+)
+- **[GitHub CLI (`gh`)](https://cli.github.com)** logged in via `gh auth login` *(optional: `gh auth refresh -s read:org` for GitHub Team filtering in Review Radar)*
+- **[`claude` CLI](https://claude.com/claude-code)** and/or **[`agy` CLI](https://antigravity.google)** *(only needed for real AI; skip for `dev:fake`)*
+
+```bash
+git clone https://github.com/jkpawlowski96/DopamineCodeReview.git
+cd DopamineCodeReview
+npm install
+
+npm run dev:fake   # 🧪 no AI CLI needed — explore the full UI immediately
+npm run dev        # 🤖 real AI engine (auto-detects claude or agy CLI)
+```
+
+Open **[http://localhost:5173](http://localhost:5173)** and paste any GitHub PR link (`https://github.com/<owner>/<repo>/pull/<n>`) or jump straight into your **Panel / PRs / AI Hub / Automations**.
+
+---
+
+## 💻 Platform Guides: macOS vs Linux
+
+| Capability | 🍎 macOS ([Full Guide →](docs/INSTALL_MACOS.md)) | 🐧 Linux ([Full Guide →](docs/INSTALL_LINUX.md)) |
+| --- | --- | --- |
+| **Package setup** | `brew install node git gh` | `apt` / `dnf` / `pacman` + Node 20+ |
+| **Background service** | Native `launchd` LaunchAgent (`com.dopamine-coding`) | Native `systemd --user` (`dopamine-coding.service`) + `linger` |
+| **1-Click GUI Self-Update** | Pull, install, build **+ auto `launchctl kickstart -k`** | Pull, install, build (`tsx watch` reloads server; optional `systemctl --user restart`) |
+| **Voice Alerts & Chimes** | Native macOS `say` + `afplay` (works with browser closed) **or** Browser Web Speech | Browser Web Speech API + Web Audio API chimes (tab open) |
+| **Local Repo & PR Fix** | Auto-discovers local clones + launches **iTerm2 / Terminal.app** | Auto-discovers local clones + copy-paste command for your terminal |
+| **Remote / Headless** | Localhost `127.0.0.1` | Localhost `127.0.0.1` + easy SSH tunnel (`-L 5173:... -L 4317:...`) |
+
+- 👉 **[Read the macOS Installation & `launchd` Guide](docs/INSTALL_MACOS.md)**
+- 👉 **[Read the Linux Installation & `systemd` Guide](docs/INSTALL_LINUX.md)**
+
+---
 
 ## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
     U([👤 Reviewer]) --> W["🖥️ web<br/>React + Vite :5173"]
-    W -- "/api (proxy)" --> S["⚙️ server<br/>Fastify :4317"]
-    S -- "gh pr view / diff" --> G[(GitHub)]
-    S -- "sparse checkout" --> C[("📁 ~/.dopamine-review")]
-    S --> E{Engine}
+    W -- "/api + SSE proxy" --> S["⚙️ server<br/>Fastify :4317"]
+    S -- "gh pr / graphql / publish" --> G[(GitHub)]
+    S -- "sparse worktrees & state" --> C[("📁 ~/.dopamine-review")]
+    S --> A["⚡ Automations & AI Hub<br/>watchers · briefings · voice"]
+    S --> E{AI Router}
     E -- "Claude" --> AI["🤖 claude CLI"]
-    E -- "Antigravity" --> AGY["🚀 Antigravity (agy CLI)"]
+    E -- "Antigravity" --> AGY["🚀 agy CLI"]
     E -- "DR_ENGINE=fake" --> F["🧪 FakeEngine"]
-    S -. "publish comments" .-> G
-    W -. "types" .- SH["📦 shared"]
-    S -. "types" .- SH
+    W -. "types & catalog" .- SH["📦 shared"]
+    S -. "types & catalog" .- SH
 ```
 
-| Package | Role |
+| Package / Folder | Role |
 | --- | --- |
-| [`server/`](server) | API, diff parser, reel planner, AI engines, sessions and on-disk storage, publishing |
-| [`web/`](web) | Card feed, session view, summary, themes, effects |
-| [`shared/`](shared) | Shared types and card layout logic |
+| [`server/`](server) | Fastify API, diff parser, reel planner, AI router (`claude`/`agy`/`fake`), sessions, PR boards, watchlist, automations scheduler, self-updater, tests |
+| [`web/`](web) | React UI: Start/Panel dashboard, reel feed, PR boards, AI Hub, Automations board, themes, vibes, i18n, sound FX |
+| [`shared/`](shared) | Shared TypeScript types, 12×8 card layout logic, and 10×10 AI slide & code reel catalog |
+| [`docs/`](docs) | Dedicated guides for [macOS](docs/INSTALL_MACOS.md), [Linux](docs/INSTALL_LINUX.md), [AI End-to-End Install](docs/AI_INSTALL.md), and [Features & API](docs/FEATURES_AND_API.md) |
+| [`demo/`](demo) | Static interactive demo with hardcoded AI responses for PR #1 (GitHub Pages) |
 
-## 🚀 Quick start
-
-**Requirements**
-
-- Node.js 20+ and npm
-- [`gh`](https://cli.github.com), logged in (`gh auth login`) with access to the repos you review
-- [`claude` CLI](https://claude.com/claude-code) and/or [`agy` CLI](https://antigravity.google) (Antigravity CLI), only for real AI engines
-
-```bash
-git clone git@github.com:jkpawlowski96/DopamineCodeReview.git
-cd DopamineCodeReview
-npm install
-
-npm run dev:fake   # 🧪 no AI, just to play with the UI
-npm run dev        # 🤖 real engine (claude CLI)
-```
-
-Open **http://localhost:5173** and paste a link like `https://github.com/<owner>/<repo>/pull/<n>`.
-
-## 🍎 Run Dopamine Coding in the background on macOS (`launchd`)
-
-You can run **Dopamine Coding** permanently in the background as a native macOS **LaunchAgent** (`com.dopamine-coding`). It starts automatically on login, restarts if it crashes, and lets you update the app directly from the GUI (**Update** button in the bottom-right corner).
-
-### 🤖 Option 1: Let AI set it up for you (Claude Code / Antigravity)
-
-Open this repository in **Claude Code** or **Antigravity** and paste the following prompt — the AI will detect your paths, install the service, and verify it end-to-end:
-
-````text
-Set up Dopamine Coding as a persistent macOS background service (LaunchAgent) with label `com.dopamine-coding`:
-
-1. Detect the current repo absolute path (`pwd`), current user's `$HOME` and numeric UID (`id -u`), and the locations of `npm`, `node`, `gh`, `claude`, and `agy`.
-2. Make sure dependencies are installed (`npm install` if `node_modules` is missing) and stop any process currently listening on ports 4317 or 5173.
-3. Create `~/.dopamine-coding/logs` for logs.
-4. Create `~/Library/LaunchAgents/com.dopamine-coding.plist` with:
-   - `Label`: `com.dopamine-coding`
-   - `WorkingDirectory`: absolute path to this repo
-   - `ProgramArguments`: `[<path-to-npm>, "run", "dev"]`
-   - `EnvironmentVariables`: `HOME` set to the user's home directory, and `PATH` containing the directories for `npm`, `node`, `gh`, `claude`, `agy`, plus `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin`
-   - `RunAtLoad`: `true`, `KeepAlive`: `true`
-   - `StandardOutPath`: `~/.dopamine-coding/logs/stdout.log`
-   - `StandardErrorPath`: `~/.dopamine-coding/logs/stderr.log`
-5. Validate the plist with `plutil -lint`.
-6. Unload any previous `com.dopamine-coding` (or old `com.dopamine-review`) LaunchAgent if present, then load and start it via:
-   `launchctl bootstrap gui/<uid> ~/Library/LaunchAgents/com.dopamine-coding.plist`
-7. Verify that:
-   - `launchctl print gui/<uid>/com.dopamine-coding` reports `state = running`
-   - `http://127.0.0.1:4317/api/health` returns `{"ok":true,...}`
-   - `http://localhost:5173/api/version` returns the current git commit & `managedService: "com.dopamine-coding"`
-   - `http://localhost:5173/` responds with HTTP 200 and `stderr.log` has no errors.
-8. Report the status and remind me of the restart/stop/logs commands.
-````
-
-### 🛠️ Option 2: Manual setup
-
-1. Create the log directory:
-
-```bash
-mkdir -p ~/.dopamine-coding/logs ~/Library/LaunchAgents
-```
-
-2. Create `~/Library/LaunchAgents/com.dopamine-coding.plist` (replace `<YOUR_USER>`, `<REPO_PATH>`, and `<NPM_PATH>` from `which npm`):
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>com.dopamine-coding</string>
-
-  <key>WorkingDirectory</key>
-  <string><REPO_PATH></string>
-
-  <key>ProgramArguments</key>
-  <array>
-    <string><NPM_PATH></string>
-    <string>run</string>
-    <string>dev</string>
-  </array>
-
-  <key>EnvironmentVariables</key>
-  <dict>
-    <key>HOME</key>
-    <string>/Users/<YOUR_USER></string>
-    <key>PATH</key>
-    <string>/Users/<YOUR_USER>/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
-  </dict>
-
-  <key>RunAtLoad</key>
-  <true/>
-  <key>KeepAlive</key>
-  <true/>
-
-  <key>StandardOutPath</key>
-  <string>/Users/<YOUR_USER>/.dopamine-coding/logs/stdout.log</string>
-  <key>StandardErrorPath</key>
-  <string>/Users/<YOUR_USER>/.dopamine-coding/logs/stderr.log</string>
-</dict>
-</plist>
-```
-
-3. Register and start the service:
-
-```bash
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.dopamine-coding.plist
-curl -s http://127.0.0.1:4317/api/health
-```
-
-4. Everyday commands:
-
-| Action | Command |
-| --- | --- |
-| **Live logs** | `tail -f ~/.dopamine-coding/logs/stdout.log ~/.dopamine-coding/logs/stderr.log` |
-| **Status** | `launchctl print gui/$(id -u)/com.dopamine-coding \| head -n 25` |
-| **Restart** | `launchctl kickstart -k gui/$(id -u)/com.dopamine-coding` |
-| **Stop & unload** | `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.dopamine-coding.plist` |
-
-> **Tip:** Once running, check the bottom-right corner of **http://localhost:5173** — Dopamine Coding displays the current version and automatically shows an **Update** button whenever a new commit lands on GitHub. Clicking it pulls the latest code, installs dependencies if needed, rebuilds, and restarts `com.dopamine-coding` cleanly.
+---
 
 ## 🛠️ Commands
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | server + web, Claude engine |
-| `npm run dev:fake` | server + web, `fake` engine |
-| `npm test` | server tests (vitest) |
-| `npm run build` | build the web app into `web/dist` |
-| `npm run build:demo` | build the static interactive demo into `demo/` |
+| `npm run dev` | Start API (`:4317`) + Web UI (`:5173`), auto-detecting `claude` or `agy` |
+| `npm run dev:fake` | Start API + Web UI with `DR_ENGINE=fake` (no AI CLI required) |
+| `npm test` | Run server unit tests (`vitest`) |
+| `npm run build` | Build production web bundle into `web/dist` |
+| `npm run build:demo` | Build static interactive demo into `demo/` |
 
-## ⚙️ Configuration
+## ⚙️ Key Configuration
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DR_ENGINE` | `claude-cli` | default provider (`claude-cli`, `agy`, or `fake` for no AI); you can also switch provider & model in the UI |
-| `DR_PORT` | `4317` | API port |
-| `DR_LANG` | `English` | language of AI-generated text |
-| `DR_FAST_MODEL` | `claude-haiku-5-5` | fast model for Claude quick tasks |
-| `DR_AGY_FAST_MODEL` | `gemini-4-carbon-low` | fast model for AGY quick tasks |
-| `DR_CLAUDE_BIN` | from `PATH` | path to the `claude` binary |
-| `DR_AGY_BIN` | from `PATH` | path to the `agy` binary |
-| `DR_DATA_DIR` | `~/.dopamine-review` | sessions and repo checkouts |
-| `DR_FULL_CHECKOUT` | off | full checkout instead of sparse |
-| `DR_DEBUG` | off | extra logs (timing, cost of AI calls) |
+| `DR_ENGINE` | auto (`claude-cli` → `agy`) | `claude-cli`, `agy`, or `fake` (also switchable in the UI) |
+| `DR_PORT` | `4317` | API server port (`127.0.0.1`) |
+| `DR_LANG` | `English` | Default language for AI-generated explanations & briefings |
+| `DR_CLAUDE_BIN` / `DR_AGY_BIN` | `~/.local/bin/...` or `PATH` | Explicit path overrides for `claude` / `agy` binaries |
+| `DR_DATA_DIR` | `~/.dopamine-review` | On-disk storage for sessions, sparse worktrees, watchlist & automations |
+| `DR_REPOS_DIR` | standard workspace folders | Extra colon/comma-separated folders scanned for local git clones |
 
-For example, a review in Polish:
+👉 *All 12 environment variables & full REST/SSE API endpoints are documented in [docs/FEATURES_AND_API.md](docs/FEATURES_AND_API.md).*
 
-```bash
-DR_LANG=Polish npm run dev
-```
+---
 
-## 🔌 API at a glance
-
-```text
-GET    /api/health                         API health & active engine
-GET    /api/providers                      available AI providers and models
-GET    /api/version                        current version & GitHub update check (`?refresh=1`)
-POST   /api/update                         pull latest version, rebuild & restart service
-GET    /api/update/status                  live self-update progress
-POST   /api/sessions                       new session from a PR link
-GET    /api/sessions/:id/events            progress stream
-PUT    /api/sessions/:id/decisions/:reel   save a decision
-POST   /api/sessions/:id/rounds/next       next round
-GET    /api/sessions/:id/publish/preview   preview comments + inline snippets + gh api command
-POST   /api/sessions/:id/comments/generate generate polished AI review comments from selections
-POST   /api/sessions/:id/publish           send to GitHub
-GET    /api/sessions/:id/export.md         export as Markdown
-```
-
-## 🗂️ Repo layout
+## 🗂️ Repo Layout
 
 ```text
 .
-├── server/   # Fastify API, planner, diff, AI engines, tests
-├── web/      # React UI
-├── shared/   # shared types
-├── demo/     # static interactive demo + hardcoded AI responses for PR #1
-└── package.json   # npm workspaces
+├── docs/           # macOS, Linux, AI end-to-end install & Features/API guides
+├── server/         # Fastify API, planner, diff, AI engines, automations, updater, tests
+├── web/            # React UI (Panel, Reels, PR Boards, AI Hub, Automations)
+├── shared/         # Shared types, layout engine & 10×10 slide/reel catalog
+├── demo/           # Static interactive demo for GitHub Pages
+└── package.json    # npm workspaces
 ```
 
 ## 📄 License
@@ -286,5 +224,7 @@ GET    /api/sessions/:id/export.md         export as Markdown
 <div align="center">
 
 Built so that reviews actually get finished. 💜
+
+[🍎 macOS Guide](docs/INSTALL_MACOS.md) · [🐧 Linux Guide](docs/INSTALL_LINUX.md) · [🤖 AI Install Prompts](docs/AI_INSTALL.md) · [📚 Features & API](docs/FEATURES_AND_API.md)
 
 </div>
