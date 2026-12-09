@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { AiTerminalManager, buildTerminalArgv, parseCliCostFromText, stripAnsi } from '../src/terminals.js';
+import {
+  AiTerminalManager,
+  buildTerminalArgv,
+  normalizeCliSessionName,
+  parseCliCostFromText,
+  parseCliSessionNameFromRaw,
+  parseCliSessionNameFromText,
+  stripAnsi,
+} from '../src/terminals.js';
 
 async function waitFor(cond: () => boolean, ms = 6000) {
   const start = Date.now();
@@ -74,4 +82,52 @@ describe('AiTerminalManager & POSIX PTY bridge', () => {
     expect(parsed.costUsd).toBeCloseTo(0.1425, 4);
     expect(parsed.tokensTotal).toBe(18_400);
   });
+
+  it('extracts live Claude Code and Antigravity session names from OSC 0/2 titles and /rename output', () => {
+    // Claude Code OSC 0 with spinner/icon prefix & generic placeholders filtered out
+    expect(parseCliSessionNameFromRaw('\x1b]0;✳ Claude Code\x07')).toBeUndefined();
+    expect(parseCliSessionNameFromRaw('\x1b]0;✳ fix webhook retry\x07')).toBe('fix webhook retry');
+    expect(parseCliSessionNameFromRaw('\x1b]2;⠂ Claude Code: Fix auth retry\x1b\\')).toBe('Fix auth retry');
+
+    // Antigravity CLI OSC 0/2 formats & generic placeholders filtered out
+    expect(parseCliSessionNameFromRaw('\x1b]0;Antigravity\x07')).toBeUndefined();
+    expect(parseCliSessionNameFromRaw('\x1b]0;✦ Antigravity — Refactor webhook pipeline\x07')).toBe(
+      'Refactor webhook pipeline',
+    );
+    expect(parseCliSessionNameFromRaw('\x1b]2;agy · PR #418 jitter tests\x07')).toBe('PR #418 jitter tests');
+
+    // Shell user@host:path and bare paths are ignored
+    expect(normalizeCliSessionName('dev@MacBook:~/workspace/repo')).toBeUndefined();
+    expect(normalizeCliSessionName('/Users/dev/workspace/repo')).toBeUndefined();
+
+    // Explicit `/rename` & `/resume` output lines
+    expect(parseCliSessionNameFromText('└ Session renamed to: fix webhook retry\n')).toBe('fix webhook retry');
+    expect(parseCliSessionNameFromText('Conversation renamed to: "Payment idempotency audit"\n')).toBe(
+      'Payment idempotency audit',
+    );
+    expect(parseCliSessionNameFromText('Resuming session: Investigate webhook retry jitter\n')).toBe(
+      'Investigate webhook retry jitter',
+    );
+  });
+
+  it('live-updates sessionName over real PTY when an AI CLI emits OSC 0/2 title or /rename confirmation', async () => {
+    const mgr = new AiTerminalManager({ tmuxAvailable: false });
+    const sess = mgr.create({
+      provider: 'claude',
+      cwd: process.cwd(),
+      command: `printf '\\033]0;✳ fix webhook retry\\007'`,
+      cols: 100,
+      rows: 24,
+    });
+    await waitFor(() => mgr.get(sess.id)?.sessionName === 'fix webhook retry');
+    expect(mgr.get(sess.id)?.sessionName).toBe('fix webhook retry');
+
+    // Verify a subsequent rename overrides the previous sessionName cleanly
+    expect(mgr.write(sess.id, `echo "Session renamed to: auth retry fix"\n`)).toBe(true);
+    await waitFor(() => mgr.get(sess.id)?.sessionName === 'auth retry fix');
+    expect(mgr.get(sess.id)?.sessionName).toBe('auth retry fix');
+
+    mgr.remove(sess.id);
+    mgr.dispose();
+  }, 12_000);
 });

@@ -10,7 +10,7 @@ import { api, IS_DEMO, subscribeTerminals } from './api';
 import { toast } from './fx';
 import { ProviderIcon } from './icons';
 import { useLang } from './i18n';
-import { formatSessionCost, formatTerminalUptime, TerminalPane } from './TerminalPane';
+import { displayTerminalTitle, formatSessionCost, formatTerminalUptime, TerminalPane } from './TerminalPane';
 import './terminals.css';
 
 export type TerminalLayoutId = '1x1' | '2x1' | '1x2' | '2x2' | '3x1' | '1x3';
@@ -620,8 +620,6 @@ export function AiTerminalsBoard({
           quickAgy: 'Start Antigravity CLI',
           quickClaude: 'Start Claude CLI',
           quickShell: 'Start Shell (zsh)',
-          tmuxReady: 'tmux wykryty — sesje można współdzielić na żywo z iTerm2 / Terminal.app',
-          tmuxTip: 'Wskazówka: zainstaluj tmux (brew install tmux), aby podpinać iTerm2 do tej samej żywej sesji.',
           modalTitle: 'Nowa sesja Terminal / AI',
           providerLabel: 'Narzędzie CLI',
           repoLabel: 'Katalog roboczy / Repo',
@@ -662,8 +660,6 @@ export function AiTerminalsBoard({
             quickAgy: 'Iniciar Antigravity CLI',
             quickClaude: 'Iniciar Claude CLI',
             quickShell: 'Iniciar Shell (zsh)',
-            tmuxReady: 'tmux detectado — comparte la misma sesión en vivo con iTerm2 / Terminal.app',
-            tmuxTip: 'Tip: instala tmux para adjuntar iTerm2 a la misma sesión en vivo.',
             modalTitle: 'Nueva sesión Terminal / IA',
             providerLabel: 'CLI',
             repoLabel: 'Directorio / Repositorio',
@@ -703,8 +699,6 @@ export function AiTerminalsBoard({
             quickAgy: 'Launch Antigravity CLI',
             quickClaude: 'Launch Claude CLI',
             quickShell: 'Launch Local Shell',
-            tmuxReady: 'tmux detected — share the exact same live session with iTerm2 / Terminal.app',
-            tmuxTip: 'Tip: install tmux (brew install tmux) to attach native iTerm2 to the exact same live session.',
             modalTitle: 'New Terminal / AI Session',
             providerLabel: 'CLI Engine',
             repoLabel: 'Working Directory / Local Repo',
@@ -754,6 +748,8 @@ export function AiTerminalsBoard({
 
   const renderSessionCard = (s: AiTerminalSession) => {
     const assignedSlot = visibleSlots.indexOf(s.id);
+    const label = displayTerminalTitle(s);
+    const labelTip = s.sessionName && s.sessionName !== s.title ? `${s.sessionName} · ${s.title}` : s.title;
     return (
       <div
         key={s.id}
@@ -761,7 +757,7 @@ export function AiTerminalsBoard({
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', s.id);
-          setDragging({ source: 'sidebar', sessionId: s.id, title: s.title });
+          setDragging({ source: 'sidebar', sessionId: s.id, title: label });
         }}
         onDragEnd={() => {
           setDragging(null);
@@ -782,7 +778,9 @@ export function AiTerminalsBoard({
           ) : (
             <ProviderIcon provider={s.provider} size={14} />
           )}
-          <strong className="term-item-title">{s.title}</strong>
+          <strong className="term-item-title" title={labelTip}>
+            {label}
+          </strong>
           {assignedSlot >= 0 ? (
             <span className="term-slot-badge">#{assignedSlot + 1}</span>
           ) : (
@@ -953,10 +951,6 @@ export function AiTerminalsBoard({
             filteredSessions.map(renderSessionCard)
           )}
         </div>
-
-        <div className="term-side-foot muted">
-          {snap?.tmuxAvailable ? `✨ ${copy.tmuxReady}` : `💡 ${copy.tmuxTip}`}
-        </div>
       </aside>
       )}
 
@@ -1095,7 +1089,7 @@ export function AiTerminalsBoard({
                     draggingFrom={dragging}
                     onFocus={() => setFocusedSlot(slotIndex)}
                     onDragStartPane={(fromSlot, s) =>
-                      setDragging({ source: 'slot', sessionId: s.id, fromSlot, title: s.title })
+                      setDragging({ source: 'slot', sessionId: s.id, fromSlot, title: displayTerminalTitle(s) })
                     }
                     onDragEndPane={() => {
                       setDragging(null);

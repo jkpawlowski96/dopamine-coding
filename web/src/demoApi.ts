@@ -2079,6 +2079,7 @@ let demoTerminals: AiTerminalSession[] = [
   {
     id: 'demo-term-1',
     title: 'Antigravity · payments-api#418',
+    sessionName: 'Inspect retry backoff jitter',
     provider: 'agy',
     cwd: '~/workspace/payments-api',
     command: "agy -i 'Inspect retry backoff jitter and fix failing unit tests'",

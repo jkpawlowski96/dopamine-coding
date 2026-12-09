@@ -315,13 +315,6 @@
   text-overflow: ellipsis;
 }
 
-.term-side-foot {
-  font-size: 11px;
-  line-height: 1.4;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-muted);
-}
-
 .term-dot {
   width: 8px;
   height: 8px;
@@ -739,6 +732,7 @@
 
 .term-canvas-wrap .xterm-viewport {
   overflow-y: auto !important;
+  background-color: transparent !important;
 }
 
 [data-theme='light'] .term-canvas-wrap {

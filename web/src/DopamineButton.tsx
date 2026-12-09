@@ -348,10 +348,12 @@ export function DopamineButton() {
         type="button"
         className={`dopamine-nuke-btn ${active ? 'firing' : ''}`}
         onClick={trigger}
-        title={isHacker ? '>_ 010101 MATRIX OVERDRIVE' : '⚡ EMERGENCY DOPAMINE OVERDRIVE (audio + strobe + lasers)'}
+        aria-label={isHacker ? '01 Matrix Overdrive' : 'Dopamine Overdrive'}
+        title={isHacker ? '>_ 010101 MATRIX OVERDRIVE' : '⚡ DOPAMINE OVERDRIVE (audio + strobe + lasers)'}
       >
-        <span className="dn-dot" aria-hidden />
-        {isHacker ? '01_OVERDRIVE' : 'DOPAMINE'}
+        <span className="dn-icon" aria-hidden>
+          {isHacker ? '01' : '⚡'}
+        </span>
       </button>
 
       {active && (

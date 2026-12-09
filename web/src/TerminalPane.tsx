@@ -22,6 +22,10 @@ export function formatTerminalUptime(createdAt: string, endedAt?: string, nowMs:
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
+export function displayTerminalTitle(session: Pick<AiTerminalSession, 'title' | 'sessionName'>): string {
+  return session.sessionName?.trim() || session.title;
+}
+
 export function formatSessionCost(costUsd?: number, source?: 'exact' | 'estimated'): string {
   const val = typeof costUsd === 'number' && Number.isFinite(costUsd) ? Math.max(0, costUsd) : 0;
   const prefix = source === 'exact' ? '' : '~';
@@ -503,37 +507,43 @@ export function TerminalPane({
         : `Estimated AI cost from live CLI I/O${session.tokensTotal ? ` (~${session.tokensTotal.toLocaleString()} tok)` : ''} — switches to exact automatically when CLI prints cost (e.g. /cost)`
     : undefined;
 
+  const resolvedTitle = displayTerminalTitle(session);
+  const titleTooltip =
+    session.sessionName && session.sessionName !== session.title
+      ? `${session.sessionName} (${session.title})`
+      : session.title;
+
   const dropPrompt = (() => {
     if (!draggingFrom) return null;
     if (draggingFrom.source === 'slot') {
       return lang === 'pl'
         ? {
             badge: '⇄ Zamień miejscami',
-            detail: `„${draggingFrom.title}” ⇄ „${session.title}”`,
+            detail: `„${draggingFrom.title}” ⇄ „${resolvedTitle}”`,
           }
         : lang === 'es'
           ? {
               badge: '⇄ Intercambiar posición',
-              detail: `«${draggingFrom.title}» ⇄ «${session.title}»`,
+              detail: `«${draggingFrom.title}» ⇄ «${resolvedTitle}»`,
             }
           : {
               badge: '⇄ Swap positions',
-              detail: `"${draggingFrom.title}" ⇄ "${session.title}"`,
+              detail: `"${draggingFrom.title}" ⇄ "${resolvedTitle}"`,
             };
     }
     return lang === 'pl'
       ? {
           badge: `📥 Umieść w slocie #${slotIndex + 1}`,
-          detail: `Zastąpi „${session.title}” (sesja nadal działa w tle)`,
+          detail: `Zastąpi „${resolvedTitle}” (sesja nadal działa w tle)`,
         }
       : lang === 'es'
         ? {
             badge: `📥 Colocar en espacio #${slotIndex + 1}`,
-            detail: `Reemplaza «${session.title}» (sigue en segundo plano)`,
+            detail: `Reemplaza «${resolvedTitle}» (sigue en segundo plano)`,
           }
         : {
             badge: `📥 Place in slot #${slotIndex + 1}`,
-            detail: `Replaces "${session.title}" (keeps running in background)`,
+            detail: `Replaces "${resolvedTitle}" (keeps running in background)`,
           };
   })();
 
@@ -594,7 +604,9 @@ export function TerminalPane({
           ) : (
             <ProviderIcon provider={session.provider} size={15} />
           )}
-          <strong className="term-pane-title">{session.title}</strong>
+          <strong className="term-pane-title" title={titleTooltip}>
+            {resolvedTitle}
+          </strong>
           <span className={`term-status-pill ${session.status}`}>{statusCopy}</span>
           <span
             className="term-metric-pill uptime"

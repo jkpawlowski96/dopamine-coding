@@ -956,6 +956,8 @@ export interface DiscoveredRepo {
 export interface AiTerminalSession {
   id: string;
   title: string;
+  /** Live nazwa sesji wykryta z CLI (np. `/rename` lub tytuł okna OSC 0/2 z Claude Code / Antigravity). */
+  sessionName?: string;
   provider: AiTerminalProvider;
   cwd: string;
   command: string;

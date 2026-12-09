@@ -6,6 +6,17 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.5.0 — 2026-12-09
+### Live AI Terminals & Local Shell Workspace (POSIX PTY, Multi-Grid, Live Session Names & Costs)
+
+- **New `🖥️ Terminals` tab (real POSIX PTY + WebSockets + `xterm.js`):** launch and interact with real local **`claude`**, **`agy`** (Antigravity CLI), and **`zsh`/`bash`** shell sessions directly inside Dopamine Coding. Sessions keep running in the background when you switch tabs and support `^C`, `⊞ Fit`, `Restart`, `Pop out` to native Terminal/iTerm2, and optional `tmux` dual-attach (`GET/POST/DELETE /api/terminals*`, `WS /api/terminals/:id/ws`, `SSE /api/terminals/events`).
+- **Multi-pane grid & drag-to-swap:** graphical layout switcher (`1×1`, `2×1`, `1×2`, `2×2`, `3×1`, `1×3`), collapsible sidebar (`◀`/`▶`), 1-click quick-add bar (`+ Terminal`, `+ Agy`, `+ Claude`), and drag-and-drop headers/sidebar cards with live **Swap positions / Place in slot** prompts.
+- **Live session telemetry & automatic Claude/Agy session names:** every terminal pane and sidebar card shows a live uptime timer (`⏱`), real-time AI session cost (`💰` exact parsed from CLI or live token estimate), and live **session name detection** from both **Claude Code** and **Antigravity CLI** (OSC 0/2 window titles + `/rename` & `/resume` output).
+- **Native folder picker, sidebar management & PR Fix integration:** native OS directory explorer (`POST /api/local/pick-directory` via macOS Finder / Linux zenity/kdialog) with remembered default & recent folders, sidebar delete/clear-exited controls, filtering and grouping by **Type (`⊞`)** or **Repository (`📁`)**, plus 1-click **🖥️ Run in Dopamine Terminals** in the PR Fix modal.
+- **UI & rendering polish:** streaming UTF-8 PTY decoding (`StringDecoder`) and clean WebSocket-open `TIOCSWINSZ` synchronization for razor-sharp Claude/Agy TUI alignment across layout switches, seamless transparent `.xterm-viewport` bottom area, and a subtle circular glass Dopamine Overdrive button in the bottom-left corner.
+
+---
+
 ## v0.4.2 — 2026-12-08
 ### MacBook Pro Desktop Review Preview & Full Starting Page Showcase
 

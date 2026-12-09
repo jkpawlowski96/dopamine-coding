@@ -19,9 +19,15 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
 ## 1. Workspace Boards & Features
 
 ### 🏠 Start & Panel Dashboard
-- Unified command center with instant navigation across **Review**, **PRs**, **AI Hub**, and **Automations**.
-- Live status counters prefetched in the background (open PRs, PRs awaiting your review, watched PRs, unread automation alerts).
+- Unified command center with instant navigation across **Terminals**, **Review**, **PRs**, **AI Hub**, and **Automations**.
+- Live status counters prefetched in the background (active AI/shell terminals, open PRs, PRs awaiting your review, watched PRs, unread automation alerts).
 - Switchable **Visual Vibes** (**Dopamine** vs **Hacker**), **Dark / Light** themes, **UI & AI Languages** (**EN / PL / ES**), and **Feedback Tone** (**Corporate** vs **Sarcastic**).
+
+### 🖥️ Live AI Terminals & Local Shell (`Terminals`)
+- **Real Local POSIX PTY + WebSockets + `xterm.js`:** spawns native `claude`, `agy` (Antigravity CLI), or `zsh`/`bash` processes locally in your chosen repository via a zero-dependency Python 3 PTY bridge (`server/src/ptyBridge.py`) with streaming UTF-8 decoding and `TIOCSWINSZ` / `SIGWINCH` resize support.
+- **Graphical Multi-Grid & Drag-to-Swap:** switch between `1×1`, `2×1`, `1×2`, `2×2`, `3×1`, and `1×3` layouts, collapse/expand the sidebar (`◀`/`▶`), quick-add terminals in 1 click (`+ Terminal`, `+ Agy`, `+ Claude`), and drag headers or sidebar cards onto any tile to swap positions.
+- **Live Session Telemetry & Names:** live uptime timer (`⏱`) on every terminal, real-time AI session cost (`💰` exact parsed from CLI or estimated from live I/O tokens), and automatic **live session name detection** from Claude Code & Antigravity CLI (OSC 0/2 terminal titles + `/rename` / `/resume` lines).
+- **Native Folder Picker & Sidebar Controls:** browse any directory with native OS Finder (`osascript`) / Linux `zenity`/`kdialog` (`POST /api/local/pick-directory`) with remembered default & recent folders, delete or clear exited sessions, filter by provider, group by **Type (`⊞`)** or **Repository (`📁`)**, pop out into native `iTerm2`/`Terminal.app` (`--continue` or optional `tmux` dual-attach), and launch PR fixes straight from the **PR Fix Modal**.
 
 ### 🎞️ Reel-Based Code Review
 - **PR Map & Intro Slides:** before diving into code, the AI maps the PR's goal, modules, decisions, and generates context slides using a **10-style AI slide catalog** (including flow, compare, list, risks, scope, timeline, etc.).
@@ -157,7 +163,20 @@ GET    /api/github/mention-users             GitHub users for @mention autocompl
 POST   /api/github/watched-prs               Add PR URL + optional note to Watchlist
 DELETE /api/github/watched-prs               Remove PR URL from Watchlist
 POST   /api/local/resolve-repos              Find local git clones matching owner/repo list
+POST   /api/local/pick-directory             Open native OS folder picker (macOS Finder / Linux zenity/kdialog)
 POST   /api/local/terminal                   Launch command in iTerm2 / Terminal.app (macOS)
+```
+
+### Live AI Terminals & Local Shell (PTY / WebSocket / SSE)
+```text
+GET    /api/terminals                        Snapshot of active/exited terminals, discovered local repos & capabilities
+POST   /api/terminals                        Launch a new interactive PTY session (agy | claude | shell, cwd, model, prompt, optional tmux)
+GET    /api/terminals/events                 SSE stream for real-time terminal status, live session names & AI cost updates
+WS     /api/terminals/:id/ws                 Bidirectional xterm.js <-> POSIX PTY stream (replay, data, input, resize, exit)
+POST   /api/terminals/:id/kill               Stop running PTY process (SIGTERM)
+POST   /api/terminals/:id/restart            Restart terminal session with its original configuration
+POST   /api/terminals/:id/popout             Open or continue session in native Terminal.app / iTerm2
+DELETE /api/terminals/:id                    Kill (if running) and remove session from workspace
 ```
 
 ### AI Hub & Automations (Airflow-Style Scheduler)

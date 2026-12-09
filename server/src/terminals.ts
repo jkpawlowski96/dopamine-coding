@@ -72,6 +72,88 @@ export function parseCliCostFromText(cleanText: string): { costUsd?: number; tok
   return { costUsd, tokensTotal };
 }
 
+const GENERIC_SESSION_NAMES = new Set([
+  'claude',
+  'claude code',
+  'antigravity',
+  'antigravity cli',
+  'agy',
+  'terminal',
+  'shell',
+  'zsh',
+  'bash',
+  'sh',
+  'fish',
+  'node',
+  'tmux',
+  'new session',
+  'new conversation',
+  'untitled',
+  'untitled session',
+  'loading',
+  'loading...',
+  'thinking',
+  'thinking...',
+]);
+
+/** Czyści i waliduje nazwę sesji wyciągniętą z OSC 0/2 lub tekstu CLI (Claude Code / Antigravity). */
+export function normalizeCliSessionName(raw: string): string | undefined {
+  let s = raw
+    // Usuń znaki kontrolne i ramki TUI na końcach
+    .replace(/[\x00-\x1f\x7f]/g, ' ')
+    // Usuń początkowe ikony spinnerów Braille'a, gwiazdki Claude Code (✳ ✦ ⠐ ⠋) i symbole statusu
+    .replace(/^[\s\u2800-\u28ff✳✦✧✶✷✸✹✺✻✽●◉○◆◇▸▶❯🤖✨⚡🪄•·—–\-:|]+/u, '')
+    // Usuń prefiks nazwy narzędzia (np. "Claude Code: ...", "Antigravity — ...", "agy · ...")
+    .replace(/^(?:claude\s*code|claude|antigravity\s*cli|antigravity|agy)\s*[:—–\-|·•]\s*/i, '')
+    // Usuń sufiks nazwy narzędzia (np. "... — Claude Code", "... | Antigravity")
+    .replace(/\s*[:—–\-|·•]\s*(?:claude\s*code|claude|antigravity\s*cli|antigravity|agy)$/i, '')
+    // Usuń okalające cudzysłowy oraz końcowe znaki ramek / myślniki
+    .replace(/^["'“”«»`]+|["'“”«»`]+$/g, '')
+    .replace(/[\s─━│┃╭╮╰╯┌┐└┘├┤┬┴┼]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (s.length < 2 || s.length > 120) return undefined;
+  const lower = s.toLowerCase();
+  if (GENERIC_SESSION_NAMES.has(lower)) return undefined;
+  // Ignoruj surowe ścieżki katalogów, prompt user@host:path oraz same numery wersji
+  if (/^(?:\/|~\/|\.\/|[a-zA-Z]:\\)/.test(s)) return undefined;
+  if (/^[\w.-]+@[\w.-]+\s*:/.test(s)) return undefined;
+  if (/^v?\d+\.\d+(?:\.\d+)?$/.test(s)) return undefined;
+  return s;
+}
+
+/** Wyciąga ostatnią sensowną nazwę sesji z sekwencji tytułu okna terminala (OSC 0 / OSC 2). */
+export function parseCliSessionNameFromRaw(rawText: string): string | undefined {
+  const re = /\x1b\](?:0|2);([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
+  let last: string | undefined;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(rawText)) !== null) {
+    const cleaned = normalizeCliSessionName(m[1]);
+    if (cleaned) last = cleaned;
+  }
+  return last;
+}
+
+/** Wyciąga nazwę sesji z jawnych komunikatów tekstowych CLI (np. `/rename`, `/resume`). */
+export function parseCliSessionNameFromText(cleanText: string): string | undefined {
+  const patterns = [
+    /(?:session|conversation|chat)\s+renamed\s+to\s*:\s*([^\r\n]+)/gi,
+    /renamed\s+(?:session|conversation|chat)\s+to\s*:?\s*([^\r\n]+)/gi,
+    /resum(?:ing|ed)\s+(?:session|conversation)\s*:\s*([^\r\n]+)/gi,
+    /(?:conversation|session)\s+(?:title|name)\s*:\s*([^\r\n]+)/gi,
+  ];
+  let last: string | undefined;
+  for (const re of patterns) {
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(cleanText)) !== null) {
+      const cleaned = normalizeCliSessionName(m[1]);
+      if (cleaned) last = cleaned;
+    }
+  }
+  return last;
+}
+
 /** Szacunkowa stawka za 1M tokenów (USD) dobrana wg providera i modelu. */
 function ratePerMillionTokens(provider: AiTerminalProvider, model?: string): { input: number; output: number } {
   const m = (model ?? '').toLowerCase();
@@ -100,6 +182,9 @@ interface LiveTerminal {
   aiOutputChars: number;
   aiTurns: number;
   lastCostEmitAt: number;
+  /** Małe bufory ogonowe do parsowania sekwencji OSC 0/2 i linii `/rename` rozdzielonych między chunki PTY. */
+  oscTail: string;
+  cleanTail: string;
 }
 
 function resolvePythonBin(): string | null {
@@ -326,6 +411,8 @@ export class AiTerminalManager {
       aiOutputChars: 0,
       aiTurns: req.prompt?.trim() ? 1 : 0,
       lastCostEmitAt: 0,
+      oscTail: '',
+      cleanTail: '',
     };
 
     this.live.set(id, entry);
@@ -397,23 +484,52 @@ export class AiTerminalManager {
       }, IDLE_AFTER_MS);
     };
 
-    const updateAiUsage = (chunkText: string) => {
+    const updateAiMetadata = (chunkText: string) => {
       if (session.provider === 'shell') return;
+
+      // 1. Wykryj nazwę sesji z tytułu okna OSC 0/2 (Claude Code / Antigravity) lub komunikatu `/rename` / `/resume`
+      const rawScan = entry.oscTail + chunkText;
+      const lastOscStart = rawScan.lastIndexOf('\x1b]');
+      if (lastOscStart >= 0) {
+        const tailAfterOsc = rawScan.slice(lastOscStart);
+        // Jeśli sekwencja OSC jest jeszcze niedomknięta, zachowaj ją do następnego chunka
+        const terminated = /\x07|\x1b\\/.test(tailAfterOsc.slice(2));
+        entry.oscTail = terminated ? '' : tailAfterOsc.slice(-256);
+      } else {
+        entry.oscTail = rawScan.endsWith('\x1b') ? '\x1b' : '';
+      }
+
       const clean = stripAnsi(chunkText).replace(/\r/g, '');
+      const cleanScan = entry.cleanTail + clean;
+      const lastNl = cleanScan.lastIndexOf('\n');
+      entry.cleanTail = (lastNl >= 0 ? cleanScan.slice(lastNl + 1) : cleanScan).slice(-256);
+
+      const oscName = parseCliSessionNameFromRaw(rawScan);
+      const textName = parseCliSessionNameFromText(cleanScan);
+      const detectedName = oscName ?? textName;
+      let nameChanged = false;
+      if (detectedName && detectedName !== session.sessionName) {
+        session.sessionName = detectedName;
+        nameChanged = true;
+        // Po dopasowaniu jawnej nazwy wyczyść ogon, żeby starszy komunikat nie nadpisał późniejszej nazwy
+        if (textName) entry.cleanTail = '';
+      }
+
+      // 2. Śledzenie kosztu i tokenów sesji AI
       const meaningful = clean.replace(/[\s─━│┃╭╮╰╯┌┐└┘├┤┬┴┼⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]+/g, '');
       const parsed = parseCliCostFromText(clean);
-      let changed = false;
+      let costChanged = false;
 
       if (parsed.costUsd !== undefined) {
         if (session.costSource !== 'exact' || parsed.costUsd > (session.costUsd ?? 0)) {
           session.costUsd = Number(parsed.costUsd.toFixed(5));
           session.costSource = 'exact';
-          changed = true;
+          costChanged = true;
         }
       }
       if (parsed.tokensTotal !== undefined && parsed.tokensTotal > (session.tokensTotal ?? 0)) {
         session.tokensTotal = parsed.tokensTotal;
-        changed = true;
+        costChanged = true;
       }
 
       if (meaningful.length > 0 && entry.aiTurns > 0) {
@@ -430,14 +546,14 @@ export class AiTerminalManager {
             session.costUsd = rounded;
             session.costSource = 'estimated';
             session.tokensTotal = totalTok;
-            changed = true;
+            costChanged = true;
           }
         }
       }
 
       const nowMs = Date.now();
-      if (changed && (parsed.costUsd !== undefined || nowMs - entry.lastCostEmitAt >= COST_EMIT_THROTTLE_MS)) {
-        entry.lastCostEmitAt = nowMs;
+      if (nameChanged || (costChanged && (parsed.costUsd !== undefined || nowMs - entry.lastCostEmitAt >= COST_EMIT_THROTTLE_MS))) {
+        if (costChanged) entry.lastCostEmitAt = nowMs;
         this.emitChange();
       }
     };
@@ -451,7 +567,7 @@ export class AiTerminalManager {
         entry.scrollback = entry.scrollback.slice(entry.scrollback.length - MAX_SCROLLBACK_BYTES);
       }
       session.lastActivityAt = new Date().toISOString();
-      updateAiUsage(text);
+      updateAiMetadata(text);
       bumpIdleTimer();
       this.events.emit(`data:${session.id}`, text);
     };
@@ -584,6 +700,9 @@ export class AiTerminalManager {
     }
     entry.scrollback += `\r\n\x1b[36m─── Restarted session ───\x1b[0m\r\n`;
     entry.lineBuf = '';
+    entry.oscTail = '';
+    entry.cleanTail = '';
+    entry.session.sessionName = undefined;
     const { argv } = buildTerminalArgv(entry.originReq, { tmuxSession: entry.session.tmuxSession });
     this.spawnBridge(entry, argv);
     this.emitChange();

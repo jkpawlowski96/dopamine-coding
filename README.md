@@ -41,7 +41,7 @@
 [Docs](#-documentation--guides)
 
 <p>
-  <strong>One local-first cockpit for your entire GitHub day: Command Panel → AI &amp; Voice Automations → PR Boards &amp; Radar → Swipeable Code Review Reels.</strong><br />
+  <strong>One local-first cockpit for your entire GitHub day: Command Panel → Live AI Terminals &amp; Shell → AI &amp; Voice Automations → PR Boards &amp; Radar → Swipeable Code Review Reels.</strong><br />
   <em>Runs 100% on your machine via <code>gh</code> + local <code>claude</code> or <code>agy</code> CLI — zero cloud, zero noise.</em>
 </p>
 
@@ -135,12 +135,22 @@ When it's time to review code, paste any PR link (or click **Review** right from
 
 ---
 
-### 5. 📜 Built-In Multilingual Changelog & Guided Update Center
+### 5. 🖥️ Live AI Terminals & Local Shell Workspace (POSIX PTY)
+
+Run real interactive **`claude`**, **`agy`** (Antigravity CLI), and local **`zsh`/`bash`** terminals right inside Dopamine Coding over a zero-dependency POSIX PTY + WebSockets + `xterm.js` — keeping sessions alive in the background across tabs. Switch visually between **`1×1`**, **`2×1`**, **`1×2`**, **`2×2`**, **`3×1`**, and **`1×3`** grids, drag panes to swap positions, monitor live uptime (`⏱`) & AI cost (`💰`), auto-detect live **Claude / Agy session names** (OSC 0/2 + `/rename`), browse folders via native OS Finder/explorer, group sessions by **Type** or **Repo**, and launch PR fixes straight from the **PR Fix Modal**.
+
+<p align="center">
+  <img src="docs/assets/screenshots/11-terminals-workspace.png" alt="Live AI Terminals workspace with split grid switcher, Antigravity & Claude sessions, live session names, uptime, AI cost counters and sidebar grouping" width="100%" />
+</p>
+
+---
+
+### 6. 📜 Built-In Multilingual Changelog & Guided Update Center
 
 Click the version pill in the bottom-right corner at any time to browse release notes from your currently installed version in **English, Polish, or Spanish**. Dopamine Coding automatically compares your version against GitHub's `main` changelog and displays a floating update banner with 1-click access to **Automatic 1-Click Script**, **AI Update Prompt**, or **Manual Terminal** instructions.
 
 <p align="center">
-  <img src="docs/assets/screenshots/10-changelog-modal.png" alt="Interactive Version History and Updates modal showing v0.4.1 changelog history and How to Update tab" width="84%" />
+  <img src="docs/assets/screenshots/10-changelog-modal.png" alt="Interactive Version History and Updates modal showing v0.5.0 changelog history and How to Update tab" width="84%" />
 </p>
 
 ---

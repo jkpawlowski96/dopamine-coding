@@ -253,13 +253,19 @@
 }
 
 [data-vibe='hacker'] .dopamine-nuke-btn {
-  background: linear-gradient(135deg, #007a33, #00e65c);
-  color: #021206;
-  border-color: #39ff14;
-  box-shadow: 0 0 22px rgba(0, 255, 102, 0.45);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: -0.02em;
 }
-[data-vibe='hacker'][data-theme='light'] .dopamine-nuke-btn {
-  color: #ffffff;
+[data-vibe='hacker'] .dopamine-nuke-btn:hover:not(:disabled),
+[data-vibe='hacker'] .dopamine-nuke-btn.firing {
+  color: #39ff14;
+  border-color: rgba(57, 255, 20, 0.65);
+  box-shadow: 0 0 18px rgba(0, 255, 102, 0.38);
+}
+[data-vibe='hacker'][data-theme='light'] .dopamine-nuke-btn:hover:not(:disabled) {
+  color: #007a33;
+  border-color: rgba(0, 122, 51, 0.5);
 }
 
 [data-vibe='hacker'] .hub-card-badge,
