@@ -12,6 +12,7 @@ import { toast } from './fx';
 import { PrIcon } from './icons';
 import { useLang } from './i18n';
 import { useVibe } from './theme';
+import { PrPreviewModal } from './PrPreviewModal';
 import './my-prs.css';
 
 export interface WatchedPrsBoardProps {
@@ -62,6 +63,7 @@ export function WatchedPrsBoard({ onPickForReview, onCountChange }: WatchedPrsBo
   const [noteInput, setNoteInput] = useState('');
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState('');
+  const [previewPr, setPreviewPr] = useState<WatchedPrItem | null>(null);
   const [aiBusyId, setAiBusyId] = useState<string | null>(null);
   const [aiStatusById, setAiStatusById] = useState<Record<string, AirflowPrStatusResponse>>({});
 
@@ -271,7 +273,22 @@ export function WatchedPrsBoard({ onPickForReview, onCountChange }: WatchedPrsBo
                               <span className="muted">@{pr.author.login}</span>
                               {pr.note && <span className="watch-note-pill">📌 {pr.note}</span>}
                             </div>
-                            <a className="pr-title-link" href={pr.url} target="_blank" rel="noopener noreferrer">
+                            <a
+                              className="pr-title-link"
+                              href={pr.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={
+                                lang === 'pl'
+                                  ? 'Otwórz podgląd PR i diffów w aplikacji (Cmd/Ctrl+klik = GitHub)'
+                                  : 'Open PR preview & diffs in app (Cmd/Ctrl+click = GitHub)'
+                              }
+                              onClick={(e) => {
+                                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                                e.preventDefault();
+                                setPreviewPr(pr);
+                              }}
+                            >
                               {pr.title}
                             </a>
                             {pr.fetchError && <div className="af-job-err">{pr.fetchError}</div>}
@@ -398,6 +415,13 @@ export function WatchedPrsBoard({ onPickForReview, onCountChange }: WatchedPrsBo
           </>
         )}
       </div>
+      {previewPr && (
+        <PrPreviewModal
+          target={{ url: previewPr.url, title: previewPr.title, repo: previewPr.repo, number: previewPr.number }}
+          onClose={() => setPreviewPr(null)}
+          onPickForReview={onPickForReview && previewPr.state === 'OPEN' ? onPickForReview : undefined}
+        />
+      )}
     </section>
   );
 }

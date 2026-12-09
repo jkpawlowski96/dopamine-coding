@@ -1,7 +1,41 @@
 {
-  "latest": "0.5.0",
+  "latest": "0.6.0",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.6.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "In-App PR Preview Window (Files Changed Diffs & Inline Comments), GitHub HTML Markdown & Full-Width Terminals",
+        "pl": "Dynamiczny podgląd PR w aplikacji (diffy plików i komentarze inline), GitHub HTML Markdown i pełnoekranowe Terminale",
+        "es": "Vista previa de PR en la app (diffs y comentarios inline), Markdown HTML de GitHub y Terminales de ancho completo"
+      },
+      "summary": {
+        "en": "Click any PR across My PRs, Review Radar, or Watchlist to open a dynamic in-app PR preview window with live Files Changed unified diffs, inline review comments embedded right below code lines, safe GitHub HTML/Markdown rendering (<details>, tables, badges), CI check logs, commits, and 1-click Open on GitHub — plus persisted split-screen terminal slots and full-width responsive Terminals.",
+        "pl": "Kliknięcie dowolnego PR-a w Moich PR-ach, Review Radarze lub Watchlist otwiera dynamiczne okno podglądu w aplikacji z pełnym przeglądem zmian w plikach (unified diff), komentarzami inline wpiętymi bezpośrednio pod liniami kodu, bezpiecznym renderowaniem GitHub HTML/Markdown (<details>, tabele, badge), logami CI, commitami i przejściem 1 klikiem na GitHuba — plus zapamiętywanie slotów i pełna szerokość okna w Terminals.",
+        "es": "Haz clic en cualquier PR en Mis PRs, Review Radar o Watchlist para abrir una ventana dinámica de vista previa con diffs completos de archivos, comentarios inline bajo cada línea, renderizado seguro de HTML/Markdown de GitHub (<details>, tablas), checks CI, commits y botón directo a GitHub — además de memoria de cuadrícula y ancho completo en Terminals."
+      },
+      "highlights": {
+        "en": [
+          "New dynamic In-App PR Preview window (GET /api/github/pr-details powered by parallel gh api graphql + gh pr diff) across My PRs, Review Radar & Watchlist with a sticky action bar (↗ Open on GitHub, 🎬 Code Review, 🔧 Fix / Terminal, 📋 Copy link, ↻ Refresh, ⤡/⤢ Wide, ✕ Close).",
+          "Full GitHub-style Files Changed viewer inside the preview: file tree jump sidebar, Expand/Collapse all, With Comments & Show/Hide Resolved filters, unified old/new line diffs, and inline review threads embedded directly underneath their target code lines (including multi-line ranges).",
+          "New safe GitHub-Flavored Markdown & HTML renderer (GithubMarkdown.tsx) supporting collapsible <details>/<summary>, HTML & GFM tables, linked badges/images, checkboxes, blockquotes, and HTML entity decoding while keeping backtick code snippets untouched.",
+          "Persisted split-screen terminal slot assignments across tab switches & reloads (dr.terminals.slots), full-width fluid Terminals workspace matching the PR boards on wide monitors, and an updated Starting Page showcasing both Live AI Terminals and In-App PR Diff Preview."
+        ],
+        "pl": [
+          "Nowe dynamiczne okno podglądu PR w aplikacji (GET /api/github/pr-details łączące równoległe gh api graphql + gh pr diff) w My PRs, Review Radar i Watchlist z górnym paskiem akcji (↗ Otwórz na GitHubie, 🎬 Code Review, 🔧 Napraw / Terminal, 📋 Kopiuj link, ↻ Odśwież, ⤡/⤢ Szerokość, ✕ Zamknij).",
+          "Pełna zakładka Zmiany w plikach (Files changed): boczna lista plików do szybkiego przeskoku, Rozwiń/Zwiń wszystkie, filtry Z komentarzami i Pokaż/ukryj rozwiązane, unified diff z numerami linii old/new oraz wątki komentarzy inline wpięte pod właściwymi liniami kodu.",
+          "Nowy bezpieczny renderer GitHub Markdown + HTML (GithubMarkdown.tsx) obsługujący rozwijane sekcje <details>/<summary>, tabele HTML i GFM, linkowane badge/obrazki, checkboxy, cytaty i encje HTML bez uszkadzania kodu w backtickach.",
+          "Zapamiętywanie przypisanych slotów w dzielonym ekranie terminali przy przełączaniu zakładek (dr.terminals.slots), pełna szerokość okna w Terminals dopasowana do szerokich monitorów oraz zaktualizowana strona startowa z modułem AI Terminals i podglądem diffów PR."
+        ],
+        "es": [
+          "Nueva ventana dinámica de vista previa de PR (GET /api/github/pr-details con gh api graphql + gh pr diff en paralelo) en Mis PRs, Review Radar y Watchlist con barra superior de acciones (↗ Abrir en GitHub, 🎬 Code Review, 🔧 Fix / Terminal, 📋 Copiar enlace, ↻ Actualizar, ⤡/⤢ Ancho, ✕ Cerrar).",
+          "Visor completo de Archivos modificados al estilo GitHub: barra lateral de archivos, Expandir/Contraer todo, filtros Con comentarios y Resueltos, diff unificado con números old/new e hilos de revisión inline justo debajo de cada línea.",
+          "Nuevo renderizador seguro de GitHub Markdown + HTML (GithubMarkdown.tsx) con soporte para <details>/<summary>, tablas HTML y GFM, imágenes/badges enlazados, tareas y entidades HTML sin alterar fragmentos de código.",
+          "Persistencia de slots divididos en Terminals al cambiar de pestaña (dr.terminals.slots), espacio Terminals de ancho completo en monitores amplios y página de inicio actualizada con AI Terminals y vista previa de diffs PR."
+        ]
+      }
+    },
     {
       "version": "0.5.0",
       "date": "2026-12-09",

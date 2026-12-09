@@ -13,6 +13,7 @@ import { api } from './api';
 import { useAutomations } from './AutomationsBoard';
 import { toast } from './fx';
 import { useLang } from './i18n';
+import { PrPreviewModal } from './PrPreviewModal';
 import './my-prs.css';
 
 type RadarBucket = 'all' | 'attention' | 'team' | 'waiting' | 'done';
@@ -296,6 +297,7 @@ export function ReviewRadarBoard({
   const [sortKey, setSortKey] = useState<SortKey>(initialKey);
   const [sortDir, setSortDir] = useState<SortDir>(() => readSavedSortDir(initialKey));
 
+  const [previewPr, setPreviewPr] = useState<ReviewPrItem | null>(null);
   const [aiBusyId, setAiBusyId] = useState<string | null>(null);
   const [aiStatusById, setAiStatusById] = useState<Record<string, AirflowPrStatusResponse>>({});
   const [, setClockTick] = useState(0);
@@ -1266,7 +1268,22 @@ export function ReviewRadarBoard({
                               </button>
                             ))}
                           </div>
-                          <a className="pr-title-link" href={pr.url} target="_blank" rel="noopener noreferrer">
+                          <a
+                            className="pr-title-link"
+                            href={pr.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={
+                              lang === 'pl'
+                                ? 'Otwórz podgląd PR i diffów w aplikacji (Cmd/Ctrl+klik = GitHub)'
+                                : 'Open PR preview & diffs in app (Cmd/Ctrl+click = GitHub)'
+                            }
+                            onClick={(e) => {
+                              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                              e.preventDefault();
+                              setPreviewPr(pr);
+                            }}
+                          >
                             {pr.title}
                           </a>
                           <div className="pr-cell-meta">
@@ -1439,6 +1456,13 @@ export function ReviewRadarBoard({
           </>
         )}
       </div>
+      {previewPr && (
+        <PrPreviewModal
+          target={{ url: previewPr.url, title: previewPr.title, repo: previewPr.repo, number: previewPr.number }}
+          onClose={() => setPreviewPr(null)}
+          onPickForReview={previewPr.state === 'OPEN' ? onPickForReview : undefined}
+        />
+      )}
     </section>
   );
 }

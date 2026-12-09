@@ -1006,6 +1006,101 @@ export interface AiTerminalsSnapshot {
   defaultCwd: string;
 }
 
+/** Szczegółowy podgląd PR do dynamicznego okna podglądu w aplikacji (zasilany z `gh api graphql` + `gh pr diff`). */
+export interface PrDetailComment {
+  id: string;
+  author: string;
+  avatarUrl?: string;
+  body: string;
+  createdAt: string;
+  url?: string;
+}
+
+export interface PrDetailReviewThread {
+  id: string;
+  path: string;
+  line: number | null;
+  startLine?: number | null;
+  diffSide: 'LEFT' | 'RIGHT';
+  isResolved: boolean;
+  isOutdated: boolean;
+  diffHunk?: string;
+  comments: PrDetailComment[];
+}
+
+export interface PrDetailCheck {
+  name: string;
+  status: 'passed' | 'failed' | 'running' | 'skipped';
+  conclusion?: string;
+  url?: string;
+}
+
+export interface PrDetailDiffLine {
+  kind: 'add' | 'del' | 'ctx';
+  oldLine: number | null;
+  newLine: number | null;
+  text: string;
+}
+
+export interface PrDetailDiffHunk {
+  header: string;
+  lines: PrDetailDiffLine[];
+}
+
+export interface PrDetailFile {
+  path: string;
+  oldPath?: string;
+  additions: number;
+  deletions: number;
+  changeType: 'ADDED' | 'MODIFIED' | 'DELETED' | 'RENAMED' | 'COPIED' | 'CHANGED';
+  binary?: boolean;
+  truncated?: boolean;
+  hunks?: PrDetailDiffHunk[];
+}
+
+export interface PrDetailCommit {
+  oid: string;
+  shortOid: string;
+  messageHeadline: string;
+  author: string;
+  committedDate: string;
+  url?: string;
+}
+
+export interface PrDetailPreview {
+  url: string;
+  owner: string;
+  repo: string;
+  repoName: string;
+  number: number;
+  title: string;
+  body: string;
+  state: 'OPEN' | 'MERGED' | 'CLOSED';
+  isDraft: boolean;
+  author: string;
+  authorAvatarUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+  mergedAt?: string;
+  headRef: string;
+  baseRef: string;
+  mergeable: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN';
+  mergeStateStatus?: string;
+  reviewDecision?: PrReviewDecision;
+  additions: number;
+  deletions: number;
+  changedFiles: number;
+  labels: MyPrLabel[];
+  reviewers: MyPrReviewer[];
+  checksState: PrChecksState;
+  checks: PrDetailCheck[];
+  comments: PrDetailComment[];
+  reviewThreads: PrDetailReviewThread[];
+  files: PrDetailFile[];
+  commits: PrDetailCommit[];
+  fetchedAt: string;
+}
+
 export { GRID, defaultLayout } from './layout';
 export { compareSemver, parseChangelogFile, entriesFromCurrentVersion, newerEntriesThan } from './changelog';
 export {

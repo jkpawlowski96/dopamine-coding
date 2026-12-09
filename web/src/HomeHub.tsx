@@ -70,10 +70,12 @@ const DUMMY_BOARD_ROWS: DummyRow[] = [
 export interface HomeHubProps {
   myPrsCount: number | null;
   reviewAttentionCount: number | null;
+  activeTerminalsCount?: number;
   sessionsCount: number;
   desktopPreview: ReactNode;
   onOpenPanel: () => void;
   onOpenAi: () => void;
+  onOpenTerminals: () => void;
   onOpenAutomations: () => void;
   onOpenReview: () => void;
   onOpenBoard: () => void;
@@ -84,10 +86,12 @@ export interface HomeHubProps {
 export function HomeHub({
   myPrsCount,
   reviewAttentionCount,
+  activeTerminalsCount = 0,
   sessionsCount,
   desktopPreview,
   onOpenPanel,
   onOpenAi,
+  onOpenTerminals,
   onOpenAutomations,
   onOpenReview,
   onOpenBoard,
@@ -101,8 +105,20 @@ export function HomeHub({
     lang === 'pl'
       ? {
           ctaAiVoice: 'AI & Głos',
+          ctaTerminals: 'Terminals',
           ctaAuto: 'Automations',
-          voiceBadge: 'Moduł 02 · Głos, AI Hub i Automatyzacje',
+          termBadge: 'Moduł 02 · Live AI Terminals & Local Shell',
+          termTitle: 'Prawdziwe terminale Claude, Antigravity i Shell w siatce',
+          termDesc:
+            'Uruchamiaj wiele interaktywnych sesji claude, agy i lokalnego zsh/bash w przeglądarce przez prawdziwy POSIX PTY — działają w tle, pamiętają układ dzielonego ekranu i pokazują na żywo nazwę sesji, czas i koszt AI.',
+          termPoints: [
+            'Graficzny przełącznik siatki (1×1, 2×1, 1×2, 2×2, 3×1, 1×3), pełna szerokość okna i zamiana okien przeciąganiem',
+            'Licznik czasu otwarcia (⏱), koszt sesji AI (💰) i automatyczna nazwa sesji z Claude Code / Antigravity',
+            'Systemowy wybór katalogu (Finder / eksplorator), grupowanie wg typu lub repozytorium i 1-klik PR Fix',
+          ],
+          termCta: 'Otwórz AI Terminals',
+          termBarTitle: '🖥️ AI Terminals · POSIX PTY · 2×1 Split',
+          voiceBadge: 'Moduł 03 · Głos, AI Hub i Automatyzacje',
           voiceTitle: 'Alerty głosowe, AI Briefingi i watchery w tle',
           voiceDesc:
             'Przestań ręcznie odświeżać GitHuba. Watchery w tle pilnują Twoich PR-ów i kolejki zespołu, lokalne AI streszcza co się zmieniło i czyta alerty na głos — nawet przy zamkniętej przeglądarce na macOS.',
@@ -122,7 +138,7 @@ export function HomeHub({
           voiceBriefPill: '🎙️ Live PR Voice Briefing',
           voiceInspectPill: '🔍 Single PR AI Status',
           voiceTaskPill: '⏱️ Custom Scheduled AI Tasks',
-          panelBadge: 'Moduł 04 · Panel, Vibe’y i Changelog',
+          panelBadge: 'Moduł 05 · Panel, Vibe’y i Changelog',
           panelTitle: 'Jeden kokpit sterowania + 2 style wizualne i auto-aktualizacja',
           panelDesc:
             'Startuj dzień w Panelu z KPI na żywo i strumieniem zdarzeń. Przełączaj jednym kliknięciem styl Dopamine / 01 Hacker, motyw Dark / Light oraz przeglądaj wielojęzyczny Changelog ze sprawdzaniem wersji na GitHubie.',
@@ -141,12 +157,26 @@ export function HomeHub({
           panelEv2: '🎙️ Voice Briefing · Przeczytano podsumowanie 3 pilnych PR-ów',
           panelEv3: '📜 Changelog · Synchronizacja z GitHub main (1-klik update)',
           radarCta: 'Otwórz Review Radar',
+          boardPreviewPoint:
+            'Dynamiczny podgląd PR w aplikacji: opis Markdown, Dyskusja (z tabelami i <details>), checki CI i pełny widok zmian w plikach z komentarzami inline',
         }
       : lang === 'es'
         ? {
             ctaAiVoice: 'IA y Voz',
+            ctaTerminals: 'Terminals',
             ctaAuto: 'Automatizaciones',
-            voiceBadge: 'Módulo 02 · Voz, AI Hub y Automatizaciones',
+            termBadge: 'Módulo 02 · AI Terminals y Shell Local',
+            termTitle: 'Terminales reales de Claude, Antigravity y Shell en cuadrícula',
+            termDesc:
+              'Ejecuta sesiones interactivas reales de claude, agy y zsh/bash en el navegador con POSIX PTY — siguen vivas en segundo plano, recuerdan tu cuadrícula y muestran nombre de sesión, tiempo y coste IA en vivo.',
+            termPoints: [
+              'Selector gráfico de cuadrícula (1×1, 2×1, 1×2, 2×2, 3×1, 1×3), ancho completo y arrastrar para intercambiar',
+              'Temporizador activo (⏱), coste de sesión IA (💰) y detección automática del nombre de sesión en Claude / Agy',
+              'Selector nativo de carpetas, agrupación por tipo o repo y lanzamiento directo desde PR Fix',
+            ],
+            termCta: 'Abrir AI Terminals',
+            termBarTitle: '🖥️ AI Terminals · POSIX PTY · 2×1 Split',
+            voiceBadge: 'Módulo 03 · Voz, AI Hub y Automatizaciones',
             voiceTitle: 'Alertas por voz, Briefings IA y vigilantes en segundo plano',
             voiceDesc:
               'Deja de recargar GitHub a mano. Los watchers vigilan tus PRs y la cola del equipo, la IA local resume lo que cambió y lo anuncia en voz alta — incluso con el navegador cerrado en macOS.',
@@ -166,7 +196,7 @@ export function HomeHub({
             voiceBriefPill: '🎙️ Briefing de Voz en Vivo',
             voiceInspectPill: '🔍 Inspector IA de PR',
             voiceTaskPill: '⏱️ Tareas IA Programadas',
-            panelBadge: 'Módulo 04 · Panel, Estilos y Changelog',
+            panelBadge: 'Módulo 05 · Panel, Estilos y Changelog',
             panelTitle: 'Cabina de mando unificada + 2 estilos visuales y auto-actualización',
             panelDesc:
               'Empieza el día en el Panel con KPIs en vivo y flujo de eventos. Cambia al instante entre Dopamine y 01 Hacker, Dark / Light y revisa el Changelog multilingüe conectado a GitHub.',
@@ -185,11 +215,25 @@ export function HomeHub({
             panelEv2: '🎙️ Voice Briefing · Resumen hablado de 3 PRs urgentes',
             panelEv3: '📜 Changelog · Sincronizado con GitHub main (update 1 clic)',
             radarCta: 'Abrir Review Radar',
+            boardPreviewPoint:
+              'Vista previa dinámica de PR dentro de la app: descripción Markdown, Discusión con HTML/tablas/<details>, checks CI y visor completo de diffs con comentarios inline',
           }
         : {
             ctaAiVoice: 'AI & Voice',
+            ctaTerminals: 'Terminals',
             ctaAuto: 'Automations',
-            voiceBadge: 'Module 02 · Voice Alerts, AI Hub & Automations',
+            termBadge: 'Module 02 · Live AI Terminals & Local Shell',
+            termTitle: 'Real Claude Code, Antigravity & Local Shell in a Multi-Pane Grid',
+            termDesc:
+              'Run live interactive claude, agy, and zsh/bash sessions right inside the browser over real POSIX PTY + WebSockets — staying alive across tabs with persisted split grids, live uptime, AI cost, and auto-detected session names.',
+            termPoints: [
+              'Graphical multi-grid switcher (1×1, 2×1, 1×2, 2×2, 3×1, 1×3), full-width stage & drag-to-swap tiles',
+              'Live uptime timer (⏱), real-time AI session cost (💰) & automatic Claude / Agy session names',
+              'Native OS folder picker, sidebar grouping by Type or Repo, and 1-click launch from PR Fix',
+            ],
+            termCta: 'Open AI Terminals',
+            termBarTitle: '🖥️ AI Terminals · POSIX PTY · 2×1 Split',
+            voiceBadge: 'Module 03 · Voice Alerts, AI Hub & Automations',
             voiceTitle: 'Spoken Voice Alerts, AI Briefings & Background Watchers',
             voiceDesc:
               'Stop manually refreshing GitHub. Background watchers track your PRs and team review queues, local AI summarizes what actually changed, and announces updates aloud — even with the browser closed on macOS.',
@@ -209,7 +253,7 @@ export function HomeHub({
             voiceBriefPill: '🎙️ Live PR Voice Briefing',
             voiceInspectPill: '🔍 Single PR AI Inspector',
             voiceTaskPill: '⏱️ Custom Scheduled AI Tasks',
-            panelBadge: 'Module 04 · Command Panel, Dual Vibes & Changelog',
+            panelBadge: 'Module 05 · Command Panel, Dual Vibes & Changelog',
             panelTitle: 'Unified Mission Control + Dual Vibes & Live Changelog',
             panelDesc:
               'Start every morning in Panel with live KPIs and a real-time event feed. Flip between Dopamine and 01 Hacker vibes, Dark / Light themes, and browse the built-in multilingual Changelog synced with GitHub.',
@@ -228,9 +272,11 @@ export function HomeHub({
             panelEv2: '🎙️ Voice Briefing · Spoken digest for 3 urgent PRs completed',
             panelEv3: '📜 Changelog · Synced with GitHub main (1-click self-update)',
             radarCta: 'Open Review Radar',
+            boardPreviewPoint:
+              'Built-in PR Preview window: click any PR for live Files Changed diffs with inline comments, Discussion (safe GitHub HTML, tables & <details>), CI Checks & 1-click Open on GitHub',
           };
 
-  const loopSteps: { emoji: string; title: string; desc: string; target: 'panel' | 'auto' | 'prs' | 'review' }[] =
+  const loopSteps: { emoji: string; title: string; desc: string; target: 'panel' | 'auto' | 'prs' | 'terminals' | 'review' }[] =
     lang === 'pl'
       ? [
           {
@@ -241,15 +287,15 @@ export function HomeHub({
           },
           {
             emoji: '📋',
-            title: '2. Przegląd Boardów PR i Zespołów',
-            desc: 'Moje PR-y, Review Radar (user + GitHub Teams) i Watchlist posortowane po pilności w jednym miejscu.',
+            title: '2. Boardy PR i Podgląd Diffów',
+            desc: 'Moje PR-y, Review Radar (Teams) i Watchlist + klik w dowolny PR otwiera diffy z komentarzami inline.',
             target: 'prs',
           },
           {
-            emoji: '🛠️',
-            title: '3. Naprawa w 1 klik (AI / Terminal)',
-            desc: 'Checkout brancha w lokalnym katalogu i przekazanie konkretnego zadania prosto do Claude lub Antigravity.',
-            target: 'prs',
+            emoji: '🖥️',
+            title: '3. Live AI Terminals (1 klik)',
+            desc: 'Siatka prawdziwych terminali Claude / Agy / Shell w przeglądarce z kosztem AI, czasem i nazwami sesji.',
+            target: 'terminals',
           },
           {
             emoji: '💻',
@@ -268,15 +314,15 @@ export function HomeHub({
             },
             {
               emoji: '📋',
-              title: '2. Tableros PR y Equipos',
-              desc: 'Mis PRs, Review Radar (usuario + GitHub Teams) y Watchlist ordenados por prioridad.',
+              title: '2. Tableros PR y Vista de Diffs',
+              desc: 'Mis PRs, Review Radar y Watchlist + haz clic en cualquier PR para ver diffs y comentarios inline.',
               target: 'prs',
             },
             {
-              emoji: '🛠️',
-              title: '3. Arreglo en 1 clic (IA / Terminal)',
-              desc: 'Checkout local automático de la rama y lanzamiento directo de la tarea en Claude o Antigravity.',
-              target: 'prs',
+              emoji: '🖥️',
+              title: '3. AI Terminals en Vivo (1 clic)',
+              desc: 'Cuadrícula de terminales reales Claude / Agy / Shell en el navegador con coste IA, tiempo y nombres.',
+              target: 'terminals',
             },
             {
               emoji: '💻',
@@ -294,15 +340,15 @@ export function HomeHub({
             },
             {
               emoji: '📋',
-              title: '2. Triage PR Boards & Teams',
-              desc: 'My PRs, Review Radar (direct + GitHub Teams) and PR Watchlist sorted by urgency across all repos.',
+              title: '2. PR Boards & Live Diff Preview',
+              desc: 'My PRs, Review Radar (Teams) & Watchlist — click any PR for live file diffs, inline comments & checks.',
               target: 'prs',
             },
             {
-              emoji: '🛠️',
-              title: '3. Fix in 1 Click (AI / Terminal)',
-              desc: 'Auto-checkout the branch in your local repo folder and hand the exact fix to Claude or Antigravity.',
-              target: 'prs',
+              emoji: '🖥️',
+              title: '3. Live AI Terminals (1 Click)',
+              desc: 'Multi-pane Claude, Antigravity & Shell workspace in your browser with live cost, uptime & session names.',
+              target: 'terminals',
             },
             {
               emoji: '💻',
@@ -312,10 +358,11 @@ export function HomeHub({
             },
           ];
 
-  const handleLoopClick = (target: 'panel' | 'auto' | 'prs' | 'review') => {
+  const handleLoopClick = (target: 'panel' | 'auto' | 'prs' | 'terminals' | 'review') => {
     if (target === 'panel') onOpenPanel();
     else if (target === 'auto') onOpenAutomations();
     else if (target === 'prs') onOpenBoard();
+    else if (target === 'terminals') onOpenTerminals();
     else onOpenReview();
   };
 
@@ -344,6 +391,12 @@ export function HomeHub({
           <button type="button" className="cta" onClick={onOpenPanel}>
             {isHacker ? '[SYS] ' : '🎛️ '}
             {t.hubCtaPanel} <ArrowRight />
+          </button>
+          <button type="button" className="hub-cta-secondary" onClick={onOpenTerminals}>
+            {isHacker ? '[PTY] ' : '🖥️ '}
+            {extra.ctaTerminals}
+            {activeTerminalsCount > 0 && <span className="nav-prs-badge">{activeTerminalsCount}</span>}
+            <ArrowRight />
           </button>
           <button type="button" className="hub-cta-secondary" onClick={onOpenAutomations}>
             {isHacker ? '[VOX] ' : '🎙️ '}
@@ -441,7 +494,78 @@ export function HomeHub({
             </div>
           </article>
 
-          {/* Karta 2: Alerty Głosowe, AI Command Hub i Automatyzacje */}
+          {/* Karta 2: Live AI Terminals & Local Shell (POSIX PTY, Multi-Grid, Costs & Session Names) */}
+          <article className="hub-card terminals-card">
+            <div className="hub-card-copy">
+              <span className="hub-card-badge terminals">{extra.termBadge}</span>
+              <h3>{extra.termTitle}</h3>
+              <p className="hub-card-desc">{extra.termDesc}</p>
+              <ul className="hub-card-list">
+                {extra.termPoints.map((pt) => (
+                  <li key={pt}>
+                    <span className="t-ok">✓</span> {pt}
+                  </li>
+                ))}
+              </ul>
+              <div className="hub-card-foot">
+                <button type="button" className="cta" onClick={onOpenTerminals}>
+                  🖥️ {extra.termCta} <ArrowRight />
+                </button>
+              </div>
+            </div>
+
+            <div
+              className="hub-card-visual dummy-stage"
+              onClick={onOpenTerminals}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && onOpenTerminals()}
+            >
+              <div className="dummy-board dummy-terminals" aria-hidden>
+                <div className="dummy-board-bar">
+                  <span className="dummy-dot r" />
+                  <span className="dummy-dot y" />
+                  <span className="dummy-dot g" />
+                  <span className="dummy-bar-title">{extra.termBarTitle}</span>
+                  <span className="dummy-bar-pill live-pill">1×1 · 2×1 · 2×2 · 3×1</span>
+                  <span className="dummy-bar-pill">⋮⋮ Drag Swap</span>
+                </div>
+
+                <div className="dummy-term-grid">
+                  <div className="dummy-term-pane">
+                    <div className="dummy-tp-head">
+                      <span className="dummy-tp-name">✳ fix webhook retry</span>
+                      <span className="dummy-tp-meta">⏱ 2:14 · 💰 ~$0.07</span>
+                    </div>
+                    <div className="dummy-tp-body">
+                      <div><span className="t-ok">Claude Code</span> · ~/workspace/payments</div>
+                      <div className="muted">&gt; /rename fix webhook retry</div>
+                      <div><span className="t-ok">✓</span> Found PR #418 &amp; fixed webhook idempotency</div>
+                    </div>
+                  </div>
+                  <div className="dummy-term-pane">
+                    <div className="dummy-tp-head">
+                      <span className="dummy-tp-name">✦ Inspect retry backoff</span>
+                      <span className="dummy-tp-meta">⏱ 3:04 · 💰 $0.042</span>
+                    </div>
+                    <div className="dummy-tp-body">
+                      <div><span className="t-acc">Antigravity CLI</span> · payments-api#418</div>
+                      <div className="muted">agy ❯ npm test -- retry.test.ts</div>
+                      <div><span className="t-ok">✓</span> 12/12 unit tests passed (0.8s)</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="dummy-voice-pills">
+                  <span className="dummy-ai-chip">💻 + Terminal / + Agy / + Claude</span>
+                  <span className="dummy-ai-chip">📂 Native Folder Picker</span>
+                  <span className="dummy-ai-chip">⊞ Type / 📁 Repo Group</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Karta 3: Alerty Głosowe, AI Command Hub i Automatyzacje */}
           <article className="hub-card voice-card">
             <div className="hub-card-copy">
               <span className="hub-card-badge voice">{extra.voiceBadge}</span>
@@ -535,6 +659,9 @@ export function HomeHub({
                     <span className="t-ok">✓</span> {pt}
                   </li>
                 ))}
+                <li>
+                  <span className="t-ok">✓</span> {extra.boardPreviewPoint}
+                </li>
               </ul>
               <div className="hub-card-foot hub-card-foot-row">
                 <button type="button" className="cta" onClick={onOpenBoard}>
@@ -559,8 +686,8 @@ export function HomeHub({
                   <span className="dummy-dot y" />
                   <span className="dummy-dot g" />
                   <span className="dummy-bar-title">📋 {t.myPrsTitle} · @dev</span>
+                  <span className="dummy-bar-pill live-pill">📄 Live Diff + 💬 Inline</span>
                   <span className="dummy-bar-pill">👀 Teams Radar</span>
-                  <span className="dummy-bar-pill">👁️ Watchlist</span>
                 </div>
 
                 <div className="dummy-rows">

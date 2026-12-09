@@ -6,6 +6,16 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.6.0 — 2026-12-09
+### In-App PR Preview Window (Files Changed Diffs & Inline Comments), GitHub HTML Markdown & Full-Width Terminals
+
+- **Dynamic In-App PR Preview window (`GET /api/github/pr-details`):** click any PR title in **My PRs**, **Review Radar**, or **Watchlist** (keep `Cmd/Ctrl+click` or `↗` for direct GitHub) to open a crisp portal-mounted PR preview window with a sticky action bar (**↗ Open on GitHub**, **🎬 Code Review**, **🔧 Fix / Terminal**, **📋 Copy link**, **↻ Refresh**, **⤡/⤢ Wide**, **✕ Close** / `Esc`).
+- **GitHub-style Files Changed diff viewer with inline comments:** fetches GraphQL PR metadata and `gh pr diff` in parallel, rendering a file-tree sidebar, **All files / With comments** and **Show/Hide resolved** filters, **Expand/Collapse all**, unified `oldLine`/`newLine` diffs, and inline review threads embedded directly underneath their target code lines (including multi-line ranges and outdated fallbacks).
+- **Safe GitHub-Flavored Markdown + HTML renderer (`web/src/GithubMarkdown.tsx`):** cleanly renders GitHub bot & human comments containing `<details>/<summary>`, HTML & GFM pipe tables, linked images/badges, `<br>`, `<b>/<i>/<code>/<del>`, checkboxes, and HTML entities while stripping `<!-- ... -->` comments and protecting code blocks/backticks.
+- **Terminals & Starting Page polish:** persisted split-screen terminal slot assignments across tab switches & reloads (`dr.terminals.slots`), removed the `1680px` width cap so `Terminals` expands cleanly to 100% of any window width, and updated the Starting Page (`HomeHub.tsx`) in EN/PL/ES to showcase **Live AI Terminals** and **In-App PR Diff Preview**.
+
+---
+
 ## v0.5.0 — 2026-12-09
 ### Live AI Terminals & Local Shell Workspace (POSIX PTY, Multi-Grid, Live Session Names & Costs)
 

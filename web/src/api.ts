@@ -22,6 +22,7 @@ import type {
   LocalEnvInfo,
   MyPrStateFilter,
   MyPrsResponse,
+  PrDetailPreview,
   ProvidersResponse,
   PublishPreview,
   ReviewPrsResponse,
@@ -104,6 +105,11 @@ const httpApi = {
   },
   watchedPrs: (refresh = false) =>
     req<WatchedPrsResponse>('GET', `/api/github/watched-prs${refresh ? '?refresh=1' : ''}`),
+  prDetails: (url: string, refresh = false) => {
+    const params = new URLSearchParams({ url });
+    if (refresh) params.set('refresh', '1');
+    return req<PrDetailPreview>('GET', `/api/github/pr-details?${params.toString()}`);
+  },
   mentionUsers: (owner: string, repo: string, prNumber?: number, q?: string) => {
     const params = new URLSearchParams({ owner, repo });
     if (prNumber) params.set('pr', String(prNumber));

@@ -452,10 +452,12 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           <HomeHub
             myPrsCount={myPrsCount}
             reviewAttentionCount={reviewAttentionCount}
+            activeTerminalsCount={activeTerminalsCount}
             sessionsCount={sessions.length}
             desktopPreview={<MacBookReviewMock />}
             onOpenPanel={() => switchHomeView('panel')}
             onOpenAi={() => switchHomeView('ai')}
+            onOpenTerminals={() => switchHomeView('terminals')}
             onOpenAutomations={() => switchHomeView('automations')}
             onOpenReview={() => switchHomeView('review', { reviewSub: 'new' })}
             onOpenBoard={() => switchHomeView('prs', { prsSub: 'mine' })}

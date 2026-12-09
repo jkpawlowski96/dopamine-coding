@@ -1038,6 +1038,59 @@
 }
 
 /* --- Podgląd Voice Engine & AI Hub --- */
+.dummy-term-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dummy-term-pane {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #0b0e14;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+[data-theme='light'] .dummy-term-pane {
+  background: #f6f8fa;
+}
+.dummy-tp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--panel) 90%, var(--bg));
+  border-bottom: 1px solid var(--border-muted);
+}
+.dummy-tp-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dummy-tp-meta {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: var(--warn);
+}
+.dummy-tp-body {
+  padding: 8px 9px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dummy-tp-body .t-acc {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .dummy-bar-pill.live-pill {
   color: var(--ok);
   border-color: var(--ok-border);

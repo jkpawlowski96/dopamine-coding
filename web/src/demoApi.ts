@@ -29,6 +29,7 @@ import {
   MyPrItem,
   MyPrStateFilter,
   MyPrsResponse,
+  PrDetailPreview,
   ProvidersResponse,
   PublishPreview,
   Reel,
@@ -1484,6 +1485,212 @@ export const demoApi = {
     fetchedAt: new Date().toISOString(),
     prs: clone(demoWatchedPrs),
   }),
+  prDetails: async (url: string, _refresh = false): Promise<PrDetailPreview> => {
+    await new Promise((r) => setTimeout(r, 180));
+    const matched =
+      DEMO_MY_PRS.find((p) => p.url === url) ??
+      DEMO_REVIEW_PRS.find((p) => p.url === url) ??
+      demoWatchedPrs.find((p) => p.url === url);
+    const m = url.match(/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/);
+    const owner = m?.[1] ?? 'acme';
+    const repoName = m?.[2] ?? matched?.repoName ?? 'payments-api';
+    const number = m ? Number(m[3]) : (matched?.number ?? 418);
+    const repo = matched?.repo ?? `${owner}/${repoName}`;
+    return {
+      url,
+      owner,
+      repo,
+      repoName,
+      number,
+      title: matched?.title ?? `Pull Request #${number}`,
+      body: [
+        '## Summary',
+        '- Adds exponential backoff with jitter (`±25%`) for transient upstream `429` / `503` responses.',
+        '- Guards webhook retry workers against duplicate idempotency keys under concurrent replays.',
+        '',
+        '## Test Plan',
+        '- [x] Unit tests for jitter bounds & max retry cap (`npm test`)',
+        '- [x] Staging canary verified with zero duplicate ledger entries',
+        '- [ ] Final sign-off from `@payments-core`',
+        '',
+        '> Note: safe to rollback via `RETRY_JITTER_ENABLED=0`.',
+      ].join('\n'),
+      state: matched?.state ?? 'OPEN',
+      isDraft: Boolean(matched?.isDraft),
+      author:
+        matched && 'author' in matched && matched.author
+          ? typeof matched.author === 'string'
+            ? matched.author
+            : ((matched.author as { login?: string }).login ?? 'jakub-dev')
+          : 'jakub-dev',
+      createdAt: matched?.createdAt ?? new Date(Date.now() - 86_400_000).toISOString(),
+      updatedAt: matched?.updatedAt ?? new Date(Date.now() - 1_800_000).toISOString(),
+      headRef: (matched && 'headRefName' in matched ? matched.headRefName : undefined) ?? 'feat/retry-backoff-jitter',
+      baseRef: (matched && 'baseRefName' in matched ? matched.baseRefName : undefined) ?? 'main',
+      mergeable: matched?.mergeable ?? 'MERGEABLE',
+      reviewDecision: matched?.reviewDecision,
+      additions: matched?.additions ?? 142,
+      deletions: matched?.deletions ?? 31,
+      changedFiles: matched?.changedFiles ?? 3,
+      labels: matched?.labels ?? [{ name: 'reliability', color: '2ea44f' }],
+      reviewers: matched?.reviewers ?? [
+        { login: 'anna-k', state: 'APPROVED' },
+        { login: 'marcin-dev', state: 'CHANGES_REQUESTED' },
+      ],
+      checksState: matched?.checks.state ?? 'SUCCESS',
+      checks: [
+        { name: 'build & typecheck', status: 'passed', conclusion: 'SUCCESS', url: `${url}/checks` },
+        { name: 'unit tests (vitest)', status: 'passed', conclusion: 'SUCCESS', url: `${url}/checks` },
+        {
+          name: 'integration / webhook-replay',
+          status: matched?.checks.state === 'FAILURE' ? 'failed' : 'passed',
+          conclusion: matched?.checks.state === 'FAILURE' ? 'FAILURE' : 'SUCCESS',
+          url: `${url}/checks`,
+        },
+      ],
+      comments: [
+        {
+          id: 'demo-c-1',
+          author: 'anna-k',
+          body: 'Looks super clean! The jitter formula prevents thundering herds cleanly. 🚀',
+          createdAt: new Date(Date.now() - 5_400_000).toISOString(),
+          url,
+        },
+      ],
+      reviewThreads: [
+        {
+          id: 'demo-th-1',
+          path: 'server/src/retry.ts',
+          line: 42,
+          startLine: 40,
+          diffSide: 'RIGHT',
+          isResolved: false,
+          isOutdated: false,
+          diffHunk: [
+            '@@ -38,6 +38,9 @@ export function computeDelayMs(attempt: number, baseMs: number) {',
+            '-  return baseMs * 2 ** attempt;',
+            '+  const raw = Math.min(MAX_DELAY_MS, baseMs * 2 ** attempt);',
+            '+  const jitter = raw * (0.75 + Math.random() * 0.5);',
+            '+  return Math.round(jitter);',
+            ' }',
+          ].join('\n'),
+          comments: [
+            {
+              id: 'demo-tc-1',
+              author: 'marcin-dev',
+              body: 'Should we clamp `attempt` before `2 ** attempt` so large retry counts never hit `Infinity`?',
+              createdAt: new Date(Date.now() - 3_600_000).toISOString(),
+              url,
+            },
+            {
+              id: 'demo-tc-2',
+              author: 'jakub-dev',
+              body: 'Good catch — clamping `Math.min(attempt, 16)` in the next push!',
+              createdAt: new Date(Date.now() - 1_200_000).toISOString(),
+              url,
+            },
+          ],
+        },
+        {
+          id: 'demo-th-2',
+          path: 'server/src/webhookWorker.ts',
+          line: 18,
+          diffSide: 'RIGHT',
+          isResolved: true,
+          isOutdated: false,
+          comments: [
+            {
+              id: 'demo-tc-3',
+              author: 'anna-k',
+              body: 'Nice idempotency lock here — eliminates the double-charge race cleanly.',
+              createdAt: new Date(Date.now() - 4_800_000).toISOString(),
+              url,
+            },
+          ],
+        },
+      ],
+      files: [
+        {
+          path: 'server/src/retry.ts',
+          additions: 4,
+          deletions: 1,
+          changeType: 'MODIFIED',
+          hunks: [
+            {
+              header: '@@ -38,5 +38,8 @@ export function computeDelayMs(attempt: number, baseMs: number) {',
+              lines: [
+                { kind: 'ctx', oldLine: 38, newLine: 38, text: 'export function computeDelayMs(attempt: number, baseMs: number) {' },
+                { kind: 'ctx', oldLine: 39, newLine: 39, text: '  const MAX_DELAY_MS = 12_000;' },
+                { kind: 'del', oldLine: 40, newLine: null, text: '  return baseMs * 2 ** attempt;' },
+                { kind: 'add', oldLine: null, newLine: 40, text: '  const exp = Math.min(attempt, 16);' },
+                { kind: 'add', oldLine: null, newLine: 41, text: '  const raw = Math.min(MAX_DELAY_MS, baseMs * 2 ** exp);' },
+                { kind: 'add', oldLine: null, newLine: 42, text: '  const jitter = raw * (0.75 + Math.random() * 0.5);' },
+                { kind: 'add', oldLine: null, newLine: 43, text: '  return Math.round(jitter);' },
+                { kind: 'ctx', oldLine: 41, newLine: 44, text: '}' },
+              ],
+            },
+          ],
+        },
+        {
+          path: 'server/src/webhookWorker.ts',
+          additions: 3,
+          deletions: 1,
+          changeType: 'MODIFIED',
+          hunks: [
+            {
+              header: '@@ -15,5 +15,7 @@ export async function handleWebhook(evt: WebhookEvent) {',
+              lines: [
+                { kind: 'ctx', oldLine: 15, newLine: 15, text: 'export async function handleWebhook(evt: WebhookEvent) {' },
+                { kind: 'ctx', oldLine: 16, newLine: 16, text: '  const key = `wh:${evt.id}`;' },
+                { kind: 'del', oldLine: 17, newLine: null, text: '  await processLedger(evt);' },
+                { kind: 'add', oldLine: null, newLine: 17, text: '  if (!(await acquireIdempotencyLock(key, 60_000))) return;' },
+                { kind: 'add', oldLine: null, newLine: 18, text: '  await withRetry(() => processLedger(evt), { attempts: 3 });' },
+                { kind: 'ctx', oldLine: 18, newLine: 19, text: '}' },
+              ],
+            },
+          ],
+        },
+        {
+          path: 'server/test/retry.test.ts',
+          additions: 6,
+          deletions: 0,
+          changeType: 'ADDED',
+          hunks: [
+            {
+              header: '@@ -0,0 +1,6 @@',
+              lines: [
+                { kind: 'add', oldLine: null, newLine: 1, text: "import { describe, expect, it } from 'vitest';" },
+                { kind: 'add', oldLine: null, newLine: 2, text: "import { computeDelayMs } from '../src/retry';" },
+                { kind: 'add', oldLine: null, newLine: 3, text: "describe('computeDelayMs', () => {" },
+                { kind: 'add', oldLine: null, newLine: 4, text: "  it('caps large attempts and stays within ±25% jitter', () => {" },
+                { kind: 'add', oldLine: null, newLine: 5, text: '    expect(computeDelayMs(50, 400)).toBeLessThanOrEqual(15_000);' },
+                { kind: 'add', oldLine: null, newLine: 6, text: '  }); });' },
+              ],
+            },
+          ],
+        },
+      ],
+      commits: [
+        {
+          oid: 'a1b2c3d4e5f6a7b8c9d0',
+          shortOid: 'a1b2c3d',
+          messageHeadline: 'feat(retry): add bounded exponential backoff with jitter',
+          author: 'jakub-dev',
+          committedDate: new Date(Date.now() - 7_200_000).toISOString(),
+          url: `${url}/commits/a1b2c3d4e5f6a7b8c9d0`,
+        },
+        {
+          oid: 'f0e1d2c3b4a596877869',
+          shortOid: 'f0e1d2c',
+          messageHeadline: 'test(retry): cover concurrent webhook replay idempotency',
+          author: 'jakub-dev',
+          committedDate: new Date(Date.now() - 2_400_000).toISOString(),
+          url: `${url}/commits/f0e1d2c3b4a596877869`,
+        },
+      ],
+      fetchedAt: new Date().toISOString(),
+    };
+  },
   watchPr: async (url: string, note?: string): Promise<WatchedPrsResponse> => {
     const m = url.trim().match(/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/i);
     if (!m) throw new Error('Invalid GitHub PR URL');

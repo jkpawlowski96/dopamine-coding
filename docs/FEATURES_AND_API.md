@@ -25,7 +25,7 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
 
 ### 🖥️ Live AI Terminals & Local Shell (`Terminals`)
 - **Real Local POSIX PTY + WebSockets + `xterm.js`:** spawns native `claude`, `agy` (Antigravity CLI), or `zsh`/`bash` processes locally in your chosen repository via a zero-dependency Python 3 PTY bridge (`server/src/ptyBridge.py`) with streaming UTF-8 decoding and `TIOCSWINSZ` / `SIGWINCH` resize support.
-- **Graphical Multi-Grid & Drag-to-Swap:** switch between `1×1`, `2×1`, `1×2`, `2×2`, `3×1`, and `1×3` layouts, collapse/expand the sidebar (`◀`/`▶`), quick-add terminals in 1 click (`+ Terminal`, `+ Agy`, `+ Claude`), and drag headers or sidebar cards onto any tile to swap positions.
+- **Graphical Multi-Grid & Drag-to-Swap:** switch between `1×1`, `2×1`, `1×2`, `2×2`, `3×1`, and `1×3` layouts across 100% of the window width (with persisted slot assignments in `localStorage`), collapse/expand the sidebar (`◀`/`▶`), quick-add terminals in 1 click (`+ Terminal`, `+ Agy`, `+ Claude`), and drag headers or sidebar cards onto any tile to swap positions.
 - **Live Session Telemetry & Names:** live uptime timer (`⏱`) on every terminal, real-time AI session cost (`💰` exact parsed from CLI or estimated from live I/O tokens), and automatic **live session name detection** from Claude Code & Antigravity CLI (OSC 0/2 terminal titles + `/rename` / `/resume` lines).
 - **Native Folder Picker & Sidebar Controls:** browse any directory with native OS Finder (`osascript`) / Linux `zenity`/`kdialog` (`POST /api/local/pick-directory`) with remembered default & recent folders, delete or clear exited sessions, filter by provider, group by **Type (`⊞`)** or **Repository (`📁`)**, pop out into native `iTerm2`/`Terminal.app` (`--continue` or optional `tmux` dual-attach), and launch PR fixes straight from the **PR Fix Modal**.
 
@@ -40,6 +40,7 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
 - **My PRs:** overview of your `open`, `merged`, `closed`, or `all` pull requests with CI check states, review decisions, merge readiness, and a **PR Fix Modal** that locates your local git clone (`DC_REPOS_DIR` + standard workspace folders) and prepares/launches fix commands.
 - **Review Radar:** tracks PRs waiting for your review — both direct requests and **GitHub Team** review requests (requires `gh auth refresh -s read:org` to list your org teams), flagging re-reviews, new commits, and threads needing your reply.
 - **PR Watchlist:** pin any GitHub PR URL with an optional personal note and monitor its live status alongside your boards.
+- **Dynamic In-App PR Preview Window (`GET /api/github/pr-details`):** click any PR title in **My PRs**, **Review Radar**, or **Watchlist** (`Cmd/Ctrl+click` opens GitHub directly) to inspect **Overview** (safe GitHub Markdown + HTML `<details>`, tables, badges), **Files Changed** (file tree sidebar, unified `oldLine`/`newLine` diffs with embedded inline review threads), **Discussion**, **Checks** (with direct log links), and **Commits**, with a sticky top bar for **↗ Open on GitHub**, **🎬 Code Review**, **🔧 Fix / Terminal**, **📋 Copy link**, and **✕ Close**.
 
 ### 🧠 AI Hub
 - **AI PR Briefing:** on-demand spoken or written executive briefing scoped to `all`, `my_prs`, or `to_review`.
@@ -159,6 +160,7 @@ GET    /api/sessions/:id/export.md           Export review summary as Markdown
 GET    /api/github/my-prs                    Your PRs (?state=open|merged|closed|all&refresh=1)
 GET    /api/github/review-prs                Review Radar PRs (?state=...&teams=org/team1,org/team2&refresh=1)
 GET    /api/github/watched-prs               PR Watchlist (?refresh=1)
+GET    /api/github/pr-details                Full PR preview metadata + unified file diffs & inline threads (?url=...&refresh=1)
 GET    /api/github/mention-users             GitHub users for @mention autocomplete (?owner=...&repo=...&pr=...&q=...)
 POST   /api/github/watched-prs               Add PR URL + optional note to Watchlist
 DELETE /api/github/watched-prs               Remove PR URL from Watchlist

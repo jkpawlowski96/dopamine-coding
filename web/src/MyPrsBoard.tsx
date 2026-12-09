@@ -14,6 +14,7 @@ import { toast } from './fx';
 import { PrIcon } from './icons';
 import { useLang } from './i18n';
 import { PrFixModal } from './PrFixModal';
+import { PrPreviewModal } from './PrPreviewModal';
 import './my-prs.css';
 
 type KpiBucket = 'all' | 'ready' | 'attention' | 'waiting' | 'draft';
@@ -247,6 +248,7 @@ export function MyPrsBoard({
 
   const [localEnv, setLocalEnv] = useState<LocalEnvInfo | null>(null);
   const [activePr, setActivePr] = useState<MyPrItem | null>(null);
+  const [previewPr, setPreviewPr] = useState<MyPrItem | null>(null);
   const [aiBusyId, setAiBusyId] = useState<string | null>(null);
   const [aiStatusById, setAiStatusById] = useState<Record<string, AirflowPrStatusResponse>>({});
   const [, setClockTick] = useState(0);
@@ -1036,7 +1038,22 @@ export function MyPrsBoard({
                             </button>
                           ))}
                         </div>
-                        <a className="pr-title-link" href={pr.url} target="_blank" rel="noopener noreferrer">
+                        <a
+                          className="pr-title-link"
+                          href={pr.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={
+                            lang === 'pl'
+                              ? 'Otwórz podgląd PR i diffów w aplikacji (Cmd/Ctrl+klik = GitHub)'
+                              : 'Open PR preview & diffs in app (Cmd/Ctrl+click = GitHub)'
+                          }
+                          onClick={(e) => {
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                            e.preventDefault();
+                            setPreviewPr(pr);
+                          }}
+                        >
                           {pr.title}
                         </a>
                         <div className="pr-cell-meta">
@@ -1222,6 +1239,14 @@ export function MyPrsBoard({
           localEnv={localEnv}
           onClose={() => setActivePr(null)}
           onLaunchInBrowser={onOpenTerminalSession}
+        />
+      )}
+      {previewPr && (
+        <PrPreviewModal
+          target={{ url: previewPr.url, title: previewPr.title, repo: previewPr.repo, number: previewPr.number }}
+          onClose={() => setPreviewPr(null)}
+          onPickForReview={onPickForReview && previewPr.state === 'OPEN' ? onPickForReview : undefined}
+          onOpenFix={previewPr.state === 'OPEN' ? () => setActivePr(previewPr) : undefined}
         />
       )}
     </section>

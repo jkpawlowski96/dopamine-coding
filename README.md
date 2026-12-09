@@ -84,9 +84,9 @@ Stop manually refreshing GitHub. Background watchers track your PRs and team rev
 
 ---
 
-### 3. 📋 GitHub PR Boards — My PRs, Review Radar & Watchlist
+### 3. 📋 GitHub PR Boards — My PRs, Review Radar, Watchlist & In-App PR Diff Preview
 
-Replace a dozen scattered GitHub tabs with fast, priority-sorted tables across every repository you have access to — with instant **AI Status** checks, local repo auto-discovery, and **1-Click Fix** straight into your terminal or AI CLI.
+Replace a dozen scattered GitHub tabs with fast, priority-sorted tables across every repository you have access to — with instant **AI Status** checks, local repo auto-discovery, **1-Click Fix** straight into your terminal or AI CLI, and a **dynamic In-App PR Preview window** (click any PR title to inspect live **Files Changed diffs with embedded inline review comments**, Discussion with safe GitHub HTML/tables/`<details>`, CI check logs, commits, and 1-click **↗ Open on GitHub**).
 
 <table>
   <tr>
@@ -104,6 +104,11 @@ Replace a dozen scattered GitHub tabs with fast, priority-sorted tables across e
     </td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/assets/screenshots/12-pr-preview-diff.png" alt="In-App PR Preview window showing Files Changed unified diffs, file tree sidebar, embedded inline review comments and Open on GitHub action bar" width="94%" /><br />
+  <em>📄 Dynamic In-App PR Preview — inspect <strong>Files Changed diffs</strong> with <strong>inline review comments</strong> right beneath code lines, <strong>Discussion</strong> (safe GitHub HTML, tables &amp; <code>&lt;details&gt;</code>), <strong>CI Checks</strong>, and <strong>Commits</strong> without leaving Dopamine Coding.</em>
+</p>
 
 ---
 
@@ -137,7 +142,7 @@ When it's time to review code, paste any PR link (or click **Review** right from
 
 ### 5. 🖥️ Live AI Terminals & Local Shell Workspace (POSIX PTY)
 
-Run real interactive **`claude`**, **`agy`** (Antigravity CLI), and local **`zsh`/`bash`** terminals right inside Dopamine Coding over a zero-dependency POSIX PTY + WebSockets + `xterm.js` — keeping sessions alive in the background across tabs. Switch visually between **`1×1`**, **`2×1`**, **`1×2`**, **`2×2`**, **`3×1`**, and **`1×3`** grids, drag panes to swap positions, monitor live uptime (`⏱`) & AI cost (`💰`), auto-detect live **Claude / Agy session names** (OSC 0/2 + `/rename`), browse folders via native OS Finder/explorer, group sessions by **Type** or **Repo**, and launch PR fixes straight from the **PR Fix Modal**.
+Run real interactive **`claude`**, **`agy`** (Antigravity CLI), and local **`zsh`/`bash`** terminals right inside Dopamine Coding over a zero-dependency POSIX PTY + WebSockets + `xterm.js` — keeping sessions alive in the background across tabs and remembering your split-screen slots. Switch visually between **`1×1`**, **`2×1`**, **`1×2`**, **`2×2`**, **`3×1`**, and **`1×3`** grids across 100% of your window width, drag panes to swap positions, monitor live uptime (`⏱`) & AI cost (`💰`), auto-detect live **Claude / Agy session names** (OSC 0/2 + `/rename`), browse folders via native OS Finder/explorer, group sessions by **Type** or **Repo**, and launch PR fixes straight from the **PR Fix Modal**.
 
 <p align="center">
   <img src="docs/assets/screenshots/11-terminals-workspace.png" alt="Live AI Terminals workspace with split grid switcher, Antigravity & Claude sessions, live session names, uptime, AI cost counters and sidebar grouping" width="100%" />
@@ -150,7 +155,7 @@ Run real interactive **`claude`**, **`agy`** (Antigravity CLI), and local **`zsh
 Click the version pill in the bottom-right corner at any time to browse release notes from your currently installed version in **English, Polish, or Spanish**. Dopamine Coding automatically compares your version against GitHub's `main` changelog and displays a floating update banner with 1-click access to **Automatic 1-Click Script**, **AI Update Prompt**, or **Manual Terminal** instructions.
 
 <p align="center">
-  <img src="docs/assets/screenshots/10-changelog-modal.png" alt="Interactive Version History and Updates modal showing v0.5.0 changelog history and How to Update tab" width="84%" />
+  <img src="docs/assets/screenshots/10-changelog-modal.png" alt="Interactive Version History and Updates modal showing v0.6.0 changelog history and How to Update tab" width="84%" />
 </p>
 
 ---

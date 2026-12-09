@@ -33,6 +33,8 @@ const LAYOUTS: LayoutSpec[] = [
 ];
 
 const LS_LAYOUT = 'dr.terminals.layout';
+const LS_SLOTS = 'dr.terminals.slots';
+const LS_FOCUSED_SLOT = 'dr.terminals.focusedSlot';
 const LS_LAST_CWD = 'dr.terminals.lastCwd';
 const LS_RECENT_CWDS = 'dr.terminals.recentCwds';
 const LS_GROUP_MODE = 'dr.terminals.groupMode';
@@ -48,6 +50,30 @@ function readSavedLayout(): TerminalLayoutId {
     /* ignore */
   }
   return '1x1';
+}
+
+function readSavedSlots(): (string | null)[] {
+  try {
+    const raw = localStorage.getItem(LS_SLOTS);
+    if (!raw) return [null];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.map((x) => (typeof x === 'string' && x.trim().length > 0 ? x : null));
+    }
+  } catch {
+    /* ignore */
+  }
+  return [null];
+}
+
+function readSavedFocusedSlot(): number {
+  try {
+    const raw = Number(localStorage.getItem(LS_FOCUSED_SLOT));
+    if (Number.isInteger(raw) && raw >= 0 && raw < 4) return raw;
+  } catch {
+    /* ignore */
+  }
+  return 0;
 }
 
 function readSavedCwd(): string {
@@ -136,8 +162,24 @@ export function AiTerminalsBoard({
   const [snap, setSnap] = useState<AiTerminalsSnapshot | null>(null);
   const [providers, setProviders] = useState<AiProviderInfo[]>([]);
   const [layout, setLayout] = useState<TerminalLayoutId>(readSavedLayout);
-  const [slots, setSlots] = useState<(string | null)[]>([null]);
-  const [focusedSlot, setFocusedSlot] = useState<number>(0);
+  const [slots, setSlots] = useState<(string | null)[]>(readSavedSlots);
+  const [focusedSlot, setFocusedSlot] = useState<number>(readSavedFocusedSlot);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_SLOTS, JSON.stringify(slots));
+    } catch {
+      /* ignore */
+    }
+  }, [slots]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_FOCUSED_SLOT, String(focusedSlot));
+    } catch {
+      /* ignore */
+    }
+  }, [focusedSlot]);
   const [dragging, setDragging] = useState<DragPayload | null>(null);
   const [dragOverEmptySlot, setDragOverEmptySlot] = useState<number | null>(null);
   const [filter, setFilter] = useState<'all' | AiTerminalProvider>('all');
@@ -282,9 +324,11 @@ export function AiTerminalsBoard({
             const id = cur[i] ?? null;
             return id && validIds.has(id) ? id : null;
           });
-          // Jeśli żaden slot nie jest zajęty, ale mamy sesje — wrzuć pierwszą do slotu 0
+          // Jeśli żaden slot nie jest zajęty, ale mamy sesje — wypełnij dostępne sloty w siatce
           if (next.every((x) => !x) && data.sessions.length > 0) {
-            next[0] = data.sessions[0].id;
+            for (let i = 0; i < Math.min(targetLen, data.sessions.length); i++) {
+              next[i] = data.sessions[i].id;
+            }
           }
           return next;
         });

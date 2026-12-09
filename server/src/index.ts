@@ -11,6 +11,7 @@ import { dcEnv } from './env.js';
 import { fetchGitHubMentionUsers } from './githubMentions.js';
 import { launchInTerminal, pickDirectory, resolveLocalEnv } from './localAction.js';
 import { fetchMyPrs } from './myPrs.js';
+import { fetchPrDetails } from './prDetails.js';
 import { fetchReviewPrs } from './reviewPrs.js';
 import { buildPreview, publishPending, toMarkdown } from './publish.js';
 import { HttpError, SessionManager } from './sessions.js';
@@ -364,6 +365,21 @@ app.get('/api/github/mention-users', async (req) => {
     })
     .parse(req.query ?? {});
   return fetchGitHubMentionUsers(query.owner, query.repo, query.pr, query.q);
+});
+
+app.get('/api/github/pr-details', async (req) => {
+  const query = z
+    .object({
+      url: z.string().trim().min(1).max(600),
+      refresh: z.enum(['0', '1', 'true', 'false']).optional(),
+    })
+    .parse(req.query ?? {});
+  const forceRefresh = query.refresh === '1' || query.refresh === 'true';
+  try {
+    return await fetchPrDetails(query.url, forceRefresh);
+  } catch (e) {
+    throw new HttpError(502, e instanceof Error ? e.message : String(e));
+  }
 });
 
 app.get('/api/github/watched-prs', async (req) => {
