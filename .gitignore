@@ -157,5 +157,8 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 # Project
+.claude/
 .playwright-mcp/
 .DS_Store
+promo-assets/
+promo-pack/
