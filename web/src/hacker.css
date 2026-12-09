@@ -1,55 +1,81 @@
-/* Przełącznik motywu (Dopamine vs Hacker) + pełny motyw Hacker (Dark+Green i Light+Green, 010101 / terminal). */
+/* Motyw 01 Hacker — wyłącznie ciemny terminal HUD z 3 kolorami przewodnimi:
+   zielony (green), czerwony (red), niebieski (blue). Klik w przycisk koloru w nawigacji przełącza kolor. */
 
-.vibe-toggle {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--panel);
-}
-
-.vibe-btn {
-  height: 24px;
-  padding: 0 9px;
-  font-size: 11px;
-  font-weight: 700;
-  border-radius: 999px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-
-.vibe-btn:hover:not(:disabled) {
-  background: var(--btn-hover);
-  color: var(--text);
-}
-
-.vibe-btn.on {
-  background: var(--bg);
-  border-color: var(--border);
-  color: var(--text);
-}
-
-.vibe-btn.hacker {
+[data-vibe='hacker'] .vibe-trigger {
+  border-radius: 6px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-.vibe-btn.hacker.on {
-  color: #00e65c;
-  border-color: rgba(0, 230, 92, 0.45);
-  background: rgba(0, 230, 92, 0.12);
+[data-vibe='hacker'] .vibe-menu {
+  border-radius: 8px;
 }
 
-[data-theme='light'] .vibe-btn.hacker.on {
-  color: #007a33;
-  border-color: rgba(0, 122, 51, 0.4);
-  background: rgba(0, 168, 72, 0.12);
+[data-vibe='hacker'] .vibe-option {
+  border-radius: 5px;
 }
 
-/* ===== HACKER: CIEMNY + ZIELONY (Stealth Dark Terminal + zielone akcenty) ===== */
+[data-vibe='hacker'] .landing-nav {
+  gap: 10px;
+  padding: 14px 18px;
+}
+
+[data-vibe='hacker'] .nav-mode-btn {
+  padding: 0 7px;
+  font-size: 11px;
+  gap: 3px;
+}
+
+/* Przycisk zmiany koloru HUD w trybie Hacker (zamiast przełącznika Dark/Light) */
+.hacker-color-btn {
+  height: 30px;
+  padding: 0 9px;
+  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hacker-color-btn:hover {
+  border-color: var(--h-bright);
+  box-shadow: 0 0 12px rgba(var(--h-rgb), 0.34);
+}
+
+.hacker-color-btn:active {
+  transform: scale(0.95);
+}
+
+.hacker-color-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--h-bright);
+  box-shadow: 0 0 8px rgba(var(--h-rgb), 0.9);
+  flex: none;
+}
+
+/* ===== HACKER: CIEMNY TERMINAL HUD (zawsze ciemny — ignoruje data-theme='light') ===== */
 [data-vibe='hacker'],
-[data-vibe='hacker'][data-theme='dark'] {
+[data-vibe='hacker'][data-theme='dark'],
+[data-vibe='hacker'][data-theme='light'] {
+  color-scheme: dark;
+
+  /* Domyślny akcent: Phosphor Green */
+  --h-primary: #22e568;
+  --h-bright: #39ff14;
+  --h-dim: #15803d;
+  --h-rgb: 34, 229, 104;
+  --h-term-bg: #050b07;
+  --h-on-accent: #021206;
+
   --bg: #07090a;
   --bg-inset: #040506;
   --panel: #0d1012;
@@ -58,56 +84,66 @@
   --border-muted: #151c18;
   --text: #e2eae4;
   --muted: #7c8d82;
-  --accent: #22e568;
-  --accent-emph: #16a34a;
-  --accent-subtle: rgba(34, 229, 104, 0.09);
-  --accent-border: rgba(34, 229, 104, 0.32);
-  --ok: #22e568;
-  --ok-emph: #15803d;
-  --ok-emph-hover: #16a34a;
-  --ok-subtle: rgba(34, 229, 104, 0.11);
-  --ok-border: rgba(34, 229, 104, 0.34);
+  --accent: var(--h-primary);
+  --accent-emph: var(--h-dim);
+  --accent-subtle: rgba(var(--h-rgb), 0.1);
+  --accent-border: rgba(var(--h-rgb), 0.36);
+  --ok: var(--h-primary);
+  --ok-emph: var(--h-dim);
+  --ok-emph-hover: var(--h-primary);
+  --ok-subtle: rgba(var(--h-rgb), 0.12);
+  --ok-border: rgba(var(--h-rgb), 0.36);
+  --bad: #f85149;
+  --bad-emph: #da3633;
+  --bad-subtle: rgba(248, 81, 73, 0.12);
+  --bad-border: rgba(248, 81, 73, 0.42);
+  --warn: #d29922;
+  --warn-subtle: rgba(187, 128, 9, 0.15);
+  --warn-border: rgba(187, 128, 9, 0.4);
   --btn-bg: #111619;
   --btn-hover: #182024;
-  --btn-border: rgba(255, 255, 255, 0.09);
+  --btn-border: rgba(255, 255, 255, 0.1);
   --header-bg: #050708;
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
 
-  --ig: linear-gradient(90deg, #22e568, #4ade80, #10b981, #16a34a, #22e568);
-  --ig-diag: linear-gradient(135deg, #15803d 0%, #1ea853 55%, #0d9488 100%);
-  --tt-cyan: #34d399;
-  --tt-pink: #22e568;
+  --ig: linear-gradient(90deg, var(--h-primary), var(--h-bright), var(--h-dim), var(--h-primary));
+  --ig-diag: linear-gradient(135deg, var(--h-dim) 0%, var(--h-primary) 58%, var(--h-bright) 100%);
+  --tt-cyan: var(--h-bright);
+  --tt-pink: var(--h-primary);
 }
 
-/* ===== HACKER: JASNY + ZIELONY (Clean Daylight Terminal + zielone akcenty) ===== */
-[data-vibe='hacker'][data-theme='light'] {
-  --bg: #ffffff;
-  --bg-inset: #f6f8f7;
-  --panel: #f7f9f8;
-  --panel2: #edf2ef;
-  --border: #d1dcd5;
-  --border-muted: #e4ebe7;
-  --text: #161d18;
-  --muted: #59675e;
-  --accent: #0c8a43;
-  --accent-emph: #0a7337;
-  --accent-subtle: rgba(12, 138, 67, 0.09);
-  --accent-border: rgba(12, 138, 67, 0.34);
-  --ok: #0c8a43;
-  --ok-emph: #0a7337;
-  --ok-emph-hover: #085f2d;
-  --ok-subtle: rgba(12, 138, 67, 0.1);
-  --ok-border: rgba(12, 138, 67, 0.34);
-  --btn-bg: #f6f8f7;
-  --btn-hover: #eaeef0;
-  --btn-border: #d1dcd5;
-  --header-bg: #fafbfa;
-  --shadow: 0 8px 24px rgba(15, 35, 22, 0.08);
+/* Akcent 2: Red-Team Crimson HUD */
+[data-vibe='hacker'][data-hacker-accent='red'],
+[data-vibe='hacker'][data-hacker-accent='red'][data-theme='dark'],
+[data-vibe='hacker'][data-hacker-accent='red'][data-theme='light'] {
+  --h-primary: #ff3b52;
+  --h-bright: #ff1e3c;
+  --h-dim: #b91c1c;
+  --h-rgb: 255, 59, 82;
+  --h-term-bg: #0d0507;
+  --h-on-accent: #ffffff;
 
-  --ig: linear-gradient(90deg, #0a7337, #16a34a, #0d9488, #0a7337);
-  --ig-diag: linear-gradient(135deg, #0a7337 0%, #159947 55%, #0d9488 100%);
-  --tt-cyan: #10b981;
-  --tt-pink: #0c8a43;
+  --border: #2e1d20;
+  --border-muted: #1f1416;
+  --text: #f1e4e6;
+  --muted: #967c80;
+}
+
+/* Akcent 3: Cyber Ice Blue HUD */
+[data-vibe='hacker'][data-hacker-accent='blue'],
+[data-vibe='hacker'][data-hacker-accent='blue'][data-theme='dark'],
+[data-vibe='hacker'][data-hacker-accent='blue'][data-theme='light'] {
+  --h-primary: #38bdf8;
+  --h-bright: #00e5ff;
+  --h-dim: #0369a1;
+  --h-rgb: 56, 189, 248;
+  --h-term-bg: #050910;
+  --h-on-accent: #02101a;
+
+  --border: #1c2a36;
+  --border-muted: #131c24;
+  --text: #e2edf5;
+  --muted: #7c91a3;
 }
 
 /* ===== Akcenty wizualne w trybie Hacker ===== */
@@ -116,8 +152,20 @@
   font-size: 13.5px;
 }
 
-/* Subtelne linie skanowania CRT na ciemnym ekranie */
-[data-vibe='hacker'][data-theme='dark'] .landing::after {
+[data-vibe='hacker'] .vibe-badge-hacker {
+  background: rgba(var(--h-rgb), 0.16);
+  color: var(--h-primary);
+  border-color: rgba(var(--h-rgb), 0.45);
+}
+
+[data-vibe='hacker'] .profile-menu,
+[data-vibe='hacker'] .vibe-menu {
+  background: #0b0f11;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+}
+
+/* Subtelne linie skanowania CRT */
+[data-vibe='hacker'] .landing::after {
   content: '';
   position: fixed;
   inset: 0;
@@ -125,41 +173,32 @@
   pointer-events: none;
   background: repeating-linear-gradient(
     0deg,
-    rgba(34, 229, 104, 0.014) 0px,
-    rgba(34, 229, 104, 0.014) 1px,
+    rgba(var(--h-rgb), 0.014) 0px,
+    rgba(var(--h-rgb), 0.014) 1px,
     transparent 1px,
     transparent 3px
   );
 }
 
 [data-vibe='hacker'] .bg-blobs span:nth-child(1) {
-  background: #15803d;
-  opacity: 0.09;
+  background: var(--h-dim);
+  opacity: 0.11;
 }
 [data-vibe='hacker'] .bg-blobs span:nth-child(2) {
-  background: #0f766e;
+  background: var(--h-primary);
   opacity: 0.07;
 }
 [data-vibe='hacker'] .bg-blobs span:nth-child(3) {
-  background: #166534;
-  opacity: 0.06;
-}
-[data-vibe='hacker'][data-theme='light'] .bg-blobs span {
+  background: var(--h-dim);
   opacity: 0.06;
 }
 
 [data-vibe='hacker'] .bg-grid {
   background-image:
-    linear-gradient(rgba(34, 229, 104, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(34, 229, 104, 0.07) 1px, transparent 1px);
+    linear-gradient(rgba(var(--h-rgb), 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--h-rgb), 0.07) 1px, transparent 1px);
   background-size: 40px 40px;
-  opacity: 0.38;
-}
-[data-vibe='hacker'][data-theme='light'] .bg-grid {
-  background-image:
-    linear-gradient(rgba(12, 138, 67, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(12, 138, 67, 0.07) 1px, transparent 1px);
-  opacity: 0.35;
+  opacity: 0.4;
 }
 
 /* Opadający kod 010101 w tle zamiast unoszących się emoji */
@@ -169,14 +208,9 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #22e568;
-  text-shadow: 0 0 6px rgba(34, 229, 104, 0.28);
+  color: var(--h-primary);
+  text-shadow: 0 0 6px rgba(var(--h-rgb), 0.34);
   animation-name: matrix-fall;
-}
-
-[data-theme='light'] .floaters.hacker-rain span {
-  color: #007a33;
-  text-shadow: none;
 }
 
 @keyframes matrix-fall {
@@ -187,69 +221,56 @@
 }
 
 [data-vibe='hacker'] .logo {
-  filter: drop-shadow(0 0 10px rgba(0, 255, 102, 0.55));
-}
-[data-vibe='hacker'][data-theme='light'] .logo {
-  filter: drop-shadow(0 3px 8px rgba(0, 122, 51, 0.28));
+  filter: drop-shadow(0 0 10px rgba(var(--h-rgb), 0.55));
 }
 
 [data-vibe='hacker'] .brand-dopa {
-  filter: drop-shadow(-1px 0 0 rgba(57, 255, 20, 0.5)) drop-shadow(1px 0 10px rgba(0, 255, 102, 0.35));
-}
-[data-vibe='hacker'][data-theme='light'] .brand-dopa {
-  filter: none;
+  filter: drop-shadow(-1px 0 0 rgba(var(--h-rgb), 0.5)) drop-shadow(1px 0 10px rgba(var(--h-rgb), 0.35));
 }
 
 [data-vibe='hacker'] .live-dot {
   background: var(--accent);
-  box-shadow: 0 0 0 0 rgba(0, 255, 102, 0.7);
+  box-shadow: 0 0 0 0 rgba(var(--h-rgb), 0.7);
 }
 
 [data-vibe='hacker'] .cta {
-  color: #021206;
+  color: var(--h-on-accent);
   font-weight: 800;
-  box-shadow: 0 8px 26px rgba(0, 230, 92, 0.32);
-}
-[data-vibe='hacker'][data-theme='light'] .cta {
-  color: #ffffff;
-  box-shadow: 0 8px 24px rgba(0, 122, 51, 0.25);
+  box-shadow: 0 8px 26px rgba(var(--h-rgb), 0.32);
 }
 [data-vibe='hacker'] .cta:hover:not(:disabled) {
-  box-shadow: 0 12px 34px rgba(0, 255, 102, 0.45);
+  box-shadow: 0 12px 34px rgba(var(--h-rgb), 0.46);
 }
 
 [data-vibe='hacker'] .launch-box:focus-within {
-  box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-subtle), 0 12px 32px rgba(0, 255, 102, 0.2);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-subtle), 0 12px 32px rgba(var(--h-rgb), 0.22);
 }
 
 [data-vibe='hacker'] .story-ring {
-  background: conic-gradient(#00ff66, #00bfa5, #008f39 var(--pct), var(--border) var(--pct));
+  background: conic-gradient(var(--h-bright), var(--h-primary), var(--h-dim) var(--pct), var(--border) var(--pct));
 }
 
 [data-vibe='hacker'] .hub-card-visual.macbook-stage {
-  background: radial-gradient(circle at 50% 42%, rgba(0, 255, 102, 0.14), transparent 72%);
+  background: radial-gradient(circle at 50% 42%, rgba(var(--h-rgb), 0.14), transparent 72%);
 }
 [data-vibe='hacker'] .macbook-lid {
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 90px rgba(0, 255, 102, 0.16);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 90px rgba(var(--h-rgb), 0.16);
 }
 [data-vibe='hacker'] .mb-scene-tab.on {
-  border-color: rgba(0, 255, 102, 0.65);
-  background: rgba(0, 255, 102, 0.22);
+  border-color: rgba(var(--h-rgb), 0.65);
+  background: rgba(var(--h-rgb), 0.22);
 }
 
 [data-vibe='hacker'] .feed {
   background:
-    radial-gradient(900px 500px at 8% -10%, rgba(0, 255, 102, 0.08), transparent 60%),
-    radial-gradient(900px 600px at 105% 110%, rgba(0, 191, 165, 0.09), transparent 60%),
+    radial-gradient(900px 500px at 8% -10%, rgba(var(--h-rgb), 0.08), transparent 60%),
+    radial-gradient(900px 600px at 105% 110%, rgba(var(--h-rgb), 0.06), transparent 60%),
     var(--bg-inset);
 }
 
 [data-vibe='hacker'] .fx-toast {
-  color: #021206;
-  box-shadow: 0 10px 30px rgba(0, 255, 102, 0.35);
-}
-[data-vibe='hacker'][data-theme='light'] .fx-toast {
-  color: #ffffff;
+  color: var(--h-on-accent);
+  box-shadow: 0 10px 30px rgba(var(--h-rgb), 0.35);
 }
 
 [data-vibe='hacker'] .dopamine-nuke-btn {
@@ -259,23 +280,15 @@
 }
 [data-vibe='hacker'] .dopamine-nuke-btn:hover:not(:disabled),
 [data-vibe='hacker'] .dopamine-nuke-btn.firing {
-  color: #39ff14;
-  border-color: rgba(57, 255, 20, 0.65);
-  box-shadow: 0 0 18px rgba(0, 255, 102, 0.38);
-}
-[data-vibe='hacker'][data-theme='light'] .dopamine-nuke-btn:hover:not(:disabled) {
-  color: #007a33;
-  border-color: rgba(0, 122, 51, 0.5);
+  color: var(--h-bright);
+  border-color: rgba(var(--h-rgb), 0.65);
+  box-shadow: 0 0 18px rgba(var(--h-rgb), 0.38);
 }
 
 [data-vibe='hacker'] .hub-card-badge,
 [data-vibe='hacker'] .hub-card-badge.board {
   background: var(--ig-diag);
-  color: #021206;
-}
-[data-vibe='hacker'][data-theme='light'] .hub-card-badge,
-[data-vibe='hacker'][data-theme='light'] .hub-card-badge.board {
-  color: #ffffff;
+  color: var(--h-on-accent);
 }
 
 [data-vibe='hacker'] .hacker-tag {
@@ -292,15 +305,12 @@
 
 [data-vibe='hacker'] .version-pill.has-update {
   border-color: var(--accent-border);
-  box-shadow: 0 0 14px rgba(0, 255, 102, 0.25);
+  box-shadow: 0 0 14px rgba(var(--h-rgb), 0.25);
 }
 [data-vibe='hacker'] .version-update-btn {
   background: var(--accent-emph);
-  color: #021206;
+  color: var(--h-on-accent);
   border-color: var(--accent);
-}
-[data-vibe='hacker'][data-theme='light'] .version-update-btn {
-  color: #ffffff;
 }
 
 [data-vibe='hacker'] .rr-quick-strip {
@@ -308,56 +318,58 @@
 }
 
 [data-vibe='hacker'] .rr-quick-item:hover:not(:disabled) {
-  box-shadow: 0 0 12px rgba(34, 229, 104, 0.16);
+  box-shadow: 0 0 12px rgba(var(--h-rgb), 0.18);
 }
 
 [data-vibe='hacker'] .auto-ai-card.enabled,
 [data-vibe='hacker'] .auto-task-form {
-  box-shadow: 0 0 16px rgba(0, 255, 102, 0.12);
+  box-shadow: 0 0 16px rgba(var(--h-rgb), 0.14);
 }
 
-[data-vibe='hacker'] .af-test-btn.primary:hover:not(:disabled) {
-  color: #021206;
-}
-
+/* ===== HACKER AUTOMATIONS: Kanciasty przełącznik HUD dopasowany do koloru ===== */
 [data-vibe='hacker'] button.cockpit-switch {
   border-radius: 4px;
   border-width: 1.5px;
-  border-color: #1f4d2e;
-  background: #020804;
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 255, 102, 0.14);
+  border-color: rgba(var(--h-rgb), 0.34);
+  background: #06090b;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(var(--h-rgb), 0.14);
 }
 
 [data-vibe='hacker'] button.cockpit-switch:hover:not(:disabled) {
-  border-color: #00cc52;
-  background: #041008;
+  border-color: var(--h-primary);
+  background: #0a1013;
 }
 
 [data-vibe='hacker'] button.cockpit-switch.on,
 [data-vibe='hacker'] button.cockpit-switch.on:hover:not(:disabled) {
-  border-color: #00ff66;
-  background: #021408;
+  border-color: var(--h-bright);
+  background: rgba(var(--h-rgb), 0.12);
   box-shadow:
-    inset 0 0 14px rgba(0, 255, 102, 0.18),
-    0 0 16px rgba(0, 255, 102, 0.4);
+    inset 0 0 14px rgba(var(--h-rgb), 0.18),
+    0 0 16px rgba(var(--h-rgb), 0.4);
+}
+
+[data-vibe='hacker'] .cockpit-switch.on .cockpit-label.on {
+  color: var(--h-bright);
+  text-shadow: 0 0 10px rgba(var(--h-rgb), 0.9);
 }
 
 [data-vibe='hacker'] .cockpit-knob {
   border-radius: 2px;
-  background: linear-gradient(180deg, #1b2620 0%, #0b140e 100%);
-  border: 1px solid #3c6e4c;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(0, 255, 102, 0.25);
+  background: linear-gradient(180deg, #1b2226 0%, #0b0f12 100%);
+  border: 1px solid rgba(var(--h-rgb), 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(var(--h-rgb), 0.25);
 }
 
 [data-vibe='hacker'] .cockpit-switch.on .cockpit-knob {
-  border-color: #00ff66;
-  box-shadow: 0 0 12px rgba(0, 255, 102, 0.55), inset 0 0 6px rgba(0, 255, 102, 0.22);
+  border-color: var(--h-bright);
+  box-shadow: 0 0 12px rgba(var(--h-rgb), 0.55), inset 0 0 6px rgba(var(--h-rgb), 0.22);
 }
 
 [data-vibe='hacker'] .cockpit-grip i {
-  background: #00cc52;
+  background: var(--h-primary);
   box-shadow: none;
-  opacity: 0.65;
+  opacity: 0.7;
 }
 
 [data-vibe='hacker'] .cockpit-plane {
@@ -369,8 +381,8 @@
 }
 
 [data-vibe='hacker'] .cockpit-switch.on .cockpit-plane {
-  color: #00ff66;
-  text-shadow: 0 0 8px rgba(0, 255, 102, 0.9);
+  color: var(--h-bright);
+  text-shadow: 0 0 8px rgba(var(--h-rgb), 0.9);
   transform: none;
 }
 
@@ -381,8 +393,8 @@
 }
 
 [data-vibe='hacker'] .cockpit-switch.on .cockpit-led {
-  background: #00ff66;
-  box-shadow: 0 0 10px #00ff66, 0 0 18px rgba(0, 255, 102, 0.95);
+  background: var(--h-bright);
+  box-shadow: 0 0 10px var(--h-bright), 0 0 18px rgba(var(--h-rgb), 0.95);
 }
 
 [data-vibe='hacker'] .cockpit-shockwave {
@@ -391,7 +403,7 @@
 }
 
 [data-vibe='hacker'] .cockpit-switch.igniting .cockpit-shockwave {
-  border-color: #00ff66;
+  border-color: var(--h-bright);
 }
 
 [data-vibe='hacker'] .cockpit-switch.shutting-down .cockpit-shockwave {
@@ -400,50 +412,50 @@
 
 [data-vibe='hacker'] button.amp-switch {
   border-radius: 3px;
-  border-color: #1f4d2e;
-  background: #020804;
+  border-color: rgba(var(--h-rgb), 0.34);
+  background: #06090b;
   box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.9);
 }
 
 [data-vibe='hacker'] button.amp-switch:hover:not(:disabled) {
-  border-color: #00cc52;
-  background: #041208;
+  border-color: var(--h-primary);
+  background: #0b1114;
 }
 
 [data-vibe='hacker'] button.amp-switch.on,
 [data-vibe='hacker'] button.amp-switch.on:hover:not(:disabled) {
-  border-color: #00ff66;
-  background: #021408;
-  box-shadow: inset 0 0 8px rgba(0, 255, 102, 0.16), 0 0 12px rgba(0, 255, 102, 0.42);
+  border-color: var(--h-bright);
+  background: rgba(var(--h-rgb), 0.12);
+  box-shadow: inset 0 0 8px rgba(var(--h-rgb), 0.16), 0 0 12px rgba(var(--h-rgb), 0.42);
 }
 
 [data-vibe='hacker'] .amp-slot {
   border-radius: 2px;
-  background: #010402;
-  border: 1px solid #163621;
+  background: #020406;
+  border: 1px solid rgba(var(--h-rgb), 0.25);
 }
 
 [data-vibe='hacker'] .amp-switch.on .amp-slot {
-  background: #031f0d;
-  border-color: #00cc52;
+  background: rgba(var(--h-rgb), 0.14);
+  border-color: var(--h-primary);
 }
 
 [data-vibe='hacker'] .amp-lever {
   border-radius: 1px;
-  background: linear-gradient(180deg, #1d2b22 0%, #0b140e 100%);
-  border: 1px solid #4d8060;
+  background: linear-gradient(180deg, #1e262b 0%, #0b0f12 100%);
+  border: 1px solid rgba(var(--h-rgb), 0.45);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
 }
 
 [data-vibe='hacker'] .amp-switch.on .amp-lever {
-  border-color: #00ff66;
-  box-shadow: 0 0 8px rgba(0, 255, 102, 0.6);
+  border-color: var(--h-bright);
+  box-shadow: 0 0 8px rgba(var(--h-rgb), 0.6);
 }
 
 [data-vibe='hacker'] .amp-lever i {
-  background: #00ff66;
+  background: var(--h-bright);
   box-shadow: none;
-  opacity: 0.7;
+  opacity: 0.72;
 }
 
 [data-vibe='hacker'] .amp-led {
@@ -453,8 +465,8 @@
 }
 
 [data-vibe='hacker'] .amp-switch.on .amp-led {
-  background: #00ff66;
-  box-shadow: 0 0 8px #00ff66, 0 0 14px rgba(0, 255, 102, 0.95);
+  background: var(--h-bright);
+  box-shadow: 0 0 8px var(--h-bright), 0 0 14px rgba(var(--h-rgb), 0.95);
 }
 
 [data-vibe='hacker'] .amp-shockwave {
@@ -463,14 +475,14 @@
 }
 
 [data-vibe='hacker'] .amp-switch.sparking-on .amp-shockwave {
-  border-color: #00ff66;
+  border-color: var(--h-bright);
 }
 
 [data-vibe='hacker'] .amp-switch.sparking-off .amp-shockwave {
   border-color: #ff2a4b;
 }
 
-/* Surowe terminalowe cząsteczki (01 / 0xFF / HALT / SIGTERM) zamiast cukierkowych emoji */
+/* Surowe terminalowe cząsteczki (01 / 0xFF / HALT / SIGTERM) */
 .fx-burst.hacker-burst {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 800;
@@ -481,10 +493,10 @@
 }
 
 .fx-burst.hacker-burst.on {
-  color: #00ff66;
-  border: 1px solid rgba(0, 255, 102, 0.65);
-  text-shadow: 0 0 8px rgba(0, 255, 102, 0.95);
-  box-shadow: 0 0 10px rgba(0, 255, 102, 0.35);
+  color: var(--h-bright);
+  border: 1px solid rgba(var(--h-rgb), 0.65);
+  text-shadow: 0 0 8px rgba(var(--h-rgb), 0.95);
+  box-shadow: 0 0 10px rgba(var(--h-rgb), 0.35);
 }
 
 .fx-burst.hacker-burst.off {
@@ -498,13 +510,13 @@
 [data-vibe='hacker'] .automations-board.igniting::after {
   background: repeating-linear-gradient(
     0deg,
-    rgba(0, 255, 102, 0.14) 0px,
-    rgba(0, 255, 102, 0.14) 2px,
+    rgba(var(--h-rgb), 0.14) 0px,
+    rgba(var(--h-rgb), 0.14) 2px,
     transparent 2px,
     transparent 5px
   );
-  border-right: 3px solid #00ff66;
-  box-shadow: 0 0 28px rgba(0, 255, 102, 0.55);
+  border-right: 3px solid var(--h-bright);
+  box-shadow: 0 0 28px rgba(var(--h-rgb), 0.55);
 }
 
 [data-vibe='hacker'] .automations-board.shutting-down::after {
@@ -523,8 +535,8 @@
 [data-vibe='hacker'] .auto-ai-card.card-armed::after {
   background: repeating-linear-gradient(
     0deg,
-    rgba(0, 255, 102, 0.22) 0px,
-    rgba(0, 255, 102, 0.22) 2px,
+    rgba(var(--h-rgb), 0.22) 0px,
+    rgba(var(--h-rgb), 0.22) 2px,
     transparent 2px,
     transparent 4px
   );
@@ -553,24 +565,21 @@
 
 [data-vibe='hacker'] button.job-slider.tone-ai.on,
 [data-vibe='hacker'] button.job-slider.tone-voice.on {
-  border-color: #00ff66;
-  background: rgba(0, 255, 102, 0.1);
-  color: #00ff66;
-  box-shadow: 0 0 10px rgba(0, 255, 102, 0.22);
+  border-color: var(--h-bright);
+  background: rgba(var(--h-rgb), 0.1);
+  color: var(--h-bright);
+  box-shadow: 0 0 10px rgba(var(--h-rgb), 0.22);
 }
 
 [data-vibe='hacker'] button.job-slider.tone-ai.on .job-slider-track,
 [data-vibe='hacker'] button.job-slider.tone-voice.on .job-slider-track {
-  background: #00ff66;
+  background: var(--h-bright);
 }
 
 [data-vibe='hacker'] button.job-slider.on .job-slider-thumb {
-  background: #021206;
+  background: var(--h-on-accent);
 }
 
 [data-vibe='hacker'] .airflow-pill.on {
-  box-shadow: 0 0 14px rgba(34, 229, 104, 0.22);
-}
-[data-vibe='hacker'] .airflow-panel {
-  border-color: var(--accent-border);
+  border-color: rgba(var(--h-rgb), 0.55);
 }

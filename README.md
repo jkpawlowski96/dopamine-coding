@@ -33,7 +33,7 @@
 <br />
 
 [Product Tour](#-product-tour) ·
-[Dual Vibes](#-two-visual-vibes) ·
+[3 Visual Vibes](#-three-visual-vibes) ·
 [Why Dopamine](#-why-dopamine-coding) ·
 [AI Install](#-zero-effort-ai-install-from-repo-link-only) ·
 [Quick Start](#-quick-start-macos--linux) ·
@@ -155,28 +155,34 @@ Run real interactive **`claude`**, **`agy`** (Antigravity CLI), and local **`zsh
 Click the version pill in the bottom-right corner at any time to browse release notes from your currently installed version in **English, Polish, or Spanish**. Dopamine Coding automatically compares your version against GitHub's `main` changelog and displays a floating update banner with 1-click access to **Automatic 1-Click Script**, **AI Update Prompt**, or **Manual Terminal** instructions.
 
 <p align="center">
-  <img src="docs/assets/screenshots/10-changelog-modal.png" alt="Interactive Version History and Updates modal showing v0.6.0 changelog history and How to Update tab" width="84%" />
+  <img src="docs/assets/screenshots/10-changelog-modal.png" alt="Interactive Version History and Updates modal showing v0.7.0 changelog history and How to Update tab" width="84%" />
 </p>
 
 ---
 
-## 🎨 Two Visual Vibes
+## 🎨 Three Visual Vibes
 
-Switch instantly between **Dopamine** (vibrant candy gradients, micro-rewards & confetti) and **01 Hacker** (high-contrast emerald terminal cockpit) — both with **Dark / Light** themes, **EN / PL / ES** UI & AI output, and **Corporate vs Sarcastic** review tone.
+Switch via the downward-opening **Vibe Dropdown** between **Dopamine** (vibrant gradients, motion &amp; micro-rewards), **01 Hacker** (dark-only stealth Matrix HUD with 1-click **Green / Red / Blue** accent cycling), and **Zen** (calm **VS Code Modern / GitHub** look in Dark+ &amp; Light+ with **zero ambient motion** and crisp interactive buttons) — plus **EN / PL / ES** UI &amp; AI output, **Profile → Settings**, and **Corporate vs Sarcastic** review tone.
 
 <table>
   <tr>
-    <td width="50%" valign="top">
+    <td width="33.3%" valign="top">
       <p align="center">
-        <img src="docs/assets/logo-dopamine.svg" alt="Dopamine Candy Logo" width="42" align="absmiddle" />&nbsp;&nbsp;<strong>Dopamine Vibe</strong>
+        <img src="docs/assets/logo-dopamine.svg" alt="Dopamine Molecule Logo" width="38" align="absmiddle" />&nbsp;&nbsp;<strong>Dopamine Vibe</strong>
       </p>
-      <img src="docs/assets/screenshots/01-start-hero.png" alt="Dopamine Vibe — Starting page with candy logo and neon gradients" width="100%" />
+      <img src="docs/assets/screenshots/01-start-hero.png" alt="Dopamine Vibe — Starting page with procedural molecule logo and neon gradients" width="100%" />
     </td>
-    <td width="50%" valign="top">
+    <td width="33.3%" valign="top">
       <p align="center">
-        <img src="docs/assets/logo-hacker.svg" alt="Hacker Terminal Logo" width="42" align="absmiddle" />&nbsp;&nbsp;<strong>01 Hacker Vibe</strong>
+        <img src="docs/assets/logo-hacker.svg" alt="Hacker Terminal Logo" width="38" align="absmiddle" />&nbsp;&nbsp;<strong>01 Hacker (GRN / RED / BLU)</strong>
       </p>
-      <img src="docs/assets/screenshots/08-hacker-vibe.png" alt="01 Hacker Vibe — Emerald monospace Command Dashboard" width="100%" />
+      <img src="docs/assets/screenshots/08-hacker-vibe.png" alt="01 Hacker Vibe — Dark stealth terminal HUD with switchable Green, Red and Blue phosphor colors" width="100%" />
+    </td>
+    <td width="33.3%" valign="top">
+      <p align="center">
+        <img src="docs/assets/logo-zen.svg" alt="Zen VS Code Logo" width="38" align="absmiddle" />&nbsp;&nbsp;<strong>Zen (VS Code / GitHub)</strong>
+      </p>
+      <img src="docs/assets/screenshots/13-zen-vibe.png" alt="Zen Vibe — Calm VS Code Modern and GitHub workbench look with zero ambient motion" width="100%" />
     </td>
   </tr>
 </table>

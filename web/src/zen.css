@@ -1,0 +1,773 @@
+/* ===== Rozwijany w dół przełącznik motywu (Dopamine / 01 Hacker / Zen) ===== */
+
+.vibe-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.vibe-trigger {
+  height: 30px;
+  padding: 0 10px 0 8px;
+  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.vibe-trigger:hover {
+  border-color: var(--accent-border);
+  background: var(--btn-hover);
+}
+
+.vibe-trigger:active {
+  transform: scale(0.97);
+}
+
+.vibe-dropdown.open .vibe-trigger {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-subtle);
+}
+
+.vibe-caret {
+  font-size: 10px;
+  color: var(--muted);
+  transition: transform 0.16s ease;
+}
+
+.vibe-dropdown.open .vibe-caret {
+  transform: rotate(180deg);
+}
+
+.vibe-badge {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  flex: none;
+}
+
+.vibe-badge-dopamine {
+  background: linear-gradient(135deg, rgba(255, 46, 136, 0.22), rgba(124, 92, 255, 0.24));
+  color: #ff5ca8;
+  border: 1px solid rgba(255, 46, 136, 0.4);
+}
+
+.vibe-badge-hacker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  background: rgba(0, 230, 92, 0.15);
+  color: #22e568;
+  border: 1px solid rgba(0, 230, 92, 0.42);
+}
+[data-theme='light'] .vibe-badge-hacker {
+  color: #0c8a43;
+}
+
+.vibe-badge-zen {
+  background: rgba(47, 129, 247, 0.15);
+  color: #58a6ff;
+  border: 1px solid rgba(47, 129, 247, 0.42);
+}
+[data-theme='light'] .vibe-badge-zen {
+  color: #0969da;
+}
+
+.vibe-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 260;
+  width: 360px;
+  min-width: 340px;
+  max-width: calc(100vw - 24px);
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 97%, var(--bg));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: vibe-drop-in 0.12s ease-out;
+}
+
+[data-theme='light'] .vibe-menu {
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+@keyframes vibe-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vibe-option {
+  width: 100%;
+  height: auto;
+  min-height: 52px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.vibe-option:hover {
+  background: var(--btn-hover);
+  border-color: var(--border-muted);
+}
+
+.vibe-option.on {
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+}
+
+.vibe-opt-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vibe-opt-copy strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.vibe-opt-copy span {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.vibe-opt-check {
+  flex: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+/* ===== Menu Profile -> Settings (ukrywa Reset app data) ===== */
+.profile-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.profile-trigger {
+  height: 30px;
+  padding: 0 8px;
+  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--btn-bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+[data-vibe='zen'] .profile-trigger,
+[data-vibe='hacker'] .profile-trigger {
+  border-radius: 6px;
+}
+
+.profile-trigger:hover {
+  border-color: var(--accent-border);
+  background: var(--btn-hover);
+}
+
+.profile-trigger:active {
+  transform: scale(0.96);
+}
+
+.profile-dropdown.open .profile-trigger {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-subtle);
+}
+
+.profile-dropdown.open .vibe-caret {
+  transform: rotate(180deg);
+}
+
+.profile-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 270;
+  width: 288px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 97%, var(--bg));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: vibe-drop-in 0.12s ease-out;
+}
+
+[data-theme='light'] .profile-menu {
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+.profile-menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px 8px;
+  border-bottom: 1px solid var(--border-muted);
+  margin-bottom: 2px;
+}
+
+.profile-menu-head strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.profile-menu-head span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.profile-item,
+.profile-sub-item {
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.profile-item:hover,
+.profile-sub-item:hover {
+  background: var(--btn-hover);
+  border-color: var(--border-muted);
+}
+
+.profile-item.on {
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+}
+
+.profile-item-label {
+  flex: 1;
+}
+
+.profile-item-arrow {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.profile-settings-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 0 2px 10px;
+  margin-left: 8px;
+  border-left: 1px solid var(--border-muted);
+}
+
+.profile-sub-item {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.profile-sub-item.danger {
+  color: var(--bad);
+}
+
+.profile-sub-item.danger:hover,
+.profile-sub-item.danger.on {
+  background: var(--bad-subtle);
+  border-color: var(--bad-border);
+  color: var(--bad);
+}
+
+.profile-danger-box {
+  margin-top: 4px;
+  padding: 10px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--bad-border);
+  background: var(--bg);
+}
+
+.profile-danger-box h4 {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--bad);
+}
+
+.profile-danger-box p {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  white-space: normal;
+}
+
+.profile-danger-box .check {
+  font-size: 11.5px;
+  align-items: flex-start;
+  white-space: normal;
+}
+
+/* ==========================================================================
+   ZEN VIBE — Spokojny styl VS Code Modern (Dark+ & Light+) / GitHub
+   Bez ruchomych animacji w tle; wyraziste akcenty kolorystyczne VS Code.
+   ========================================================================== */
+
+[data-vibe='zen'],
+[data-vibe='zen'][data-theme='dark'] {
+  --bg: #181818;
+  --bg-inset: #141414;
+  --panel: #1f1f1f;
+  --panel2: #252526;
+  --border: #2e2e32;
+  --border-muted: #252528;
+  --text: #d4d4d4;
+  --muted: #969696;
+  --accent: #3794ff;
+  --accent-emph: #0078d4;
+  --accent-subtle: rgba(0, 120, 212, 0.17);
+  --accent-border: rgba(55, 148, 255, 0.45);
+  --vscode-blue: #569cd6;
+  --vscode-teal: #4ec9b0;
+  --vscode-yellow: #dcdcaa;
+  --vscode-purple: #c586c0;
+  --ok: #4ec9b0;
+  --ok-emph: #16825d;
+  --ok-emph-hover: #1d9a6f;
+  --ok-subtle: rgba(78, 201, 176, 0.13);
+  --ok-border: rgba(78, 201, 176, 0.4);
+  --warn: #cca700;
+  --warn-subtle: rgba(204, 167, 0, 0.14);
+  --warn-border: rgba(204, 167, 0, 0.42);
+  --bad: #f14c4c;
+  --bad-subtle: rgba(241, 76, 76, 0.14);
+  --bad-border: rgba(241, 76, 76, 0.42);
+  --btn-bg: #2a2d2e;
+  --btn-hover: #37373d;
+  --btn-border: #3c3c3c;
+  --header-bg: #181818;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+
+  --ig: linear-gradient(90deg, #0078d4, #3794ff);
+  --ig-diag: linear-gradient(180deg, #0078d4 0%, #0066b8 100%);
+  --tt-cyan: #4ec9b0;
+  --tt-pink: #3794ff;
+}
+
+[data-vibe='zen'][data-theme='light'] {
+  --bg: #f3f3f3;
+  --bg-inset: #eaecef;
+  --panel: #ffffff;
+  --panel2: #f8f8f8;
+  --border: #dcdce0;
+  --border-muted: #e6e6ea;
+  --text: #1f2328;
+  --muted: #5e636a;
+  --accent: #005fb8;
+  --accent-emph: #0078d4;
+  --accent-subtle: #e5f1fb;
+  --accent-border: #99c9f0;
+  --vscode-blue: #005fb8;
+  --vscode-teal: #267f99;
+  --vscode-yellow: #795e26;
+  --vscode-purple: #8957e5;
+  --ok: #16825d;
+  --ok-emph: #16825d;
+  --ok-emph-hover: #137050;
+  --ok-subtle: #e6f6f0;
+  --ok-border: #8fd4bc;
+  --warn: #9a6700;
+  --warn-subtle: #fdf5dc;
+  --warn-border: #e3c46b;
+  --bad: #c72e2e;
+  --bad-subtle: #fdecec;
+  --bad-border: #f1a8a8;
+  --btn-bg: #ffffff;
+  --btn-hover: #eef3f8;
+  --btn-border: #d0d4da;
+  --header-bg: #e8eaee;
+  --shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+
+  --ig: linear-gradient(90deg, #005fb8, #0078d4);
+  --ig-diag: linear-gradient(180deg, #0078d4 0%, #005fb8 100%);
+  --tt-cyan: #267f99;
+  --tt-pink: #005fb8;
+}
+
+/* 100% płaskie tło VS Code Workbench — ZERO dopaminowych plam / gradientów na żadnym ekranie */
+[data-vibe='zen'] body,
+[data-vibe='zen'] .landing,
+[data-vibe='zen'] .home-wrap,
+[data-vibe='zen'] .hub,
+[data-vibe='zen'] .feed,
+[data-vibe='zen'] .dash-root,
+[data-vibe='zen'] .my-prs-board {
+  background-image: none !important;
+  background-color: var(--bg) !important;
+}
+
+[data-vibe='zen'] .home-wrap::before,
+[data-vibe='zen'] .home-wrap::after,
+[data-vibe='zen'] .hub::before,
+[data-vibe='zen'] .hub::after,
+[data-vibe='zen'] .landing::before,
+[data-vibe='zen'] .landing::after,
+[data-vibe='zen'] .bg-blobs,
+[data-vibe='zen'] .bg-orbs,
+[data-vibe='zen'] .bg-grid {
+  display: none !important;
+}
+
+[data-vibe='zen'] .hub-card-visual.macbook-stage {
+  background: radial-gradient(circle at 50% 42%, rgba(0, 120, 212, 0.14), transparent 72%) !important;
+}
+
+[data-vibe='zen'] .story-slide.tone-0,
+[data-vibe='zen'] .story-slide.tone-1,
+[data-vibe='zen'] .story-slide.tone-2,
+[data-vibe='zen'] .story-slide.tone-3 {
+  --story-glow: none;
+}
+
+[data-vibe='zen'] .logo {
+  animation: none !important;
+  filter: none !important;
+}
+
+/* Górny pasek w stylu VS Code Title Bar + niebieski pasek akcentowy #0078d4 */
+[data-vibe='zen'] .landing-nav,
+[data-vibe='zen'] .shell > header {
+  background: var(--header-bg) !important;
+  backdrop-filter: none !important;
+  border-top: 2px solid #0078d4;
+  border-bottom: 1px solid var(--border);
+}
+
+[data-vibe='zen'] .nav-mode-group {
+  border-radius: 6px;
+  background: var(--panel2);
+  border-color: var(--border);
+}
+
+[data-vibe='zen'] .nav-mode-btn {
+  border-radius: 5px;
+}
+
+[data-vibe='zen'] .nav-mode-btn.on {
+  background: var(--panel);
+  border-color: var(--accent-border);
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+[data-vibe='zen'] .vibe-trigger,
+[data-vibe='zen'] .lang-toggle,
+[data-vibe='zen'] .theme-toggle {
+  border-radius: 6px;
+  background: var(--btn-bg);
+}
+
+/* Guziki w stylu VS Code — czyste, responsywne na hover i klik */
+[data-vibe='zen'] button.cta,
+[data-vibe='zen'] a.cta,
+[data-vibe='zen'] button.ai-briefing-launch {
+  background: #0078d4 !important;
+  color: #ffffff !important;
+  border: 1px solid #1f8ad2 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22) !important;
+  animation: none !important;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease !important;
+}
+
+[data-vibe='zen'] .cta::after {
+  display: none !important;
+}
+
+[data-vibe='zen'] button.cta:hover:not(:disabled),
+[data-vibe='zen'] a.cta:hover,
+[data-vibe='zen'] button.ai-briefing-launch:hover:not(:disabled) {
+  background: #1a88e0 !important;
+  border-color: #3794ff !important;
+  box-shadow: 0 2px 8px rgba(0, 120, 212, 0.34) !important;
+  transform: translateY(-1px);
+}
+
+[data-vibe='zen'][data-theme='light'] button.cta,
+[data-vibe='zen'][data-theme='light'] a.cta,
+[data-vibe='zen'][data-theme='light'] button.ai-briefing-launch {
+  background: #e5f1fb !important;
+  color: #005fb8 !important;
+  border: 1px solid #99c9f0 !important;
+  box-shadow: 0 1px 2px rgba(0, 95, 184, 0.08) !important;
+}
+
+[data-vibe='zen'][data-theme='light'] button.cta:hover:not(:disabled),
+[data-vibe='zen'][data-theme='light'] a.cta:hover,
+[data-vibe='zen'][data-theme='light'] button.ai-briefing-launch:hover:not(:disabled) {
+  background: #d2e7fa !important;
+  border-color: #5ea8e6 !important;
+  color: #004c94 !important;
+  box-shadow: 0 2px 8px rgba(0, 95, 184, 0.15) !important;
+}
+
+[data-vibe='zen'] button.cta:active:not(:disabled),
+[data-vibe='zen'] a.cta:active,
+[data-vibe='zen'] button.ai-briefing-launch:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+[data-vibe='zen'] .hub-cta-secondary,
+[data-vibe='zen'] .hub-cta-repo,
+[data-vibe='zen'] button.ghost {
+  border-radius: 6px;
+  background: var(--btn-bg);
+  border-color: var(--btn-border);
+  color: var(--text);
+  box-shadow: none;
+}
+
+[data-vibe='zen'] .hub-cta-secondary:hover:not(:disabled),
+[data-vibe='zen'] .hub-cta-repo:hover,
+[data-vibe='zen'] button.ghost:hover:not(:disabled) {
+  background: var(--btn-hover);
+  border-color: var(--accent-border);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+/* Karty i panele w stylu VS Code Workbench z subtelnymi akcentami kolorów składni */
+[data-vibe='zen'] .hub-card,
+[data-vibe='zen'] .hub-pillar,
+[data-vibe='zen'] .term-sidebar,
+[data-vibe='zen'] .term-toolbar,
+[data-vibe='zen'] .term-pane,
+[data-vibe='zen'] .dash-header,
+[data-vibe='zen'] .dash-widget,
+[data-vibe='zen'] .dash-kpi,
+[data-vibe='zen'] .my-prs-shell,
+[data-vibe='zen'] .af-job,
+[data-vibe='zen'] .af-head-card {
+  border-radius: 8px;
+  background: var(--panel);
+  backdrop-filter: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+[data-vibe='zen'][data-theme='light'] .hub-card,
+[data-vibe='zen'][data-theme='light'] .hub-pillar,
+[data-vibe='zen'][data-theme='light'] .term-sidebar,
+[data-vibe='zen'][data-theme='light'] .term-toolbar,
+[data-vibe='zen'][data-theme='light'] .term-pane,
+[data-vibe='zen'][data-theme='light'] .dash-header,
+[data-vibe='zen'][data-theme='light'] .dash-widget,
+[data-vibe='zen'][data-theme='light'] .dash-kpi,
+[data-vibe='zen'][data-theme='light'] .my-prs-shell {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+/* Akcenty składni VS Code (Blue / Teal / Yellow / Purple) na filarach i KPI */
+[data-vibe='zen'] .hub-pillar,
+[data-vibe='zen'] button.dash-kpi {
+  border-top: 2px solid var(--vscode-blue);
+}
+[data-vibe='zen'] .hub-pillar:nth-child(2),
+[data-vibe='zen'] button.dash-kpi:nth-child(2) {
+  border-top-color: var(--vscode-teal);
+}
+[data-vibe='zen'] .hub-pillar:nth-child(3),
+[data-vibe='zen'] button.dash-kpi:nth-child(3) {
+  border-top-color: var(--vscode-yellow);
+}
+[data-vibe='zen'] .hub-pillar:nth-child(4),
+[data-vibe='zen'] button.dash-kpi:nth-child(4) {
+  border-top-color: var(--vscode-purple);
+}
+
+[data-vibe='zen'] .dash-header {
+  border-left: 3px solid var(--accent);
+}
+
+[data-vibe='zen'] .hub-card-badge {
+  background: var(--accent-subtle) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--accent-border);
+  border-radius: 5px;
+}
+
+[data-vibe='zen'] .hub-molecule-logo {
+  filter: none;
+}
+
+[data-vibe='zen'] .hub-brand-code {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: var(--vscode-teal);
+}
+
+[data-vibe='zen'] .hub-word,
+[data-vibe='zen'] .rotator-word,
+[data-vibe='zen'] .brand-dopa {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--accent) !important;
+  animation: none !important;
+}
+
+[data-vibe='zen'] .eyebrow {
+  border-radius: 6px;
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+[data-vibe='zen'] .live-dot {
+  background: var(--vscode-teal);
+}
+
+[data-vibe='zen'] .launch-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-subtle);
+}
+
+[data-vibe='zen'] .mb-scene-tab.on {
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+  color: var(--accent);
+}
+
+[data-vibe='zen'] .fx-toast {
+  background: var(--panel2) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+
+[data-vibe='zen'] .sb.here,
+[data-vibe='zen'] .hud-pill.streak,
+[data-vibe='zen'] .badge.intro,
+[data-vibe='zen'] .track-switch .tsw.on,
+[data-vibe='zen'] .sb-num,
+[data-vibe='zen'] .sb-qmark {
+  background: var(--accent-emph) !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+[data-vibe='zen'] .dopamine-nuke-btn {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--muted);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+[data-vibe='zen'] .dopamine-nuke-btn:hover {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--panel2);
+}
+
+[data-vibe='zen'] .demo-pill {
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+}
+
+[data-vibe='zen'] .term-canvas-wrap {
+  background: #1e1e1e;
+}
+[data-vibe='zen'][data-theme='light'] .term-canvas-wrap {
+  background: #ffffff;
+}
+
+/* ===== ZERO ruchomych animacji w tle w trybie Zen (zostają reakcje na hover/klik/spinner) ===== */
+[data-vibe='zen'] .floaters,
+[data-vibe='zen'] .fx-burst-layer {
+  display: none !important;
+}
+
+[data-vibe='zen'] .live-dot,
+[data-vibe='zen'] .af-dot.live,
+[data-vibe='zen'] .term-dot.running,
+[data-vibe='zen'] .voice-wave span,
+[data-vibe='zen'] .logo-spark,
+[data-vibe='zen'] .logo-cursor,
+[data-vibe='zen'] .logo-energy-pulse,
+[data-vibe='zen'] .caret,
+[data-vibe='zen'] .hub-candy,
+[data-vibe='zen'] .hub-word,
+[data-vibe='zen'] .rotator-word,
+[data-vibe='zen'] .hub-pillar,
+[data-vibe='zen'] .bar .fill.rev,
+[data-vibe='zen'] .summon-stack span {
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+[data-vibe='zen'] .logo-energy-pulse {
+  display: none !important;
+}
+
+[data-vibe='zen'] .voice-wave span {
+  transform: scaleY(0.75);
+  opacity: 0.72;
+}

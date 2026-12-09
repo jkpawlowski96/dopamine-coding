@@ -434,12 +434,17 @@ export class AiTerminalManager {
     ];
     const mergedPath = [...extraPath, process.env.PATH ?? ''].filter(Boolean).join(':');
 
+    const isLight = entry.originReq.theme === 'light';
     const proc = spawn(
       this.pythonBin,
       ['-u', PTY_BRIDGE_PATH, String(session.cols), String(session.rows), session.cwd, ...argv],
       {
         cwd: session.cwd,
-        env: { ...process.env, PATH: mergedPath },
+        env: {
+          ...process.env,
+          PATH: mergedPath,
+          COLORFGBG: isLight ? '0;15' : '15;0',
+        },
         stdio: ['pipe', 'pipe', 'pipe'],
       },
     );

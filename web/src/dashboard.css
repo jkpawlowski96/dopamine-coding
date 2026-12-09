@@ -15,10 +15,14 @@
 
 .dash-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--panel);
 }
 
 .dash-header-left {
@@ -616,18 +620,19 @@ button.dash-session-chip:hover:not(:disabled) {
 }
 
 /* Hacker theme tweaks for Dashboard */
+[data-vibe='hacker'] .dash-header,
 [data-vibe='hacker'] button.dash-kpi,
 [data-vibe='hacker'] .dash-widget,
 [data-vibe='hacker'] .dash-event-card {
   border-radius: 4px;
 }
 [data-vibe='hacker'] button.dash-kpi:hover:not(:disabled) {
-  box-shadow: 0 0 18px rgba(0, 255, 102, 0.18);
+  box-shadow: 0 0 18px rgba(var(--h-rgb), 0.2);
 }
 [data-vibe='hacker'] button.dash-jump-btn.primary {
-  border-color: #00ff66;
-  color: #00ff66;
-  background: rgba(0, 255, 102, 0.1);
+  border-color: var(--h-primary);
+  color: var(--h-primary);
+  background: rgba(var(--h-rgb), 0.12);
 }
 
 /* ===== ZAKŁADKA AI (AiHubBoard) ===== */
@@ -760,14 +765,14 @@ button.ai-briefing-launch.running .ai-briefing-btn-icon {
 
 [data-vibe='hacker'] button.ai-briefing-launch {
   border-radius: 4px;
-  background: linear-gradient(135deg, #007a33, #00e65c);
-  color: #021206;
-  border: 1px solid #00ff66;
-  box-shadow: 0 0 20px rgba(0, 255, 102, 0.35);
+  background: var(--ig-diag);
+  color: var(--h-on-accent);
+  border: 1px solid var(--h-bright);
+  box-shadow: 0 0 20px rgba(var(--h-rgb), 0.35);
 }
 [data-vibe='hacker'] button.ai-briefing-launch:hover:not(:disabled) {
-  background: linear-gradient(135deg, #00993f, #00ff66);
-  box-shadow: 0 0 28px rgba(0, 255, 102, 0.52);
+  background: var(--ig-diag);
+  box-shadow: 0 0 28px rgba(var(--h-rgb), 0.52);
 }
 [data-vibe='hacker'] .ai-briefing-result {
   border-radius: 4px;

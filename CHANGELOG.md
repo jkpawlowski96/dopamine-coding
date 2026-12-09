@@ -6,6 +6,17 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.7.0 — 2026-12-09
+### Procedural Molecule Logo, Calm Zen (VS Code / GitHub) Vibe, 3-Color Hacker HUD & Light Mode Terminal Polish
+
+- **Procedural JS/SVG Dopamine Molecule `{ >_ }` logo & transparent thumbnails:** replaced the old candy icon with a procedural JavaScript/SVG molecule lockup (`DOPAMINE <CODING/>`), transparent `favicon.svg` / `favicon.png`, transparent doc badges, and cleaner Starting Page hero (removed the eyebrow banner above the logo).
+- **New `Zen` visual vibe (VS Code Modern Dark+ / Light+ & GitHub):** flat distraction-free `#181818` / `#f3f3f3` workbench surfaces, `#0078d4` VS Code top accent bar and active tab highlight, VS Code syntax accents (Blue / Teal / Yellow / Purple) across pillars & KPIs, and **zero ambient/idle motion** while keeping responsive hover, active, and focus button interactions.
+- **Dark-only 3-color `01 Hacker` HUD (`Green` / `Red` / `Blue`):** Hacker mode stays stealth-dark at all times and replaces the Dark/Light button with a 1-click phosphor color cycler (`GRN` → `RED` → `BLU`) that updates the logo, favicon, matrix rain, grid, switches, and `xterm.js` terminal palette instantaneously.
+- **Spacious 3-vibe dropdown & `Profile → Settings` menu:** upgraded the vibe switcher into a wide downward-opening dropdown (`Dopamine`, `01 Hacker`, `Zen`) and moved **Reset app data** under a compact **Profile → Settings** menu in the top-right navbar.
+- **Light Mode buttons, Command Dashboard banner & Claude light-terminal fix:** lightened buttons and hardware toggle switches (`cockpit-switch` / `amp-switch`) across light themes, scoped global `header` styles to `.shell > header` so the **Command Dashboard** banner renders as a matching panel card, and fixed dark Claude Code prompt bubbles in light-mode terminals via `adaptAnsiForLightTheme`, `minimumContrastRatio: 4.5`, OSC 10/11 responses, and `COLORFGBG`.
+
+---
+
 ## v0.6.0 — 2026-12-09
 ### In-App PR Preview Window (Files Changed Diffs & Inline Comments), GitHub HTML Markdown & Full-Width Terminals
 

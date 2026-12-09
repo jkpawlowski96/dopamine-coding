@@ -1,7 +1,44 @@
 {
-  "latest": "0.6.0",
+  "latest": "0.7.0",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.7.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Procedural Molecule Logo, Calm Zen (VS Code / GitHub) Vibe, 3-Color Hacker HUD & Light Mode Terminal Polish",
+        "pl": "Proceduralne logo cząsteczki, spokojny motyw Zen (VS Code / GitHub), 3-kolorowy Hacker HUD i poprawki Light Mode",
+        "es": "Logo procedural de molécula, estilo tranquilo Zen (VS Code / GitHub), HUD Hacker de 3 colores y mejoras en Modo Claro"
+      },
+      "summary": {
+        "en": "Rebranded with a procedural JS/SVG Dopamine Molecule `{ >_ }` logo and transparent favicon/thumbnails, added the calm zero-idle-motion Zen vibe styled after VS Code Modern & GitHub, upgraded Hacker mode into a dark-only 3-color HUD (Green / Red / Blue), redesigned the vibe selector into a spacious downward dropdown, tucked Reset App Data under Profile → Settings, and polished Light Mode buttons, switches, and Claude Code terminal readability.",
+        "pl": "Nowe proceduralne logo cząsteczki dopaminy `{ >_ }` z przezroczystymi ikonami, spokojny motyw Zen w stylu VS Code Modern / GitHub bez ruchomych animacji tła, 3-kolorowy ciemny tryb Hacker HUD (Zielony / Czerwony / Niebieski), szeroki rozwijany w dół przełącznik motywów, ukryte Wyczyść dane w menu Profil → Ustawienia oraz jasne przyciski, przełączniki i poprawiona czytelność terminala Claude Code w trybie jasnym.",
+        "es": "Nuevo logotipo procedural de molécula `{ >_ }` con iconos transparentes, nuevo estilo Zen (VS Code Modern / GitHub) sin animaciones ambientales, modo Hacker oscuro de 3 colores (Verde / Rojo / Azul), selector desplegable amplio de 3 estilos, Borrar datos guardado bajo Perfil → Ajustes y mejoras de botones, interruptores y burbujas de Claude Code en modo claro."
+      },
+      "highlights": {
+        "en": [
+          "New procedural JS/SVG Dopamine Molecule `{ >_ }` + emerald spark logo across the app and Starting Page lockup (`DOPAMINE <CODING/>`), complete with transparent SVG/PNG thumbnails and theme-reactive favicons.",
+          "New calm Zen visual vibe styled after VS Code Modern (Dark+ `#181818` & Light+ `#f3f3f3`) and GitHub with VS Code blue/teal/yellow/purple syntax accents and zero ambient/idle motion while preserving crisp button hover & press feedback.",
+          "Upgraded 01 Hacker vibe to a dark-only stealth terminal HUD with 1-click color cycling across Green (`GRN`), Red (`RED`), and Blue (`BLU`) — updating the logo, grid, matrix rain, switches, and xterm terminal theme live.",
+          "Spacious downward-opening 3-vibe dropdown (`Dopamine`, `01 Hacker`, `Zen`) and new compact Profile → Settings navbar menu neatly tucking Reset App Data away to keep the top bar clean.",
+          "Light Mode & Dashboard polish: crisp white buttons and light cockpit/amp switches across light themes, consistent card styling on the Command Dashboard banner, and automatic light-mode ANSI dark-bubble remapping + OSC 10/11 + `COLORFGBG` for Claude Code terminals."
+        ],
+        "pl": [
+          "Nowe proceduralne logo JS/SVG cząsteczki dopaminy `{ >_ }` z iskrą w całej aplikacji i na stronie startowej (`DOPAMINE <CODING/>`) oraz przezroczyste miniatury SVG/PNG i dynamiczne favicony.",
+          "Nowy spokojny motyw Zen w stylu VS Code Modern (Dark+ `#181818` i Light+ `#f3f3f3`) oraz GitHub z akcentami składni VS Code (niebieski, turkusowy, żółty, fioletowy) i zerem ruchomych animacji tła przy zachowaniu reakcji przycisków.",
+          "Ciemny tryb 01 Hacker z 1-klikową zmianą koloru przewodniego HUD: Zielony (`GRN`) → Czerwony (`RED`) → Niebieski (`BLU`) — zmienia w locie logo, siatkę, deszcz 010101, przełączniki i kolor terminala.",
+          "Szerokie, rozwijane w dół menu wyboru 3 motywów (`Dopamine`, `01 Hacker`, `Zen`) oraz kompaktowe menu Profil → Ustawienia ukrywające opcję Wyczyść dane z głównego paska.",
+          "Dopracowany tryb jasny i Panel: jasne przyciski oraz przełączniki sprzętowe w Light Mode, spójny styl karty dla banera Command Dashboard (bez czarnego paska) oraz naprawa czarnych dymków Claude Code w jasnym terminalu (remap ANSI + OSC 10/11 + `COLORFGBG`)."
+        ],
+        "es": [
+          "Nuevo logotipo procedural JS/SVG de molécula `{ >_ }` con chispa en toda la app y la página de inicio (`DOPAMINE <CODING/>`), junto con favicons e iconos SVG/PNG totalmente transparentes.",
+          "Nuevo estilo tranquilo Zen inspirado en VS Code Modern (Dark+ `#181818` y Light+ `#f3f3f3`) y GitHub, con acentos de sintaxis VS Code y cero animaciones ambientales manteniendo la respuesta interactiva de botones.",
+          "Modo 01 Hacker ahora siempre oscuro con selector de 1 clic para alternar entre 3 colores HUD: Verde (`GRN`), Rojo (`RED`) y Azul (`BLU`) en el logo, cuadrícula, lluvia binaria, interruptores y terminal.",
+          "Menú desplegable amplio para los 3 estilos (`Dopamine`, `01 Hacker`, `Zen`) y nuevo menú compacto Perfil → Ajustes que resguarda Borrar datos fuera de la barra principal.",
+          "Mejoras en Modo Claro y Panel: botones e interruptores claros en temas Light, tarjeta uniforme en el encabezado Command Dashboard y corrección de burbujas oscuras de Claude Code en terminales claros (remapeo ANSI + OSC 10/11 + `COLORFGBG`)."
+        ]
+      }
+    },
     {
       "version": "0.6.0",
       "date": "2026-12-09",

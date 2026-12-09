@@ -1,129 +1,143 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="1280" height="440">
   <defs>
-    <linearGradient id="canvasBg" x1="0" y1="0" x2="1280" y2="420" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#170a24"/>
-      <stop offset="48%" stop-color="#0d0b1a"/>
-      <stop offset="100%" stop-color="#091322"/>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1280" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#140c24"/>
+      <stop offset="50%" stop-color="#0b101d"/>
+      <stop offset="100%" stop-color="#08161f"/>
     </linearGradient>
 
-    <radialGradient id="glowLeft" cx="220" cy="140" r="360" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#d62976" stop-opacity="0.34"/>
-      <stop offset="55%" stop-color="#fa7e1e" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#0d0b1a" stop-opacity="0"/>
+    <radialGradient id="glowLeft" cx="260" cy="140" r="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff2e88" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#8b5cf6" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0b101d" stop-opacity="0"/>
     </radialGradient>
 
-    <radialGradient id="glowRight" cx="1080" cy="310" r="380" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#7c4dff" stop-opacity="0.30"/>
-      <stop offset="55%" stop-color="#25f4ee" stop-opacity="0.09"/>
-      <stop offset="100%" stop-color="#0d0b1a" stop-opacity="0"/>
+    <radialGradient id="glowRight" cx="1020" cy="240" r="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.24"/>
+      <stop offset="55%" stop-color="#34f58c" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0b101d" stop-opacity="0"/>
     </radialGradient>
 
-    <linearGradient id="borderGrad" x1="0" y1="0" x2="1280" y2="420" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#feda75" stop-opacity="0.55"/>
-      <stop offset="30%" stop-color="#fa7e1e" stop-opacity="0.55"/>
-      <stop offset="65%" stop-color="#ff4d88" stop-opacity="0.60"/>
-      <stop offset="100%" stop-color="#7c4dff" stop-opacity="0.65"/>
+    <linearGradient id="borderGrad" x1="0" y1="0" x2="1280" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.65"/>
+      <stop offset="38%" stop-color="#ff2e88" stop-opacity="0.65"/>
+      <stop offset="72%" stop-color="#22d3ee" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#34f58c" stop-opacity="0.70"/>
     </linearGradient>
 
-    <linearGradient id="wordGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#fa7e1e"/>
-      <stop offset="48%" stop-color="#ff4d88"/>
-      <stop offset="100%" stop-color="#b44dff"/>
+    <linearGradient id="codeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#34f58c"/>
     </linearGradient>
 
-    <linearGradient id="logoBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#261130"/>
-      <stop offset="100%" stop-color="#120a1c"/>
+    <linearGradient id="molGrad" x1="16" y1="22" x2="104" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="34%" stop-color="#ff2e88"/>
+      <stop offset="66%" stop-color="#7c5cff"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
     </linearGradient>
 
-    <linearGradient id="logoRing" x1="4" y1="60" x2="60" y2="4" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#feda75"/>
-      <stop offset="35%" stop-color="#fa7e1e"/>
-      <stop offset="68%" stop-color="#ff4d88"/>
-      <stop offset="100%" stop-color="#7c4dff"/>
+    <linearGradient id="tailGrad" x1="94" y1="32" x2="140" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="60%" stop-color="#10e8a5"/>
+      <stop offset="100%" stop-color="#4ade80"/>
     </linearGradient>
 
-    <linearGradient id="candyWing" x1="8" y1="20" x2="56" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ff6b8b"/>
-      <stop offset="100%" stop-color="#d62976"/>
-    </linearGradient>
-
-    <linearGradient id="candyBody" x1="18" y1="18" x2="46" y2="46" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ff8aa8"/>
-      <stop offset="48%" stop-color="#ff5483"/>
-      <stop offset="100%" stop-color="#d62976"/>
-    </linearGradient>
+    <radialGradient id="sparkGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#eafff3" stop-opacity="1"/>
+      <stop offset="44%" stop-color="#34f58c" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#34f58c" stop-opacity="0"/>
+    </radialGradient>
 
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
     </pattern>
 
-    <filter id="logoShadow" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#ff4d88" flood-opacity="0.38"/>
+    <filter id="molGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
     </filter>
   </defs>
 
   <!-- Main rounded card -->
-  <rect x="2" y="2" width="1276" height="416" rx="28" fill="url(#canvasBg)"/>
-  <rect x="2" y="2" width="1276" height="416" rx="28" fill="url(#grid)"/>
-  <rect x="2" y="2" width="1276" height="416" rx="28" fill="url(#glowLeft)"/>
-  <rect x="2" y="2" width="1276" height="416" rx="28" fill="url(#glowRight)"/>
-  <rect x="2" y="2" width="1276" height="416" rx="28" fill="none" stroke="url(#borderGrad)" stroke-width="2.5"/>
+  <rect x="2" y="2" width="1276" height="436" rx="28" fill="url(#canvasBg)"/>
+  <rect x="2" y="2" width="1276" height="436" rx="28" fill="url(#grid)"/>
+  <rect x="2" y="2" width="1276" height="436" rx="28" fill="url(#glowLeft)"/>
+  <rect x="2" y="2" width="1276" height="436" rx="28" fill="url(#glowRight)"/>
+  <rect x="2" y="2" width="1276" height="436" rx="28" fill="none" stroke="url(#borderGrad)" stroke-width="2.5"/>
 
   <!-- Top eyebrow pill -->
-  <g transform="translate(390, 44)">
-    <rect x="0" y="0" width="500" height="32" rx="16" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
-    <circle cx="24" cy="16" r="4.5" fill="#ff4d88"/>
-    <text x="260" y="21" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#cbd5e1" letter-spacing="0.4">LOCAL-FIRST DEV COCKPIT  ·  MACOS &amp; LINUX  ·  CLAUDE &amp; AGY</text>
+  <g transform="translate(380, 32)">
+    <rect x="0" y="0" width="520" height="30" rx="15" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+    <circle cx="22" cy="15" r="4.2" fill="#ff2e88"/>
+    <text x="270" y="20" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#cbd5e1" letter-spacing="0.5">LOCAL-FIRST DEV COCKPIT  ·  MACOS &amp; LINUX  ·  CLAUDE &amp; AGY</text>
   </g>
 
-  <!-- Center Brand Row: Candy Logo + dopamine.coding -->
-  <g transform="translate(226, 114)">
-    <!-- Custom Dopamine Candy Logo scaled 1.65x (105x105) -->
-    <g transform="translate(0, 2) scale(1.64)" filter="url(#logoShadow)">
-      <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#logoBg)" stroke="url(#logoRing)" stroke-width="3"/>
-      <path d="M13 10.5l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1Z" fill="#feda75" opacity="0.95"/>
-      <path d="M51.5 46l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z" fill="#25f4ee" opacity="0.92"/>
-      <g transform="rotate(-16 32 32)">
-        <path d="M19 32L9.5 21.5C7.2 20.2 6 22.8 7 26.2L8.8 32L7 37.8C6 41.2 7.2 43.8 9.5 42.5Z" fill="url(#candyWing)"/>
-        <path d="M45 32L54.5 21.5C56.8 20.2 58 22.8 57 26.2L55.2 32L57 37.8C58 41.2 56.8 43.8 54.5 42.5Z" fill="url(#candyWing)"/>
-        <path d="M18.5 27.5c-2.6.5-3.2 2.4-1.6 4.5-1.6 2.1-1 4 1.6 4.5" fill="#b32458" opacity="0.6"/>
-        <path d="M45.5 27.5c2.6.5 3.2 2.4 1.6 4.5 1.6 2.1 1 4-1.6 4.5" fill="#b32458" opacity="0.6"/>
-        <ellipse cx="32" cy="32" rx="14.8" ry="13.4" fill="url(#candyBody)"/>
-        <path d="M22.5 25.4A11.2 9.2 0 0 1 33.8 21.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
-        <path d="M26.8 28.4L22.8 32l4 3.6M37.2 28.4L41.2 32l-4 3.6M33.4 27.4l-2.8 9.2" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      </g>
+  <!-- Center Brand Row: Dopamine Molecule { >_ } + DOPAMINE <CODING/> -->
+  <g transform="translate(230, 88)">
+    <g transform="translate(0, 6) scale(1.78)" filter="url(#molGlow)">
+      <path d="M52 31 L38 22 L24 31" fill="none" stroke="url(#molGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M52 57 L38 66 L24 57" fill="none" stroke="url(#molGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="38" cy="22" r="4.3" fill="#38f2ff" stroke="#ff3d8b" stroke-width="2.1"/>
+      <circle cx="24" cy="31" r="4.5" fill="#38f2ff" stroke="#a855f7" stroke-width="2.1"/>
+      <circle cx="38" cy="66" r="4.3" fill="#38f2ff" stroke="#a855f7" stroke-width="2.1"/>
+      <circle cx="24" cy="57" r="4.5" fill="#0d111b" stroke="#a855f7" stroke-width="2.2"/>
+      <path d="M66 21 L54 28.5 L54 39.2 L48.5 44 L54 48.8 L54 59.5 L66 67" fill="none" stroke="url(#molGrad)" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M82 21 L94 28.5 L94 39.2 L99.5 44 L94 48.8 L94 59.5 L82 67" fill="none" stroke="url(#molGrad)" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="78.5" y1="11.5" x2="70.5" y2="29" stroke="url(#molGrad)" stroke-width="4.3" stroke-linecap="round"/>
+      <line x1="77.5" y1="59" x2="69.5" y2="76.5" stroke="url(#molGrad)" stroke-width="4.3" stroke-linecap="round"/>
+      <path d="M64 36.8 L73.2 44 L64 51.2" fill="none" stroke="url(#molGrad)" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="76.5" y1="51.2" x2="86.5" y2="51.2" stroke="url(#tailGrad)" stroke-width="3.9" stroke-linecap="round"/>
+      <path d="M94 31 L108.5 22 L122.5 31.5 L138 22" fill="none" stroke="url(#tailGrad)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="138" cy="22" r="13.5" fill="url(#sparkGrad)" opacity="0.72"/>
+      <line x1="145.4" y1="22" x2="151.8" y2="22" stroke="#34f58c" stroke-width="2.1" stroke-linecap="round"/>
+      <line x1="138" y1="14.6" x2="138" y2="8.2" stroke="#34f58c" stroke-width="2.1" stroke-linecap="round"/>
+      <line x1="130.6" y1="22" x2="124.2" y2="22" stroke="#34f58c" stroke-width="2.1" stroke-linecap="round"/>
+      <line x1="138" y1="29.4" x2="138" y2="35.8" stroke="#34f58c" stroke-width="2.1" stroke-linecap="round"/>
+      <line x1="143.2" y1="16.8" x2="147.8" y2="12.2" stroke="#34f58c" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="132.8" y1="16.8" x2="128.2" y2="12.2" stroke="#34f58c" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="143.2" y1="27.2" x2="147.8" y2="31.8" stroke="#34f58c" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="132.8" y1="27.2" x2="128.2" y2="31.8" stroke="#34f58c" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="138" cy="22" r="4.6" fill="#eafff3"/>
     </g>
 
-    <!-- Wordmark -->
-    <text x="132" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="84" font-weight="900" letter-spacing="-2.5">
-      <tspan fill="url(#wordGrad)">dopamine</tspan><tspan fill="#ff4d88">.</tspan><tspan fill="#f8fafc">coding</tspan>
-    </text>
+    <!-- Stacked DOPAMINE / <CODING/> wordmark -->
+    <g transform="translate(310, 86)">
+      <text x="0" y="0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="82" font-weight="900" letter-spacing="6" fill="#ffffff">
+        DOPAMINE
+      </text>
+      <text x="6" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="31" font-weight="700" letter-spacing="11" fill="url(#codeGrad)">
+        &lt;CODING/&gt;
+      </text>
+    </g>
   </g>
 
   <!-- Subtitle -->
-  <text x="640" y="268" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="22.5" font-weight="600" fill="#e2e8f0">
-    Your local-first AI dev cockpit — Command Panel, Voice Automations, PR Boards &amp; Code Review Reels.
+  <text x="640" y="294" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="21.5" font-weight="600" fill="#e2e8f0">
+    Your local-first AI dev cockpit — Live AI Terminals, PR Diff Preview, Voice Automations &amp; Code Review Reels.
   </text>
 
   <!-- Feature pills row -->
-  <g transform="translate(114, 314)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">
+  <g transform="translate(78, 342)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">
     <rect x="0" y="0" width="166" height="38" rx="19" fill="#7c4dff" fill-opacity="0.18" stroke="#7c4dff" stroke-opacity="0.55" stroke-width="1.2"/>
     <text x="83" y="24" text-anchor="middle" fill="#e4d9ff">Command Panel</text>
 
-    <rect x="182" y="0" width="194" height="38" rx="19" fill="#10b981" fill-opacity="0.17" stroke="#10b981" stroke-opacity="0.55" stroke-width="1.2"/>
-    <text x="279" y="24" text-anchor="middle" fill="#d1fae5">AI &amp; Voice Automations</text>
+    <rect x="180" y="0" width="176" height="38" rx="19" fill="#22d3ee" fill-opacity="0.16" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="268" y="24" text-anchor="middle" fill="#cffafe">Live AI Terminals</text>
 
-    <rect x="392" y="0" width="128" height="38" rx="19" fill="#fa7e1e" fill-opacity="0.16" stroke="#fa7e1e" stroke-opacity="0.5" stroke-width="1.2"/>
-    <text x="456" y="24" text-anchor="middle" fill="#ffe4cc">AI Hub</text>
+    <rect x="370" y="0" width="194" height="38" rx="19" fill="#10b981" fill-opacity="0.17" stroke="#10b981" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="467" y="24" text-anchor="middle" fill="#d1fae5">Voice Automations</text>
 
-    <rect x="536" y="0" width="174" height="38" rx="19" fill="#38bdf8" fill-opacity="0.15" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.2"/>
-    <text x="623" y="24" text-anchor="middle" fill="#d8f3ff">PR Boards &amp; Radar</text>
+    <rect x="578" y="0" width="196" height="38" rx="19" fill="#38bdf8" fill-opacity="0.15" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.2"/>
+    <text x="676" y="24" text-anchor="middle" fill="#d8f3ff">PR Diff &amp; Radar</text>
 
-    <rect x="726" y="0" width="164" height="38" rx="19" fill="#ff4d88" fill-opacity="0.16" stroke="#ff4d88" stroke-opacity="0.5" stroke-width="1.2"/>
-    <text x="808" y="24" text-anchor="middle" fill="#ffd6e6">Code Review Reels</text>
+    <rect x="788" y="0" width="168" height="38" rx="19" fill="#ff2e88" fill-opacity="0.16" stroke="#ff2e88" stroke-opacity="0.5" stroke-width="1.2"/>
+    <text x="872" y="24" text-anchor="middle" fill="#ffd6e6">Code Review Reels</text>
 
-    <rect x="906" y="0" width="146" height="38" rx="19" fill="#feda75" fill-opacity="0.14" stroke="#feda75" stroke-opacity="0.45" stroke-width="1.2"/>
-    <text x="979" y="24" text-anchor="middle" fill="#fef3c7">Dopamine / 01</text>
+    <rect x="970" y="0" width="154" height="38" rx="19" fill="#34f58c" fill-opacity="0.14" stroke="#34f58c" stroke-opacity="0.45" stroke-width="1.2"/>
+    <text x="1047" y="24" text-anchor="middle" fill="#dcfce7">Dopamine / 01</text>
   </g>
 </svg>

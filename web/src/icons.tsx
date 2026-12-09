@@ -168,108 +168,314 @@ export function LinkedInIcon({ size = 16, className }: P) {
   );
 }
 
-/** Logo aplikacji: autorski wektorowy cukierek `</>` w trybie Dopamine lub zielony terminal `0101 / >_` w trybie Hacker. */
-export function Logo({ size = 36, className }: P) {
-  const { isHacker } = useVibe();
+/**
+ * Proceduralne logo Dopamine Coding (SVG generowane w JS):
+ * cząsteczka dopaminy, której pierścień tworzą nawiasy `{` `}` i slashe `/`,
+ * w środku prompt `>_`, po lewej wiązania katecholowe, a po prawej iskra dopaminy
+ * z proceduralnie wyliczanymi promieniami. Dostosowuje paletę do Dopamine / 01 Hacker.
+ */
+export function Logo({
+  size = 36,
+  className,
+  animated = false,
+}: P & { animated?: boolean }) {
+  const { isHacker, isZen, hackerAccent } = useVibe();
   const uid = useId().replace(/:/g, '');
 
-  if (isHacker) {
-    return (
-      <svg
-        viewBox="0 0 64 64"
-        width={size}
-        height={size}
-        aria-hidden
-        className={className ? `logo logo-hacker ${className}` : 'logo logo-hacker'}
-      >
-        <rect x="3" y="3" width="58" height="58" rx="14" fill="var(--panel)" stroke="var(--accent)" strokeWidth="3" />
-        <text
-          x="32"
-          y="21"
-          textAnchor="middle"
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-          fontSize="10.5"
-          fontWeight="800"
-          fill="var(--accent)"
-          opacity="0.82"
-        >
-          010101
-        </text>
-        <path
-          d="M16 32l11 9-11 9"
-          fill="none"
-          stroke="var(--accent)"
-          strokeWidth="4.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <line x1="33" y1="50" x2="49" y2="50" stroke="var(--ok)" strokeWidth="4.5" strokeLinecap="round" />
-      </svg>
-    );
-  }
+  const mainGradId = `dopa-mol-${uid}`;
+  const tailGradId = `dopa-tail-${uid}`;
+  const sparkGradId = `dopa-spark-${uid}`;
+  const glowId = `dopa-glow-${uid}`;
 
-  const bgId = `dopa-bg-${uid}`;
-  const ringId = `dopa-ring-${uid}`;
-  const wingId = `dopa-wing-${uid}`;
-  const bodyId = `dopa-body-${uid}`;
+  // Proceduralnie generowane promienie iskry dopaminy wokół punktu (138, 22)
+  const sparkCx = 138;
+  const sparkCy = 22;
+  const sparkRays = Array.from({ length: 12 }, (_, idx) => {
+    const angle = (idx * Math.PI * 2) / 12;
+    const innerR = 7.4;
+    const outerR = idx % 2 === 0 ? 13.8 : 10.6;
+    return {
+      x1: Number((sparkCx + Math.cos(angle) * innerR).toFixed(2)),
+      y1: Number((sparkCy + Math.sin(angle) * innerR).toFixed(2)),
+      x2: Number((sparkCx + Math.cos(angle) * outerR).toFixed(2)),
+      y2: Number((sparkCy + Math.sin(angle) * outerR).toFixed(2)),
+      major: idx % 2 === 0,
+    };
+  });
+
+  const width = Math.round(size * 1.72);
+  const height = size;
+
+  const stopsMain = isHacker
+    ? hackerAccent === 'red'
+      ? [
+          ['0%', '#b91c1c'],
+          ['42%', '#ef4444'],
+          ['76%', '#ff3b52'],
+          ['100%', '#fb7185'],
+        ]
+      : hackerAccent === 'blue'
+        ? [
+            ['0%', '#0284c7'],
+            ['42%', '#0ea5e9'],
+            ['76%', '#38bdf8'],
+            ['100%', '#00e5ff'],
+          ]
+        : [
+            ['0%', '#00b84c'],
+            ['42%', '#00e65c'],
+            ['76%', '#39ff14'],
+            ['100%', '#00ffaa'],
+          ]
+    : isZen
+      ? [
+          ['0%', '#388bfd'],
+          ['48%', '#2f81f7'],
+          ['100%', '#58a6ff'],
+        ]
+      : [
+          ['0%', '#a855f7'],
+          ['34%', '#ff2e88'],
+          ['64%', '#7c5cff'],
+          ['100%', '#22d3ee'],
+        ];
+
+  const stopsTail = isHacker
+    ? hackerAccent === 'red'
+      ? [
+          ['0%', '#ef4444'],
+          ['100%', '#ff3b52'],
+        ]
+      : hackerAccent === 'blue'
+        ? [
+            ['0%', '#38bdf8'],
+            ['100%', '#00e5ff'],
+          ]
+        : [
+            ['0%', '#00e65c'],
+            ['100%', '#39ff14'],
+          ]
+    : isZen
+      ? [
+          ['0%', '#58a6ff'],
+          ['100%', '#3fb950'],
+        ]
+      : [
+          ['0%', '#22d3ee'],
+          ['60%', '#10e8a5'],
+          ['100%', '#4ade80'],
+        ];
+
+  const sparkCore = isHacker
+    ? hackerAccent === 'red'
+      ? '#ffe4e6'
+      : hackerAccent === 'blue'
+        ? '#e0f2fe'
+        : '#b9ffd0'
+    : isZen
+      ? '#7ee787'
+      : '#d9ffe8';
+  const sparkColor = isHacker
+    ? hackerAccent === 'red'
+      ? '#ff3b52'
+      : hackerAccent === 'blue'
+        ? '#00e5ff'
+        : '#39ff14'
+    : isZen
+      ? '#3fb950'
+      : '#34f58c';
+  const nodeFill = isHacker
+    ? hackerAccent === 'red'
+      ? '#ff3b52'
+      : hackerAccent === 'blue'
+        ? '#38bdf8'
+        : '#39ff14'
+    : isZen
+      ? '#58a6ff'
+      : '#38f2ff';
+  const nodeStrokeA = isHacker
+    ? hackerAccent === 'red'
+      ? '#dc2626'
+      : hackerAccent === 'blue'
+        ? '#0284c7'
+        : '#00cc55'
+    : isZen
+      ? '#2f81f7'
+      : '#ff3d8b';
+  const nodeStrokeB = isHacker
+    ? hackerAccent === 'red'
+      ? '#ff5c72'
+      : hackerAccent === 'blue'
+        ? '#00e5ff'
+        : '#00ff66'
+    : isZen
+      ? '#388bfd'
+      : '#a855f7';
 
   return (
     <svg
-      viewBox="0 0 64 64"
-      width={size}
-      height={size}
+      viewBox="0 0 160 88"
+      width={width}
+      height={height}
       aria-hidden
-      className={className ? `logo logo-dopamine ${className}` : 'logo logo-dopamine'}
+      className={[
+        'logo',
+        isHacker ? 'logo-hacker' : isZen ? 'logo-zen' : 'logo-dopamine',
+        animated && !isZen ? 'logo-animated' : '',
+        className ?? '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
       <defs>
-        <linearGradient id={bgId} x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#261130" />
-          <stop offset="100%" stopColor="#120a1c" />
+        <linearGradient id={mainGradId} x1="16" y1="22" x2="104" y2="66" gradientUnits="userSpaceOnUse">
+          {stopsMain.map(([off, col]) => (
+            <stop key={off} offset={off} stopColor={col} />
+          ))}
         </linearGradient>
-        <linearGradient id={ringId} x1="4" y1="60" x2="60" y2="4" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#feda75" />
-          <stop offset="35%" stopColor="#fa7e1e" />
-          <stop offset="68%" stopColor="#ff4d88" />
-          <stop offset="100%" stopColor="#7c4dff" />
+        <linearGradient id={tailGradId} x1="94" y1="32" x2="140" y2="20" gradientUnits="userSpaceOnUse">
+          {stopsTail.map(([off, col]) => (
+            <stop key={off} offset={off} stopColor={col} />
+          ))}
         </linearGradient>
-        <linearGradient id={wingId} x1="8" y1="20" x2="56" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ff6b8b" />
-          <stop offset="100%" stopColor="#d62976" />
-        </linearGradient>
-        <linearGradient id={bodyId} x1="18" y1="18" x2="46" y2="46" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ff8aa8" />
-          <stop offset="48%" stopColor="#ff5483" />
-          <stop offset="100%" stopColor="#d62976" />
-        </linearGradient>
+        <radialGradient id={sparkGradId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor={sparkCore} stopOpacity="1" />
+          <stop offset="42%" stopColor={sparkColor} stopOpacity="0.92" />
+          <stop offset="100%" stopColor={sparkColor} stopOpacity="0" />
+        </radialGradient>
+        <filter id={glowId} x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="2.0" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
       </defs>
 
-      <rect x="3" y="3" width="58" height="58" rx="14" fill={`url(#${bgId})`} stroke={`url(#${ringId})`} strokeWidth="3" />
-
-      {/* Iskierki dopaminy w rogach */}
-      <path d="M13 10.5l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1Z" fill="#feda75" opacity="0.92" />
-      <path d="M51.5 46l0.9 2.4 2.4 0.9-2.4 0.9-0.9 2.4-0.9-2.4-2.4-0.9 2.4-0.9Z" fill="#25f4ee" opacity="0.9" />
-
-      {/* Cukierek nachylony dynamicznie z kodowym `</>` w środku */}
-      <g transform="rotate(-16 32 32)">
-        {/* Skrzydełka papierka */}
-        <path d="M19 32L9.5 21.5C7.2 20.2 6 22.8 7 26.2L8.8 32L7 37.8C6 41.2 7.2 43.8 9.5 42.5Z" fill={`url(#${wingId})`} />
-        <path d="M45 32L54.5 21.5C56.8 20.2 58 22.8 57 26.2L55.2 32L57 37.8C58 41.2 56.8 43.8 54.5 42.5Z" fill={`url(#${wingId})`} />
-        {/* Fałdki przy skręceniu papierka */}
-        <path d="M18.5 27.5c-2.6.5-3.2 2.4-1.6 4.5-1.6 2.1-1 4 1.6 4.5" fill="#b32458" opacity="0.6" />
-        <path d="M45.5 27.5c2.6.5 3.2 2.4 1.6 4.5 1.6 2.1 1 4-1.6 4.5" fill="#b32458" opacity="0.6" />
-        {/* Środek cukierka */}
-        <ellipse cx="32" cy="32" rx="14.8" ry="13.4" fill={`url(#${bodyId})`} />
-        {/* Połysk na górze */}
-        <path d="M22.5 25.4A11.2 9.2 0 0 1 33.8 21.3" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity="0.58" />
-        {/* Kodowe `</>` na cukierku */}
+      <g filter={isZen ? undefined : `url(#${glowId})`}>
+        {/* Lewe rozgałęzienia katecholowe (cząsteczka dopaminy) */}
         <path
-          d="M26.8 28.4L22.8 32l4 3.6M37.2 28.4L41.2 32l-4 3.6M33.4 27.4l-2.8 9.2"
+          d="M52 31 L38 22 L24 31"
           fill="none"
-          stroke="#fff"
-          strokeWidth="2.5"
+          stroke={`url(#${mainGradId})`}
+          strokeWidth="3.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+        <path
+          d="M52 57 L38 66 L24 57"
+          fill="none"
+          stroke={`url(#${mainGradId})`}
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Węzły po lewej stronie */}
+        <circle cx="38" cy="22" r="4.3" fill={nodeFill} stroke={nodeStrokeA} strokeWidth="2.1" />
+        <circle cx="24" cy="31" r="4.5" fill={nodeFill} stroke={nodeStrokeB} strokeWidth="2.1" />
+        <circle cx="38" cy="66" r="4.3" fill={nodeFill} stroke={nodeStrokeB} strokeWidth="2.1" />
+        <circle cx="24" cy="57" r="4.5" fill="var(--bg, #0d1117)" stroke={nodeStrokeB} strokeWidth="2.2" />
+
+        {/* Centralny heksagon zbudowany z nawiasów `{` i `}` */}
+        <path
+          d="M66 21 L54 28.5 L54 39.2 L48.5 44 L54 48.8 L54 59.5 L66 67"
+          fill="none"
+          stroke={`url(#${mainGradId})`}
+          strokeWidth="4.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M82 21 L94 28.5 L94 39.2 L99.5 44 L94 48.8 L94 59.5 L82 67"
+          fill="none"
+          stroke={`url(#${mainGradId})`}
+          strokeWidth="4.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Górny i dolny slash `/` domykające pierścień */}
+        <line
+          x1="78.5"
+          y1="11.5"
+          x2="70.5"
+          y2="29"
+          stroke={`url(#${mainGradId})`}
+          strokeWidth="4.3"
+          strokeLinecap="round"
+        />
+        <line
+          x1="77.5"
+          y1="59"
+          x2="69.5"
+          y2="76.5"
+          stroke={`url(#${mainGradId})`}
+          strokeWidth="4.3"
+          strokeLinecap="round"
+        />
+
+        {/* Prompt `>_` wewnątrz pierścienia */}
+        <path
+          d="M64 36.8 L73.2 44 L64 51.2"
+          fill="none"
+          stroke={`url(#${mainGradId})`}
+          strokeWidth="3.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="76.5"
+          y1="51.2"
+          x2="86.5"
+          y2="51.2"
+          stroke={`url(#${tailGradId})`}
+          strokeWidth="3.9"
+          strokeLinecap="round"
+          className="logo-cursor"
+        />
+
+        {/* Prawy łańcuch etyloaminowy biegnący do iskry */}
+        <path
+          d="M94 31 L108.5 22 L122.5 31.5 L138 22"
+          fill="none"
+          stroke={`url(#${tailGradId})`}
+          strokeWidth="3.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Proceduralny rozbłysk iskry dopaminy */}
+        <g className="logo-spark">
+          <circle cx={sparkCx} cy={sparkCy} r="13.5" fill={`url(#${sparkGradId})`} opacity="0.65" />
+          {sparkRays.map((ray, i) => (
+            <line
+              key={i}
+              x1={ray.x1}
+              y1={ray.y1}
+              x2={ray.x2}
+              y2={ray.y2}
+              stroke={sparkColor}
+              strokeWidth={ray.major ? '2.1' : '1.4'}
+              strokeLinecap="round"
+              opacity={ray.major ? 0.95 : 0.72}
+            />
+          ))}
+          <circle cx={sparkCx} cy={sparkCy} r="4.6" fill={sparkCore} />
+        </g>
+
+        {/* Subtelny płynący impuls energii po cząsteczce (wyłączony w trybie Zen) */}
+        {animated && !isZen && (
+          <path
+            d="M24 31 L38 22 L52 31 L54 39.2 L48.5 44 L54 48.8 L54 59.5 L66 67 M94 31 L108.5 22 L122.5 31.5 L138 22"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="logo-energy-pulse"
+          />
+        )}
       </g>
     </svg>
   );

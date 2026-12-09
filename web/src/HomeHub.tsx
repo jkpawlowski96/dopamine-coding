@@ -99,7 +99,7 @@ export function HomeHub({
   onOpenRecent,
 }: HomeHubProps) {
   const { lang, t } = useLang();
-  const { isHacker } = useVibe();
+  const { isHacker, isZen } = useVibe();
 
   const extra =
     lang === 'pl'
@@ -139,12 +139,12 @@ export function HomeHub({
           voiceInspectPill: '🔍 Single PR AI Status',
           voiceTaskPill: '⏱️ Custom Scheduled AI Tasks',
           panelBadge: 'Moduł 05 · Panel, Vibe’y i Changelog',
-          panelTitle: 'Jeden kokpit sterowania + 2 style wizualne i auto-aktualizacja',
+          panelTitle: 'Jeden kokpit sterowania + 3 style wizualne i auto-aktualizacja',
           panelDesc:
-            'Startuj dzień w Panelu z KPI na żywo i strumieniem zdarzeń. Przełączaj jednym kliknięciem styl Dopamine / 01 Hacker, motyw Dark / Light oraz przeglądaj wielojęzyczny Changelog ze sprawdzaniem wersji na GitHubie.',
+            'Startuj dzień w Panelu z KPI na żywo i strumieniem zdarzeń. Przełączaj jednym kliknięciem styl Dopamine, 01 Hacker lub spokojny Zen (VS Code / GitHub bez ruchomych efektów tła), motyw Dark / Light oraz przeglądaj Changelog.',
           panelPoints: [
             'Panel sterowania: otwarte PR-y, kolejka do review, Watchlist i log zdarzeń SSE',
-            '2 tryby wizualne (Dopamine 🍬 vs 01 Hacker 010101), Dark/Light i język EN / PL / ES',
+            '3 tryby wizualne (Dopamine, 01 Hacker, Zen VS Code/GitHub), Dark/Light i język EN / PL / ES',
             'Klikalna wersja w rogu: historia Changelogu + aktualizacja przez 1-klik skrypt, AI lub terminal',
           ],
           panelCta: 'Otwórz Command Panel',
@@ -197,12 +197,12 @@ export function HomeHub({
             voiceInspectPill: '🔍 Inspector IA de PR',
             voiceTaskPill: '⏱️ Tareas IA Programadas',
             panelBadge: 'Módulo 05 · Panel, Estilos y Changelog',
-            panelTitle: 'Cabina de mando unificada + 2 estilos visuales y auto-actualización',
+            panelTitle: 'Cabina de mando unificada + 3 estilos visuales y auto-actualización',
             panelDesc:
-              'Empieza el día en el Panel con KPIs en vivo y flujo de eventos. Cambia al instante entre Dopamine y 01 Hacker, Dark / Light y revisa el Changelog multilingüe conectado a GitHub.',
+              'Empieza el día en el Panel con KPIs en vivo y flujo de eventos. Cambia al instante entre Dopamine, 01 Hacker y el modo tranquilo Zen (VS Code / GitHub sin animaciones ambientales), Dark / Light y Changelog.',
             panelPoints: [
               'Panel de mando: PRs abiertos, cola de review, Watchlist y feed SSE en vivo',
-              '2 estilos visuales (Dopamine 🍬 vs 01 Hacker 010101), Dark/Light e idiomas EN / PL / ES',
+              '3 estilos visuales (Dopamine, 01 Hacker, Zen VS Code/GitHub), Dark/Light e idiomas EN / PL / ES',
               'Versión clicable: historial de Changelog + actualización con Script 1-clic, IA o terminal',
             ],
             panelCta: 'Abrir Command Panel',
@@ -253,13 +253,13 @@ export function HomeHub({
             voiceBriefPill: '🎙️ Live PR Voice Briefing',
             voiceInspectPill: '🔍 Single PR AI Inspector',
             voiceTaskPill: '⏱️ Custom Scheduled AI Tasks',
-            panelBadge: 'Module 05 · Command Panel, Dual Vibes & Changelog',
-            panelTitle: 'Unified Mission Control + Dual Vibes & Live Changelog',
+            panelBadge: 'Module 05 · Command Panel, 3 Visual Vibes & Changelog',
+            panelTitle: 'Unified Mission Control + 3 Visual Vibes & Live Changelog',
             panelDesc:
-              'Start every morning in Panel with live KPIs and a real-time event feed. Flip between Dopamine and 01 Hacker vibes, Dark / Light themes, and browse the built-in multilingual Changelog synced with GitHub.',
+              'Start every morning in Panel with live KPIs and a real-time event feed. Switch via the dropdown between Dopamine, 01 Hacker, and calm Zen (VS Code / GitHub with zero idle animations), Dark / Light themes, and built-in Changelog.',
             panelPoints: [
               'Command Panel: open PRs, review queue, PR Watchlist & live SSE event stream',
-              'Dual visual vibes (Dopamine 🍬 vs 01 Hacker 010101), Dark/Light & EN / PL / ES i18n',
+              '3 visual vibes (Dopamine, 01 Hacker, Zen VS Code/GitHub), Dark/Light & EN / PL / ES i18n',
               'Clickable version badge: release history + guided updates via 1-Click Script, AI, or Terminal',
             ],
             panelCta: 'Open Command Panel',
@@ -370,20 +370,16 @@ export function HomeHub({
     <main className="hub">
       {/* Ogólny hero: idea całego narzędzia Dopamine Coding */}
       <section className="hub-hero">
-        <div className="eyebrow">
-          <span className="live-dot" /> {isHacker ? '[010101] local_dev_cockpit :: voice_ai_review_enabled' : t.hubEyebrow}
+        <div className="hub-hero-emblem">
+          <Logo size={96} animated={!isZen} className="hub-molecule-logo" />
+          <h1 className="brand hub-brand hub-brand-stacked">
+            <span className="hub-brand-main">DOPAMINE</span>
+            <span className="hub-brand-code">&lt;CODING/&gt;</span>
+          </h1>
         </div>
 
-        <h1 className="brand hub-brand">
-          <Logo size={68} className="hub-candy" />
-          <span className="brand-dopa">dopamine</span>
-          <span className="brand-dot">.</span>
-          <span className="brand-review">coding</span>
-          <span className="caret" />
-        </h1>
-
         <p className="tagline hub-tagline">
-          {t.hubTaglinePrefix} <HubRotatingWord isHacker={isHacker} />
+          {t.hubTaglinePrefix} <HubRotatingWord isHacker={isHacker} isZen={isZen} />
         </p>
         <p className="hub-sub">{t.hubSubtitle}</p>
 
@@ -857,14 +853,22 @@ export function HomeHub({
   );
 }
 
-function HubRotatingWord({ isHacker }: { isHacker: boolean }) {
+function HubRotatingWord({ isHacker, isZen }: { isHacker: boolean; isZen: boolean }) {
   const { t } = useLang();
   const words = isHacker ? HACKER_WORDS : t.hubWords;
   const [i, setI] = useState(0);
   useEffect(() => {
+    if (isZen) return;
     const timer = setInterval(() => setI((x) => (x + 1) % words.length), 2300);
     return () => clearInterval(timer);
-  }, [words.length]);
+  }, [words.length, isZen]);
+  if (isZen) {
+    return (
+      <span className="rotator rotator-static">
+        <span className="rotator-word">{words[0]}</span>
+      </span>
+    );
+  }
   return (
     <span className="rotator">
       <span key={`${words[0]}-${i}`} className="rotator-word">

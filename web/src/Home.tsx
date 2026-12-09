@@ -96,9 +96,12 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const [err, setErr] = useState('');
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [engine, setEngine] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [wipeCache, setWipeCache] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
   const [homeView, setHomeView] = useState<'start' | 'panel' | 'ai' | 'terminals' | 'review' | 'prs' | 'automations'>(() =>
     readSaved('dr.hasEnteredPanel') === '1' ? 'panel' : 'start',
   );
@@ -202,6 +205,31 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [step, busy]);
 
+  // Zamykanie menu Profile po kliknięciu na zewnątrz lub Escape
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+        setSettingsOpen(false);
+        setResetOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setProfileOpen(false);
+        setSettingsOpen(false);
+        setResetOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [profileOpen]);
+
   const resetAll = async (e: React.MouseEvent) => {
     const p = centerOf(e.currentTarget);
     setResetting(true);
@@ -213,6 +241,8 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
       setReviewSub('new');
       writeSaved('dr.hasEnteredPanel', '');
       setResetOpen(false);
+      setSettingsOpen(false);
+      setProfileOpen(false);
       setWipeCache(false);
     } catch (ex) {
       toast(`😬 ${ex instanceof Error ? ex.message : String(ex)}`, 'warn');
@@ -420,31 +450,110 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             {autoUnread > 0 && <span className="nav-prs-badge urgent">{autoUnread}</span>}
           </button>
         </div>
-        <div className="reset-wrap">
-          <button className="ghost" onClick={() => setResetOpen((v) => !v)} aria-expanded={resetOpen}>
-            {isHacker ? '[rm] ' : '🧹 '}
-            {t.resetAppData}
-          </button>
-          {resetOpen && (
-            <div className="danger-panel" role="dialog" aria-label={t.resetAppTitle}>
-              <h3>{t.resetAppTitle}</h3>
-              <p>{t.resetAppBody(sessions.length)}</p>
-              <label className="check">
-                <input type="checkbox" checked={wipeCache} onChange={(e) => setWipeCache(e.target.checked)} />
-                {t.resetAppWipeCache}
-              </label>
-              <div className="danger-actions">
-                <button onClick={() => setResetOpen(false)}>{t.cancel}</button>
-                <button className="bad danger" onClick={resetAll} disabled={resetting}>
-                  {resetting ? t.resetAppCleaning : `${isHacker ? '[rm] ' : '🧹 '}${t.resetAppConfirm}`}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
         <VibeToggle />
         <LangToggle />
         <ThemeToggle />
+        <div className={`profile-dropdown ${profileOpen ? 'open' : ''}`} ref={profileRef}>
+          <button
+            type="button"
+            className="profile-trigger"
+            onClick={() => {
+              setProfileOpen((v) => {
+                if (v) {
+                  setSettingsOpen(false);
+                  setResetOpen(false);
+                }
+                return !v;
+              });
+            }}
+            aria-haspopup="menu"
+            aria-expanded={profileOpen}
+            aria-label={lang === 'pl' ? 'Profil i ustawienia' : lang === 'es' ? 'Perfil y ajustes' : 'Profile & settings'}
+            title={lang === 'pl' ? 'Profil i ustawienia' : lang === 'es' ? 'Perfil y ajustes' : 'Profile & settings'}
+          >
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden>
+              <path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z" />
+            </svg>
+            <span className="vibe-caret" aria-hidden>▾</span>
+          </button>
+          {profileOpen && (
+            <div className="profile-menu" role="menu">
+              <div className="profile-menu-head">
+                <strong>{lang === 'pl' ? 'Profil lokalny' : lang === 'es' ? 'Perfil local' : 'Local profile'}</strong>
+                <span>{IS_DEMO ? 'Interactive Demo' : '100% local · gh + AI CLI'}</span>
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                className={`profile-item ${settingsOpen ? 'on' : ''}`}
+                onClick={() => {
+                  setSettingsOpen((v) => {
+                    if (v) setResetOpen(false);
+                    return !v;
+                  });
+                }}
+                aria-expanded={settingsOpen}
+              >
+                <span className="profile-item-ico" aria-hidden>⚙️</span>
+                <span className="profile-item-label">
+                  {lang === 'pl' ? 'Ustawienia' : lang === 'es' ? 'Ajustes' : 'Settings'}
+                </span>
+                <span className="profile-item-arrow" aria-hidden>{settingsOpen ? '▾' : '▸'}</span>
+              </button>
+              {settingsOpen && (
+                <div className="profile-settings-sub">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="profile-sub-item"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      setSettingsOpen(false);
+                      switchHomeView('automations');
+                    }}
+                  >
+                    <span aria-hidden>⚡</span>
+                    <span>
+                      {lang === 'pl'
+                        ? 'Głos, AI i Automatyzacje'
+                        : lang === 'es'
+                          ? 'Voz, IA y Automatizaciones'
+                          : 'Voice, AI & Automations'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`profile-sub-item danger ${resetOpen ? 'on' : ''}`}
+                    onClick={() => setResetOpen((v) => !v)}
+                    aria-expanded={resetOpen}
+                  >
+                    <span aria-hidden>{isHacker ? '[rm]' : '🧹'}</span>
+                    <span>{t.resetAppData}</span>
+                  </button>
+                  {resetOpen && (
+                    <div className="profile-danger-box" role="dialog" aria-label={t.resetAppTitle}>
+                      <h4>{t.resetAppTitle}</h4>
+                      <p>{t.resetAppBody(sessions.length)}</p>
+                      <label className="check">
+                        <input type="checkbox" checked={wipeCache} onChange={(e) => setWipeCache(e.target.checked)} />
+                        {t.resetAppWipeCache}
+                      </label>
+                      <div className="danger-actions">
+                        <button type="button" onClick={() => setResetOpen(false)}>
+                          {t.cancel}
+                        </button>
+                        <button type="button" className="bad danger" onClick={resetAll} disabled={resetting}>
+                          {resetting ? t.resetAppCleaning : `${isHacker ? '[rm] ' : '🧹 '}${t.resetAppConfirm}`}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </nav>
 
       {step === 'url' ? (
@@ -1021,11 +1130,20 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
 
 function RotatingWord() {
   const { t } = useLang();
+  const { isZen } = useVibe();
   const [i, setI] = useState(0);
   useEffect(() => {
+    if (isZen) return;
     const timer = setInterval(() => setI((x) => (x + 1) % t.words.length), 2200);
     return () => clearInterval(timer);
-  }, [t.words.length]);
+  }, [t.words.length, isZen]);
+  if (isZen) {
+    return (
+      <span className="rotator rotator-static">
+        <span className="rotator-word">{t.words[0]}</span>
+      </span>
+    );
+  }
   return (
     <span className="rotator">
       <span key={`${t.words[0]}-${i}`} className="rotator-word">
@@ -1036,18 +1154,21 @@ function RotatingWord() {
 }
 
 function Floaters() {
-  const { isHacker } = useVibe();
+  const { isHacker, isZen } = useVibe();
   const items = useMemo(
     () =>
-      Array.from({ length: isHacker ? 24 : 16 }, (_, i) => ({
-        e: isHacker ? HACKER_FLOATERS[i % HACKER_FLOATERS.length] : FLOATERS[i % FLOATERS.length],
-        left: (i * 37 + (isHacker ? 7 : 0)) % 96,
-        delay: (i * 1.4) % 14,
-        dur: isHacker ? 10 + ((i * 3) % 9) : 14 + ((i * 5) % 10),
-        size: isHacker ? 12 + ((i * 3) % 7) : 16 + ((i * 7) % 18),
-      })),
-    [isHacker],
+      isZen
+        ? []
+        : Array.from({ length: isHacker ? 24 : 16 }, (_, i) => ({
+            e: isHacker ? HACKER_FLOATERS[i % HACKER_FLOATERS.length] : FLOATERS[i % FLOATERS.length],
+            left: (i * 37 + (isHacker ? 7 : 0)) % 96,
+            delay: (i * 1.4) % 14,
+            dur: isHacker ? 10 + ((i * 3) % 9) : 14 + ((i * 5) % 10),
+            size: isHacker ? 12 + ((i * 3) % 7) : 16 + ((i * 7) % 18),
+          })),
+    [isHacker, isZen],
   );
+  if (isZen) return null;
   return (
     <div className={`floaters ${isHacker ? 'hacker-rain' : ''}`} aria-hidden>
       {items.map((f, i) => (

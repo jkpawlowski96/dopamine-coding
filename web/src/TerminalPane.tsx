@@ -8,7 +8,7 @@ import type { AiTerminalSession } from '@dr/shared';
 import { IS_DEMO, terminalWsUrl } from './api';
 import { ProviderIcon } from './icons';
 import { useLang } from './i18n';
-import { useVibe } from './theme';
+import { useVibe, type HackerAccent, type UiVibe } from './theme';
 
 export function formatTerminalUptime(createdAt: string, endedAt?: string, nowMs: number = Date.now()): string {
   const start = new Date(createdAt).getTime();
@@ -55,35 +55,174 @@ interface TerminalPaneProps {
   onClearSlot?: (slotIndex: number) => void;
 }
 
-function buildXtermTheme(theme: 'dark' | 'light', isHacker: boolean) {
-  if (isHacker) {
+function isNeutralDarkRgb(r: number, g: number, b: number): boolean {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  return max <= 118 && max - min <= 28;
+}
+
+/**
+ * W trybie jasnym (Light) Claude Code i podobne TUI często malują dymki wiadomości
+ * użytkownika na ciemnoszarym/czarnym tle ANSI (`40`, `100`, `48;5;232..243`,
+ * `48;2;55;55;55`). Remapujemy neutralne ciemne tła na łagodną jasnoszarą powierzchnię
+ * (`#eef2f6`), a `minimumContrastRatio: 4.5` w xterm automatycznie zapewnia czytelny ciemny tekst.
+ * Kolorowe tła (np. zielone/czerwone diffy) pozostają bez zmian.
+ */
+export function adaptAnsiForLightTheme(input: string): string {
+  if (!input.includes('\x1b[')) return input;
+  return input.replace(/\x1b\[([0-9:;]*)m/g, (full, body: string) => {
+    if (!body) return full;
+    if (body.includes(':')) {
+      const parts = body.split(';');
+      let changed = false;
+      const mapped = parts.map((p) => {
+        if (p.startsWith('48:2:')) {
+          const segs = p.split(':');
+          const nums = segs.slice(segs.length === 6 ? 3 : 2).map(Number);
+          if (nums.length === 3 && nums.every(Number.isFinite) && isNeutralDarkRgb(nums[0], nums[1], nums[2])) {
+            changed = true;
+            return '48;2;238;242;246';
+          }
+        } else if (p.startsWith('48:5:')) {
+          const idx = Number(p.slice(5));
+          if (idx === 0 || idx === 16 || (idx >= 232 && idx <= 243)) {
+            changed = true;
+            return '48;2;238;242;246';
+          }
+        } else if (p === '40' || p === '100') {
+          changed = true;
+          return '48;2;238;242;246';
+        }
+        return p;
+      });
+      return changed ? `\x1b[${mapped.join(';')}m` : full;
+    }
+
+    const nums = body.split(';').map((s) => (s === '' ? 0 : Number(s)));
+    const out: string[] = [];
+    let changed = false;
+    for (let i = 0; i < nums.length; i++) {
+      const n = nums[i];
+      if (n === 40 || n === 100) {
+        out.push('48', '2', '238', '242', '246');
+        changed = true;
+      } else if (n === 48 && nums[i + 1] === 5 && i + 2 < nums.length) {
+        const idx = nums[i + 2];
+        if (idx === 0 || idx === 16 || (idx >= 232 && idx <= 243)) {
+          out.push('48', '2', '238', '242', '246');
+          changed = true;
+        } else {
+          out.push('48', '5', String(idx));
+        }
+        i += 2;
+      } else if (n === 48 && nums[i + 1] === 2 && i + 4 < nums.length) {
+        const r = nums[i + 2];
+        const g = nums[i + 3];
+        const b = nums[i + 4];
+        if (isNeutralDarkRgb(r, g, b)) {
+          out.push('48', '2', '238', '242', '246');
+          changed = true;
+        } else {
+          out.push('48', '2', String(r), String(g), String(b));
+        }
+        i += 4;
+      } else {
+        out.push(String(n));
+      }
+    }
+    return changed ? `\x1b[${out.join(';')}m` : full;
+  });
+}
+
+function hexToOscRgb(hex: string): string {
+  const h = hex.replace('#', '');
+  const r = h.slice(0, 2);
+  const g = h.slice(2, 4);
+  const b = h.slice(4, 6);
+  return `rgb:${r}${r}/${g}${g}/${b}${b}`;
+}
+
+function buildXtermTheme(theme: 'dark' | 'light', vibe: UiVibe, hackerAccent: HackerAccent = 'green') {
+  if (vibe === 'hacker') {
+    if (hackerAccent === 'red') {
+      return {
+        background: '#0d0507',
+        foreground: '#ffd9de',
+        cursor: '#ff3b52',
+        selectionBackground: 'rgba(255, 59, 82, 0.28)',
+        black: '#16090b',
+        green: '#4ade80',
+        brightGreen: '#86efac',
+        cyan: '#38bdf8',
+        yellow: '#ffd54f',
+        red: '#ff3b52',
+        blue: '#60a5fa',
+        magenta: '#f472b6',
+      };
+    }
+    if (hackerAccent === 'blue') {
+      return {
+        background: '#050910',
+        foreground: '#d4f1ff',
+        cursor: '#38bdf8',
+        selectionBackground: 'rgba(56, 189, 248, 0.28)',
+        black: '#08101c',
+        green: '#34d399',
+        brightGreen: '#6ee7b7',
+        cyan: '#00e5ff',
+        yellow: '#ffd54f',
+        red: '#ff5c72',
+        blue: '#38bdf8',
+        magenta: '#c084fc',
+      };
+    }
+    return {
+      background: '#050b07',
+      foreground: '#c9ffd9',
+      cursor: '#00ff66',
+      selectionBackground: 'rgba(0, 255, 102, 0.24)',
+      black: '#08120b',
+      green: '#00e65c',
+      brightGreen: '#39ff14',
+      cyan: '#00e5c3',
+      yellow: '#ffd54f',
+      red: '#ff5c72',
+      blue: '#4da6ff',
+      magenta: '#c084fc',
+    };
+  }
+  if (vibe === 'zen') {
     return theme === 'light'
       ? {
-          background: '#f3fbf5',
-          foreground: '#063317',
-          cursor: '#008f39',
-          selectionBackground: 'rgba(0, 143, 57, 0.22)',
-          green: '#007a33',
-          brightGreen: '#00a846',
-          cyan: '#007c6b',
+          background: '#ffffff',
+          foreground: '#1f2328',
+          cursor: '#0969da',
+          selectionBackground: 'rgba(9, 105, 218, 0.18)',
+          black: '#24292f',
+          brightBlack: '#57606a',
+          white: '#eaeef2',
+          brightWhite: '#f6f8fa',
+          green: '#1a7f37',
+          brightGreen: '#2da44e',
+          cyan: '#1b7c83',
           yellow: '#9a6700',
           red: '#cf222e',
           blue: '#0969da',
           magenta: '#8250df',
         }
       : {
-          background: '#050b07',
-          foreground: '#c9ffd9',
-          cursor: '#00ff66',
-          selectionBackground: 'rgba(0, 255, 102, 0.24)',
-          black: '#08120b',
-          green: '#00e65c',
-          brightGreen: '#39ff14',
-          cyan: '#00e5c3',
-          yellow: '#ffd54f',
-          red: '#ff5c72',
-          blue: '#4da6ff',
-          magenta: '#c084fc',
+          background: '#1e1e1e',
+          foreground: '#d4d4d4',
+          cursor: '#3794ff',
+          selectionBackground: 'rgba(0, 120, 212, 0.36)',
+          black: '#1e1e1e',
+          green: '#4ec9b0',
+          brightGreen: '#73c991',
+          cyan: '#4fc1ff',
+          yellow: '#dcdcaa',
+          red: '#f14c4c',
+          blue: '#569cd6',
+          magenta: '#c586c0',
         };
   }
   return theme === 'light'
@@ -92,6 +231,10 @@ function buildXtermTheme(theme: 'dark' | 'light', isHacker: boolean) {
         foreground: '#1f2328',
         cursor: '#d62976',
         selectionBackground: 'rgba(214, 41, 118, 0.18)',
+        black: '#24292f',
+        brightBlack: '#57606a',
+        white: '#eaeef2',
+        brightWhite: '#f6f8fa',
         green: '#1a7f37',
         cyan: '#0969da',
         yellow: '#9a6700',
@@ -139,10 +282,11 @@ export function TerminalPane({
   onClearSlot,
 }: TerminalPaneProps) {
   const { lang } = useLang();
-  const { isHacker } = useVibe();
+  const { vibe, isZen, hackerAccent } = useVibe();
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
   );
+  const effectiveTheme: 'dark' | 'light' = vibe === 'hacker' ? 'dark' : theme;
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -168,11 +312,30 @@ export function TerminalPane({
   }, []);
 
   // Aktualizuj kolory xterm przy zmianie motywu lub vibe'u bez restartowania sesji
+  const themeRef = useRef(effectiveTheme);
+  themeRef.current = effectiveTheme;
+  const vibeRef = useRef(vibe);
+  vibeRef.current = vibe;
+  const hackerAccentRef = useRef(hackerAccent);
+  hackerAccentRef.current = hackerAccent;
+  const prevThemeRef = useRef(effectiveTheme);
+
   useEffect(() => {
     if (termRef.current) {
-      termRef.current.options.theme = buildXtermTheme(theme, isHacker);
+      termRef.current.options.theme = buildXtermTheme(effectiveTheme, vibe, hackerAccent);
+      termRef.current.options.cursorBlink = !isZen;
+      termRef.current.options.minimumContrastRatio = effectiveTheme === 'light' ? 4.5 : 1;
+      // Jeśli użytkownik przełączył Dark ↔ Light przy działającej sesji AI, poproś TUI o odświeżenie ekranu,
+      // żeby dymki wiadomości od razu przerysowały się w nowym motywie.
+      if (prevThemeRef.current !== effectiveTheme && isAiRef.current && statusRef.current !== 'exited') {
+        const ws = wsRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'input', data: '\x0c' }));
+        }
+      }
+      prevThemeRef.current = effectiveTheme;
     }
-  }, [theme, isHacker]);
+  }, [effectiveTheme, vibe, isZen, hackerAccent]);
 
   const isAi = session.provider === 'claude' || session.provider === 'agy';
   const isAiRef = useRef(isAi);
@@ -203,16 +366,17 @@ export function TerminalPane({
     if (!container) return;
 
     const term = new Terminal({
-      cursorBlink: true,
+      cursorBlink: !isZen,
       fontSize: FIXED_FONT_SIZE,
       lineHeight: 1.0,
       letterSpacing: 0,
       customGlyphs: true,
       rescaleOverlappingGlyphs: true,
+      minimumContrastRatio: effectiveTheme === 'light' ? 4.5 : 1,
       fontFamily: "'SF Mono', Menlo, Monaco, 'Cascadia Mono', Consolas, monospace",
       scrollback: 5000,
       allowProposedApi: true,
-      theme: buildXtermTheme(theme, isHacker),
+      theme: buildXtermTheme(effectiveTheme, vibe, hackerAccent),
     });
     const fit = new FitAddon();
     const unicode11 = new Unicode11Addon();
@@ -363,6 +527,37 @@ export function TerminalPane({
       syncSizeToPty(true);
     };
 
+    let sgrTail = '';
+    const prepareOutput = (raw: string): string => {
+      const combined = sgrTail + raw;
+      sgrTail = '';
+      if (themeRef.current !== 'light') return combined;
+      const incomplete = combined.match(/\x1b\[[0-9:;]*$/);
+      let ready = combined;
+      if (incomplete && incomplete.index !== undefined) {
+        sgrTail = incomplete[0];
+        ready = combined.slice(0, incomplete.index);
+      }
+      return adaptAnsiForLightTheme(ready);
+    };
+
+    const osc10Disp = term.parser.registerOscHandler(10, (data) => {
+      if (data === '?') {
+        const fg = buildXtermTheme(themeRef.current, vibeRef.current, hackerAccentRef.current).foreground;
+        sendJson({ type: 'input', data: `\x1b]10;${hexToOscRgb(fg)}\x07` });
+        return true;
+      }
+      return false;
+    });
+    const osc11Disp = term.parser.registerOscHandler(11, (data) => {
+      if (data === '?') {
+        const bg = buildXtermTheme(themeRef.current, vibeRef.current, hackerAccentRef.current).background;
+        sendJson({ type: 'input', data: `\x1b]11;${hexToOscRgb(bg)}\x07` });
+        return true;
+      }
+      return false;
+    });
+
     ws.onmessage = (ev) => {
       try {
         const msg = JSON.parse(String(ev.data)) as {
@@ -383,13 +578,18 @@ export function TerminalPane({
               sendJson({ type: 'input', data: '\x0c' });
             }, 180);
           } else {
-            term.write(msg.data, () => {
+            term.write(prepareOutput(msg.data), () => {
               syncSizeToPty(false);
             });
           }
         } else if (msg.type === 'data' && typeof msg.data === 'string') {
-          term.write(msg.data);
+          const out = prepareOutput(msg.data);
+          if (out) term.write(out);
         } else if (msg.type === 'exit') {
+          if (sgrTail) {
+            term.write(sgrTail);
+            sgrTail = '';
+          }
           term.writeln(`\r\n\x1b[90m[Process exited with code ${msg.code ?? 0}]\x1b[0m`);
         } else if (msg.type === 'error' && msg.message) {
           term.writeln(`\r\n\x1b[31m[error] ${msg.message}\x1b[0m`);
@@ -427,6 +627,8 @@ export function TerminalPane({
       if (fitTimer) clearTimeout(fitTimer);
       if (shrinkRedrawTimer) clearTimeout(shrinkRedrawTimer);
       ro.disconnect();
+      osc10Disp.dispose();
+      osc11Disp.dispose();
       dispInput.dispose();
       dispResize.dispose();
       ws.close();

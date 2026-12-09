@@ -996,6 +996,8 @@ export interface CreateAiTerminalRequest {
   cols?: number;
   rows?: number;
   useTmux?: boolean;
+  /** Aktualny motyw UI (`dark` | `light`) do ustawienia `COLORFGBG` przy starcie PTY. */
+  theme?: 'dark' | 'light';
 }
 
 export interface AiTerminalsSnapshot {

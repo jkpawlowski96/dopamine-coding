@@ -741,11 +741,9 @@
 [data-theme='light'] .term-canvas-wrap {
   background: #fafbfc;
 }
-[data-vibe='hacker'] .term-canvas-wrap {
-  background: #050b07;
-}
+[data-vibe='hacker'] .term-canvas-wrap,
 [data-vibe='hacker'][data-theme='light'] .term-canvas-wrap {
-  background: #f3fbf5;
+  background: var(--h-term-bg, #050b07);
 }
 
 .term-xterm-host {

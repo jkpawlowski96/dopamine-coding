@@ -21,13 +21,14 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
 ### 🏠 Start & Panel Dashboard
 - Unified command center with instant navigation across **Terminals**, **Review**, **PRs**, **AI Hub**, and **Automations**.
 - Live status counters prefetched in the background (active AI/shell terminals, open PRs, PRs awaiting your review, watched PRs, unread automation alerts).
-- Switchable **Visual Vibes** (**Dopamine** vs **Hacker**), **Dark / Light** themes, **UI & AI Languages** (**EN / PL / ES**), and **Feedback Tone** (**Corporate** vs **Sarcastic**).
+- Switchable **3 Visual Vibes** via a downward-opening dropdown: **Dopamine** (Dark / Light), **01 Hacker** (dark-only stealth HUD with 1-click **Green / Red / Blue** phosphor accent cycling), and **Zen** (calm **VS Code Modern / GitHub** Dark+ & Light+ with zero idle/ambient motion and crisp button feedback), plus **EN / PL / ES** UI & AI output, **Profile → Settings** (housing **Reset app data**), and **Corporate vs Sarcastic** review tone.
 
 ### 🖥️ Live AI Terminals & Local Shell (`Terminals`)
 - **Real Local POSIX PTY + WebSockets + `xterm.js`:** spawns native `claude`, `agy` (Antigravity CLI), or `zsh`/`bash` processes locally in your chosen repository via a zero-dependency Python 3 PTY bridge (`server/src/ptyBridge.py`) with streaming UTF-8 decoding and `TIOCSWINSZ` / `SIGWINCH` resize support.
 - **Graphical Multi-Grid & Drag-to-Swap:** switch between `1×1`, `2×1`, `1×2`, `2×2`, `3×1`, and `1×3` layouts across 100% of the window width (with persisted slot assignments in `localStorage`), collapse/expand the sidebar (`◀`/`▶`), quick-add terminals in 1 click (`+ Terminal`, `+ Agy`, `+ Claude`), and drag headers or sidebar cards onto any tile to swap positions.
 - **Live Session Telemetry & Names:** live uptime timer (`⏱`) on every terminal, real-time AI session cost (`💰` exact parsed from CLI or estimated from live I/O tokens), and automatic **live session name detection** from Claude Code & Antigravity CLI (OSC 0/2 terminal titles + `/rename` / `/resume` lines).
 - **Native Folder Picker & Sidebar Controls:** browse any directory with native OS Finder (`osascript`) / Linux `zenity`/`kdialog` (`POST /api/local/pick-directory`) with remembered default & recent folders, delete or clear exited sessions, filter by provider, group by **Type (`⊞`)** or **Repository (`📁`)**, pop out into native `iTerm2`/`Terminal.app` (`--continue` or optional `tmux` dual-attach), and launch PR fixes straight from the **PR Fix Modal**.
+- **Light & Dark Terminal Readability:** passes `COLORFGBG` on spawn, answers live **OSC 10 / OSC 11** queries, enforces `minimumContrastRatio` in Light Mode, and remaps dark neutral ANSI message bubbles (e.g. Claude Code user prompts) to a soft light surface so terminals look native in both Light and Dark themes.
 
 ### 🎞️ Reel-Based Code Review
 - **PR Map & Intro Slides:** before diving into code, the AI maps the PR's goal, modules, decisions, and generates context slides using a **10-style AI slide catalog** (including flow, compare, list, risks, scope, timeline, etc.).

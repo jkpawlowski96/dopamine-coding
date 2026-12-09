@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 import './fx.css';
 import './hacker.css';
+import './zen.css';
 import { App } from './App';
 import { applyTheme, applyVibe, initialTheme, initialVibe } from './theme';
 

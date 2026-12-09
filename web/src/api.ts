@@ -127,7 +127,16 @@ const httpApi = {
       ...(prompt?.trim() ? { prompt: prompt.trim() } : {}),
     }),
   terminals: () => req<AiTerminalsSnapshot>('GET', '/api/terminals'),
-  createTerminal: (payload: CreateAiTerminalRequest) => req<AiTerminalSession>('POST', '/api/terminals', payload),
+  createTerminal: (payload: CreateAiTerminalRequest) =>
+    req<AiTerminalSession>('POST', '/api/terminals', {
+      theme:
+        document.documentElement.dataset.vibe === 'hacker'
+          ? 'dark'
+          : document.documentElement.dataset.theme === 'light'
+            ? 'light'
+            : 'dark',
+      ...payload,
+    }),
   killTerminal: (id: string) => req<AiTerminalSession>('POST', `/api/terminals/${encodeURIComponent(id)}/kill`),
   restartTerminal: (id: string) => req<AiTerminalSession>('POST', `/api/terminals/${encodeURIComponent(id)}/restart`),
   popOutTerminal: (id: string, terminal?: TerminalApp) =>
