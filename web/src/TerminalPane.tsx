@@ -5,7 +5,7 @@ import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import '@xterm/xterm/css/xterm.css';
 import type { AiTerminalSession } from '@dr/shared';
-import { IS_DEMO, terminalWsUrl } from './api';
+import { IS_DEMO, quotePathForTerminal, terminalWsUrl, uploadTerminalFile } from './api';
 import { ProviderIcon } from './icons';
 import { useLang } from './i18n';
 import { useVibe, type HackerAccent, type UiVibe } from './theme';
@@ -42,6 +42,7 @@ interface TerminalPaneProps {
   layoutCols?: number;
   layoutKey?: string;
   focused?: boolean;
+  focusTick?: number;
   canHideSlot?: boolean;
   draggingFrom?: { source: 'slot' | 'sidebar'; sessionId: string; fromSlot?: number; title: string } | null;
   onFocus?: () => void;
@@ -269,6 +270,7 @@ export function TerminalPane({
   layoutCols = 1,
   layoutKey = '1x1',
   focused = false,
+  focusTick = 0,
   canHideSlot = false,
   draggingFrom = null,
   onFocus,
@@ -376,6 +378,7 @@ export function TerminalPane({
       fontFamily: "'SF Mono', Menlo, Monaco, 'Cascadia Mono', Consolas, monospace",
       scrollback: 5000,
       allowProposedApi: true,
+      macOptionClickForcesSelection: true,
       theme: buildXtermTheme(effectiveTheme, vibe, hackerAccent),
     });
     const fit = new FitAddon();
@@ -639,6 +642,108 @@ export function TerminalPane({
     };
   }, [session.id]);
 
+  const [fileDragOver, setFileDragOver] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; hasSel: boolean } | null>(null);
+
+  // Przełączenie terminala z listy → od razu ustaw kursor pisania w terminalu
+  useEffect(() => {
+    if (!focused) return;
+    const t = setTimeout(() => termRef.current?.focus(), 60);
+    return () => clearTimeout(t);
+  }, [focused, focusTick, session.id]);
+
+  useEffect(() => {
+    if (!ctxMenu) return;
+    const close = () => setCtxMenu(null);
+    window.addEventListener('mousedown', close);
+    window.addEventListener('blur', close);
+    window.addEventListener('keydown', close);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('blur', close);
+      window.removeEventListener('keydown', close);
+    };
+  }, [ctxMenu]);
+
+  const ctxCopy = () => {
+    const term = termRef.current;
+    if (term?.hasSelection()) void navigator.clipboard?.writeText(term.getSelection()).catch(() => undefined);
+    setCtxMenu(null);
+    term?.focus();
+  };
+  const ctxPaste = async () => {
+    const term = termRef.current;
+    setCtxMenu(null);
+    if (!term) return;
+    try {
+      const items = await navigator.clipboard.read();
+      const imgItem = items.find((it) => it.types.some((t) => t.startsWith('image/')));
+      if (imgItem) {
+        const type = imgItem.types.find((t) => t.startsWith('image/'))!;
+        const blob = await imgItem.getType(type);
+        await insertFiles([new File([blob], `screenshot-${Date.now()}.${type.split('/')[1] || 'png'}`, { type })]);
+        return;
+      }
+      const text = await navigator.clipboard.readText();
+      if (text) term.paste(text);
+    } catch {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) term.paste(text);
+      } catch {
+        /* clipboard permission denied */
+      }
+    }
+    term.focus();
+  };
+
+  // Kopiowanie zaznaczenia + wklejanie obrazów ze schowka (jako plik → ścieżka)
+  useEffect(() => {
+    const term = termRef.current;
+    const container = hostRef.current;
+    if (!term || !container) return;
+    term.attachCustomKeyEventHandler((ev) => {
+      if (ev.type !== 'keydown') return true;
+      const k = ev.key.toLowerCase();
+      const isMacCopy = ev.metaKey && !ev.ctrlKey && !ev.altKey && k === 'c';
+      const isLinuxCopy = ev.ctrlKey && ev.shiftKey && k === 'c';
+      if ((isMacCopy || isLinuxCopy) && term.hasSelection()) {
+        void navigator.clipboard?.writeText(term.getSelection()).catch(() => undefined);
+        return false;
+      }
+      return true;
+    });
+    const onPaste = (ev: ClipboardEvent) => {
+      const files = Array.from(ev.clipboardData?.files ?? []);
+      if (files.length === 0) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      void insertFiles(files);
+    };
+    container.addEventListener('paste', onPaste, true);
+    return () => container.removeEventListener('paste', onPaste, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.id]);
+
+  const insertFiles = async (files: File[]) => {
+    const term = termRef.current;
+    if (!term || files.length === 0) return;
+    try {
+      const paths: string[] = [];
+      for (const f of files) {
+        const name = f.name && f.name !== 'image.png' ? f.name : `screenshot-${Date.now()}.${(f.type.split('/')[1] || 'png').replace(/[^\w]/g, '')}`;
+        if (IS_DEMO) paths.push(name);
+        else paths.push(await uploadTerminalFile(session.id, f, name));
+      }
+      term.paste(`${paths.map(quotePathForTerminal).join(' ')} `);
+      term.focus();
+    } catch (err) {
+      term.writeln(`\r\n\x1b[31m[upload error] ${err instanceof Error ? err.message : String(err)}\x1b[0m`);
+    }
+  };
+
+  const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+
   const forceRedraw = () => {
     const term = termRef.current;
     const fit = fitRef.current;
@@ -756,7 +861,18 @@ export function TerminalPane({
         onFocus?.();
         termRef.current?.focus();
       }}
+      onContextMenu={(e) => {
+        if (!(e.target as HTMLElement).closest('.term-canvas-wrap')) return;
+        e.preventDefault();
+        setCtxMenu({ x: e.clientX, y: e.clientY, hasSel: !!termRef.current?.hasSelection() });
+      }}
       onDragOver={(e) => {
+        if (hasFiles(e)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          if (!fileDragOver) setFileDragOver(true);
+          return;
+        }
         if (!canAcceptDrop) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
@@ -764,10 +880,17 @@ export function TerminalPane({
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setFileDragOver(false);
           setDragOver(false);
         }
       }}
       onDrop={(e) => {
+        if (hasFiles(e)) {
+          e.preventDefault();
+          setFileDragOver(false);
+          void insertFiles(Array.from(e.dataTransfer.files));
+          return;
+        }
         if (!canAcceptDrop) return;
         e.preventDefault();
         setDragOver(false);
@@ -941,6 +1064,29 @@ export function TerminalPane({
             <div className="term-drop-card">
               <strong>{dropPrompt.badge}</strong>
               <span>{dropPrompt.detail}</span>
+            </div>
+          </div>
+        )}
+        {ctxMenu && (
+          <div
+            className="term-ctx-menu"
+            style={{ position: 'fixed', left: ctxMenu.x, top: ctxMenu.y }}
+            onMouseDown={(e) => e.stopPropagation()}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <button type="button" disabled={!ctxMenu.hasSel} onClick={ctxCopy}>
+              {lang === 'pl' ? 'Kopiuj' : lang === 'es' ? 'Copiar' : 'Copy'}
+            </button>
+            <button type="button" onClick={() => void ctxPaste()}>
+              {lang === 'pl' ? 'Wklej' : lang === 'es' ? 'Pegar' : 'Paste'}
+            </button>
+          </div>
+        )}
+        {fileDragOver && (
+          <div className="term-drop-overlay" aria-live="polite">
+            <div className="term-drop-card">
+              <strong>{lang === 'pl' ? 'Upuść plik' : 'Drop file'}</strong>
+              <span>{lang === 'pl' ? 'Wstawi ścieżkę pliku do terminala' : 'Inserts the file path into the terminal'}</span>
             </div>
           </div>
         )}

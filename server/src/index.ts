@@ -2,6 +2,9 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
 import { z } from 'zod';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { AgyCliEngine } from './engine/agyEngine.js';
 import { AirflowScheduler } from './airflow.js';
 import { ClaudeCliEngine } from './engine/claudeEngine.js';
@@ -34,7 +37,8 @@ const airflow = new AirflowScheduler();
 const watchedPrs = new WatchedPrsManager();
 const terminals = new AiTerminalManager();
 
-const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 6 * 1024 * 1024 });
+const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 60 * 1024 * 1024 });
+app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
 await app.register(cors, { origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/] });
 await app.register(websocket);
 
@@ -521,6 +525,19 @@ app.delete<{ Params: { id: string } }>('/api/terminals/:id', async (req) => {
   if (!terminals.get(req.params.id)) throw new HttpError(404, 'No such terminal session');
   terminals.remove(req.params.id);
   return { ok: true };
+});
+
+app.post<{ Params: { id: string }; Querystring: { name?: string } }>('/api/terminals/:id/upload', async (req) => {
+  const id = req.params.id;
+  if (!terminals.get(id)) throw new HttpError(404, 'No such terminal session');
+  const body = req.body;
+  if (!Buffer.isBuffer(body) || body.length === 0) throw new HttpError(400, 'Empty upload');
+  const safe = basename(String(req.query.name ?? 'file')).replace(/[^\w.\- ()]/g, '_').slice(0, 120) || 'file';
+  const dir = join(tmpdir(), 'dopamine-drops', id.replace(/[^\w-]/g, '_'));
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, `${Date.now()}-${safe}`);
+  writeFileSync(path, body);
+  return { path };
 });
 
 app.get<{ Params: { id: string } }>('/api/terminals/:id/ws', { websocket: true }, (socket, req) => {

@@ -164,6 +164,7 @@ export function AiTerminalsBoard({
   const [layout, setLayout] = useState<TerminalLayoutId>(readSavedLayout);
   const [slots, setSlots] = useState<(string | null)[]>(readSavedSlots);
   const [focusedSlot, setFocusedSlot] = useState<number>(readSavedFocusedSlot);
+  const [focusTick, setFocusTick] = useState(0);
 
   useEffect(() => {
     try {
@@ -366,6 +367,7 @@ export function AiTerminalsBoard({
       return next;
     });
     setCreateOpen(false);
+    setFocusTick((t) => t + 1);
     refresh();
     onFocusHandled?.();
   }, [focusSessionId, onFocusHandled, refresh, focusedSlot]);
@@ -623,6 +625,7 @@ export function AiTerminalsBoard({
   };
 
   const openInNextSlot = (s: AiTerminalSession) => {
+    setFocusTick((t) => t + 1);
     if (layout === '1x1') {
       const curFirst = visibleSlots[0];
       setLayout('2x1');
@@ -1129,6 +1132,7 @@ export function AiTerminalsBoard({
                     layoutCols={layoutSpec.cols}
                     layoutKey={`${layout}-${sidebarCollapsed ? 'wide' : 'side'}`}
                     focused={focusedSlot === slotIndex}
+                    focusTick={focusTick}
                     canHideSlot={layoutSpec.slots > 1}
                     draggingFrom={dragging}
                     onFocus={() => setFocusedSlot(slotIndex)}

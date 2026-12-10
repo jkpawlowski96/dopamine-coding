@@ -235,3 +235,18 @@ export function terminalWsUrl(id: string): string {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${proto}//${location.host}/api/terminals/${encodeURIComponent(id)}/ws`;
 }
+
+export async function uploadTerminalFile(id: string, file: Blob, name: string): Promise<string> {
+  const res = await fetch(`/api/terminals/${encodeURIComponent(id)}/upload?name=${encodeURIComponent(name)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: file,
+  });
+  if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+  return ((await res.json()) as { path: string }).path;
+}
+
+/** Escape a path for pasting into a shell / Claude Code (backslash-escapes special chars like iTerm). */
+export function quotePathForTerminal(p: string): string {
+  return p.replace(/([^\w@%+=:,./-])/g, '\\$1');
+}
