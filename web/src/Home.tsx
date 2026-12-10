@@ -344,11 +344,10 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
         <a
           className="nav-brand"
           href="#"
+          title={t.startingPageNav}
           onClick={(e) => {
-            if (step !== 'url' || homeView !== 'start') {
-              e.preventDefault();
-              switchHomeView('start');
-            }
+            e.preventDefault();
+            switchHomeView('start');
           }}
         >
           <Logo size={30} />
@@ -368,16 +367,6 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           </span>
         )}
         <div className="nav-mode-switch" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={homeView === 'start'}
-            className={`nav-mode-btn ${homeView === 'start' ? 'on' : ''}`}
-            onClick={() => switchHomeView('start')}
-          >
-            {isHacker ? '[INFO] ' : '✨ '}
-            {t.startingPageNav}
-          </button>
           <button
             type="button"
             role="tab"
@@ -451,8 +440,8 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           </button>
         </div>
         <VibeToggle />
-        <LangToggle />
         <ThemeToggle />
+        <LangToggle />
         <div className={`profile-dropdown ${profileOpen ? 'open' : ''}`} ref={profileRef}>
           <button
             type="button"

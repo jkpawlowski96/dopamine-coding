@@ -1,6 +1,6 @@
 /* Strona główna: baza GitHub (Primer) + dopaminowa warstwa w stylu TikToka / Instagrama. */
 
-.landing { position: relative; min-height: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; isolation: isolate; }
+.landing { position: relative; min-height: 100%; height: 100%; padding-bottom: var(--footer-bar-h, 28px); overflow-x: hidden; overflow-y: auto; isolation: isolate; }
 
 /* --- tło: płynące plamy kolorów + siatka jak na github.com --- */
 .bg-blobs { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }

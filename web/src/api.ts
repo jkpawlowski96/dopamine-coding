@@ -11,6 +11,7 @@ import type {
   AirflowPrStatusRequest,
   AirflowPrStatusResponse,
   AirflowSnapshot,
+  AirflowSpeechState,
   AppUpdateStatus,
   AppVersionInfo,
   CustomComment,
@@ -206,7 +207,8 @@ export function subscribe(id: string, onChange: () => void): () => void {
 
 export type AirflowStreamMessage =
   | { type: 'state'; snapshot: AirflowSnapshot }
-  | { type: 'events'; events: AirflowEvent[] };
+  | { type: 'events'; events: AirflowEvent[] }
+  | { type: 'speech'; speech: AirflowSpeechState | null };
 
 /** Subskrypcja zdarzeń Dopamine Airflow w czasie rzeczywistym (SSE). */
 export function subscribeAirflow(onMessage: (msg: AirflowStreamMessage) => void): () => void {

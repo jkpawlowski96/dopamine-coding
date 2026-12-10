@@ -406,6 +406,19 @@
   --ig-diag: linear-gradient(180deg, #0078d4 0%, #0066b8 100%);
   --tt-cyan: #4ec9b0;
   --tt-pink: #3794ff;
+  --dopa-mol-1: #569cd6;
+  --dopa-mol-2: #3794ff;
+  --dopa-mol-tail: #4ec9b0;
+  --dopa-mol-spark: #4ec9b0;
+  --dopa-mol-node: #569cd6;
+  --dopa-btn-bg: rgba(55, 148, 255, 0.10);
+  --dopa-btn-border: rgba(55, 148, 255, 0.28);
+  --dopa-btn-hover-bg: rgba(55, 148, 255, 0.18);
+  --dopa-btn-hover-border: rgba(55, 148, 255, 0.50);
+  --dopa-btn-glow: transparent;
+  --voice-c1: #569cd6;
+  --voice-c2: #3794ff;
+  --voice-c3: #4ec9b0;
 }
 
 [data-vibe='zen'][data-theme='light'] {
@@ -446,6 +459,19 @@
   --ig-diag: linear-gradient(180deg, #0078d4 0%, #005fb8 100%);
   --tt-cyan: #267f99;
   --tt-pink: #005fb8;
+  --dopa-mol-1: #0969da;
+  --dopa-mol-2: #005fb8;
+  --dopa-mol-tail: #16825d;
+  --dopa-mol-spark: #16825d;
+  --dopa-mol-node: #0969da;
+  --dopa-btn-bg: rgba(0, 95, 184, 0.08);
+  --dopa-btn-border: rgba(0, 95, 184, 0.24);
+  --dopa-btn-hover-bg: rgba(0, 95, 184, 0.15);
+  --dopa-btn-hover-border: rgba(0, 95, 184, 0.46);
+  --dopa-btn-glow: transparent;
+  --voice-c1: #0969da;
+  --voice-c2: #005fb8;
+  --voice-c3: #16825d;
 }
 
 /* 100% płaskie tło VS Code Workbench — ZERO dopaminowych plam / gradientów na żadnym ekranie */
@@ -712,17 +738,26 @@
   animation: none !important;
 }
 
-[data-vibe='zen'] .dopamine-nuke-btn {
-  background: var(--panel);
-  border-color: var(--border);
-  color: var(--muted);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+[data-vibe='zen'] .app-bottom-bar {
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border-top-color: var(--border-muted);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-[data-vibe='zen'] .dopamine-nuke-btn:hover {
-  border-color: var(--accent-border);
-  color: var(--accent);
-  background: var(--panel2);
+[data-vibe='zen'] .dopamine-nuke-btn {
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+[data-vibe='zen'] .dopamine-nuke-btn:hover:not(:disabled),
+[data-vibe='zen'] .dopamine-nuke-btn.firing {
+  box-shadow: none;
+  transform: none;
+}
+
+[data-vibe='zen'] .dopamine-nuke-btn:hover:not(:disabled) .dn-molecule-svg {
+  filter: none;
 }
 
 [data-vibe='zen'] .demo-pill {

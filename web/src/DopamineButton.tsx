@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from './fx';
 import { useLang } from './i18n';
 import { useVibe } from './theme';
@@ -210,6 +211,102 @@ const HACKER_CREATURES = [
 
 const HACKER_WORDS = ['010101 OVERDRIVE', 'ACCESS GRANTED', 'ROOT_FLOW :: 100%', 'MATRIX LOCKED'];
 
+/** Kompaktowa cząsteczka dopaminy w stylu logo aplikacji — kolory sterowane zmiennymi CSS motywu. */
+function DopamineMoleculeIcon() {
+  const uid = useId().replace(/:/g, '');
+  const mainGradId = `dopa-btn-mol-${uid}`;
+  const tailGradId = `dopa-btn-tail-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 160 88"
+      width="32"
+      height="18"
+      aria-hidden
+      className="dn-molecule-svg"
+    >
+      <defs>
+        <linearGradient id={mainGradId} x1="16" y1="22" x2="104" y2="66" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" style={{ stopColor: 'var(--dopa-mol-1)' }} />
+          <stop offset="52%" style={{ stopColor: 'var(--dopa-mol-2)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--dopa-mol-tail)' }} />
+        </linearGradient>
+        <linearGradient id={tailGradId} x1="94" y1="32" x2="140" y2="20" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" style={{ stopColor: 'var(--dopa-mol-tail)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--dopa-mol-spark)' }} />
+        </linearGradient>
+      </defs>
+
+      {/* Lewe wiązania katecholowe */}
+      <path
+        d="M52 31 L38 22 L24 31"
+        fill="none"
+        stroke={`url(#${mainGradId})`}
+        strokeWidth="5.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M52 57 L38 66 L24 57"
+        fill="none"
+        stroke={`url(#${mainGradId})`}
+        strokeWidth="5.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Węzły grup hydroksylowych po lewej */}
+      <circle cx="38" cy="22" r="5.4" style={{ fill: 'var(--dopa-mol-node)', stroke: 'var(--dopa-mol-2)' }} strokeWidth="2.4" />
+      <circle cx="24" cy="31" r="5.6" style={{ fill: 'var(--dopa-mol-node)', stroke: 'var(--dopa-mol-1)' }} strokeWidth="2.4" />
+      <circle cx="38" cy="66" r="5.4" style={{ fill: 'var(--dopa-mol-node)', stroke: 'var(--dopa-mol-1)' }} strokeWidth="2.4" />
+      <circle cx="24" cy="57" r="5.6" fill="var(--bg, #0d1117)" style={{ stroke: 'var(--dopa-mol-1)' }} strokeWidth="3.2" />
+
+      {/* Centralny pierścień z nawiasów `{` `}` i ukośników `/` */}
+      <path
+        d="M66 21 L54 28.5 L54 39.2 L48.5 44 L54 48.8 L54 59.5 L66 67"
+        fill="none"
+        stroke={`url(#${mainGradId})`}
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M82 21 L94 28.5 L94 39.2 L99.5 44 L94 48.8 L94 59.5 L82 67"
+        fill="none"
+        stroke={`url(#${mainGradId})`}
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <line x1="78.5" y1="11.5" x2="70.5" y2="29" stroke={`url(#${mainGradId})`} strokeWidth="5.8" strokeLinecap="round" />
+      <line x1="77.5" y1="59" x2="69.5" y2="76.5" stroke={`url(#${mainGradId})`} strokeWidth="5.8" strokeLinecap="round" />
+
+      {/* Prompt `>_` wewnątrz pierścienia */}
+      <path
+        d="M64 36.8 L73.2 44 L64 51.2"
+        fill="none"
+        stroke={`url(#${mainGradId})`}
+        strokeWidth="5.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <line x1="76.5" y1="51.2" x2="86.5" y2="51.2" stroke={`url(#${tailGradId})`} strokeWidth="5.2" strokeLinecap="round" />
+
+      {/* Prawy łańcuch etyloaminowy + węzeł iskry */}
+      <path
+        d="M94 31 L108.5 22 L122.5 31.5 L138 22"
+        fill="none"
+        stroke={`url(#${tailGradId})`}
+        strokeWidth="5.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="138" cy="22" r="10.5" style={{ fill: 'var(--dopa-mol-spark)' }} opacity="0.28" />
+      <circle cx="138" cy="22" r="5.6" style={{ fill: 'var(--dopa-mol-spark)' }} />
+    </svg>
+  );
+}
+
 export function DopamineButton() {
   const { lang } = useLang();
   const { isHacker } = useVibe();
@@ -349,50 +446,52 @@ export function DopamineButton() {
         className={`dopamine-nuke-btn ${active ? 'firing' : ''}`}
         onClick={trigger}
         aria-label={isHacker ? '01 Matrix Overdrive' : 'Dopamine Overdrive'}
-        title={isHacker ? '>_ 010101 MATRIX OVERDRIVE' : '⚡ DOPAMINE OVERDRIVE (audio + strobe + lasers)'}
+        title={isHacker ? '>_ 010101 MATRIX OVERDRIVE' : 'Dopamine Overdrive (audio + strobe + lasers)'}
       >
         <span className="dn-icon" aria-hidden>
-          {isHacker ? '01' : '⚡'}
+          <DopamineMoleculeIcon />
         </span>
       </button>
 
-      {active && (
-        <div className="dopamine-overlay" aria-hidden>
-          <div className="dopamine-strobe" />
-          <div className="dopamine-lasers">
-            <span className="laser l1" />
-            <span className="laser l2" />
-            <span className="laser l3" />
-            <span className="laser l4" />
-            <span className="laser l5" />
-            <span className="laser l6" />
-          </div>
-          <canvas ref={canvasRef} className="dopamine-canvas" />
-          <div className="dopamine-actors">
-            {actors.map((a) => (
-              <span
-                key={a.id}
-                className="dopamine-actor"
-                style={{
-                  top: `${a.top}%`,
-                  left: `${a.left}%`,
-                  fontSize: `${a.size}px`,
-                  animationDelay: `${a.delay}s`,
-                  animationDuration: `${a.dur}s`,
-                  ['--dx' as string]: `${a.dx}vw`,
-                  ['--dy' as string]: `${a.dy}vh`,
-                  ['--spin' as string]: `${a.spin}deg`,
-                }}
-              >
-                {a.emoji}
-              </span>
-            ))}
-          </div>
-          <div className="dopamine-banner" key={wordIdx}>
-            {words[wordIdx % words.length]}
-          </div>
-        </div>
-      )}
+      {active &&
+        createPortal(
+          <div className="dopamine-overlay" aria-hidden>
+            <div className="dopamine-strobe" />
+            <div className="dopamine-lasers">
+              <span className="laser l1" />
+              <span className="laser l2" />
+              <span className="laser l3" />
+              <span className="laser l4" />
+              <span className="laser l5" />
+              <span className="laser l6" />
+            </div>
+            <canvas ref={canvasRef} className="dopamine-canvas" />
+            <div className="dopamine-actors">
+              {actors.map((a) => (
+                <span
+                  key={a.id}
+                  className="dopamine-actor"
+                  style={{
+                    top: `${a.top}%`,
+                    left: `${a.left}%`,
+                    fontSize: `${a.size}px`,
+                    animationDelay: `${a.delay}s`,
+                    animationDuration: `${a.dur}s`,
+                    ['--dx' as string]: `${a.dx}vw`,
+                    ['--dy' as string]: `${a.dy}vh`,
+                    ['--spin' as string]: `${a.spin}deg`,
+                  }}
+                >
+                  {a.emoji}
+                </span>
+              ))}
+            </div>
+            <div className="dopamine-banner" key={wordIdx}>
+              {words[wordIdx % words.length]}
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

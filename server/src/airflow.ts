@@ -29,6 +29,7 @@ import type {
   AirflowPrStatusRequest,
   AirflowPrStatusResponse,
   AirflowSnapshot,
+  AirflowSpeechState,
   AirflowVoiceMode,
   AirflowVoiceOption,
   MyPrItem,
@@ -678,8 +679,12 @@ export function pickDefaultMacVoice(voices: AirflowVoiceOption[], lang: UiLang):
 /** Kolejka mowy macOS (`say`): opcjonalnie odtwarza dźwięk intro (`afplay`), a potem mówi bez nakładania komunikatów. */
 class MacOsSpeechQueue {
   private chain: Promise<void> = Promise.resolve();
+  private currentId: string | null = null;
 
-  constructor(private soundsDir: string) {}
+  constructor(
+    private soundsDir: string,
+    private onSpeechChange?: (speech: AirflowSpeechState | null) => void,
+  ) {}
 
   private playAudioFile(filePath: string): Promise<void> {
     return new Promise<void>((resolve) => {
@@ -705,32 +710,45 @@ class MacOsSpeechQueue {
 
   enqueue(text: string, lang: UiLang, customVoice?: string, introSound: AirflowIntroSound = 'none'): Promise<void> {
     if (!text.trim() || process.platform !== 'darwin') return Promise.resolve();
+    const id = randomUUID();
+    const cleanText = text.trim();
     const task = this.chain.then(async () => {
-      // 1. Najpierw krótki dźwięk intro (jeśli ustawiony)
-      if (introSound && introSound !== 'none') {
-        try {
-          const soundFile =
-            introSound === 'custom'
-              ? findCustomIntroSoundFile(this.soundsDir)?.filePath
-              : ensurePresetWavFile(this.soundsDir, introSound);
-          if (soundFile) await this.playAudioFile(soundFile);
-        } catch {
-          /* brak dźwięku nie blokuje komunikatu głosowego */
+      const startedAt = new Date().toISOString();
+      this.currentId = id;
+      try {
+        // 1. Najpierw krótki dźwięk intro (jeśli ustawiony)
+        if (introSound && introSound !== 'none') {
+          this.onSpeechChange?.({ id, text: cleanText, phase: 'intro', source: 'macos', startedAt });
+          try {
+            const soundFile =
+              introSound === 'custom'
+                ? findCustomIntroSoundFile(this.soundsDir)?.filePath
+                : ensurePresetWavFile(this.soundsDir, introSound);
+            if (soundFile) await this.playAudioFile(soundFile);
+          } catch {
+            /* brak dźwięku nie blokuje komunikatu głosowego */
+          }
+        }
+
+        // 2. Następnie odczyt tekstu przez `say`
+        let voice = customVoice?.trim();
+        if (!voice) {
+          const voices = await listMacSystemVoices();
+          voice = pickDefaultMacVoice(voices, lang);
+        }
+        this.onSpeechChange?.({ id, text: cleanText, phase: 'speaking', source: 'macos', startedAt });
+        const args = voice ? ['-v', voice, cleanText] : [cleanText];
+        await new Promise<void>((resolve) => {
+          const child = spawn('say', args, { stdio: 'ignore' });
+          child.on('error', () => resolve());
+          child.on('close', () => resolve());
+        });
+      } finally {
+        if (this.currentId === id) {
+          this.currentId = null;
+          this.onSpeechChange?.(null);
         }
       }
-
-      // 2. Następnie odczyt tekstu przez `say`
-      let voice = customVoice?.trim();
-      if (!voice) {
-        const voices = await listMacSystemVoices();
-        voice = pickDefaultMacVoice(voices, lang);
-      }
-      const args = voice ? ['-v', voice, text] : [text];
-      await new Promise<void>((resolve) => {
-        const child = spawn('say', args, { stdio: 'ignore' });
-        child.on('error', () => resolve());
-        child.on('close', () => resolve());
-      });
     });
     this.chain = task.catch(() => undefined);
     return task;
@@ -767,6 +785,7 @@ export class AirflowScheduler {
   private myPrsBaseline: MyPrItem[] | null = null;
   private reviewPrsBaseline: ReviewPrItem[] | null = null;
   private eventLog: AirflowEvent[] = [];
+  private activeSpeech: AirflowSpeechState | null = null;
   private systemVoices: AirflowVoiceOption[] = [];
   private voicesReady: Promise<void>;
   private deps: AirflowDeps;
@@ -779,7 +798,10 @@ export class AirflowScheduler {
   constructor(deps?: Partial<AirflowDeps>) {
     const configPath = deps?.configPath !== undefined ? deps.configPath : path.join(DATA_DIR, 'airflow.json');
     const soundsBaseDir = configPath ? path.dirname(configPath) : DATA_DIR;
-    const speaker = new MacOsSpeechQueue(soundsBaseDir);
+    const speaker = new MacOsSpeechQueue(soundsBaseDir, (speech) => {
+      this.activeSpeech = speech;
+      this.bus.emit('speech', speech);
+    });
     const platform = deps?.platform ?? process.platform;
     this.deps = {
       fetchMyPrs: deps?.fetchMyPrs ?? ((st, force) => fetchMyPrs(st, force)),
@@ -967,6 +989,10 @@ export class AirflowScheduler {
 
   private emitState(): void {
     this.bus.emit('state', this.getSnapshot());
+  }
+
+  getActiveSpeech(): AirflowSpeechState | null {
+    return this.activeSpeech;
   }
 
   private pushEvents(events: AirflowEvent[], opts?: { forceSpeak?: boolean; speakOverride?: string }): void {

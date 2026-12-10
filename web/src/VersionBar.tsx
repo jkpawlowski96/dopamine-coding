@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { compareSemver, newerEntriesThan, type AppUpdateStatus, type AppVersionInfo, type UpdatePhase } from '@dr/shared';
 import { api, IS_DEMO } from './api';
 import { ChangelogModal, type ChangelogModalTab } from './ChangelogModal';
@@ -206,33 +207,35 @@ export function VersionBar() {
   return (
     <>
       {/* Widoczny baner aktualizacji, gdy lokalna apka jest z tyłu względem GitHuba */}
-      {showUpdateBanner && (
-        <div className="update-banner-float" role="status" aria-live="polite">
-          <div className="ub-copy">
-            <span className="ub-dot" aria-hidden />
-            <strong>{bannerHeadline}</strong>
-            {bannerTeaser && <span className="ub-teaser">— {bannerTeaser}</span>}
-          </div>
-          <div className="ub-actions">
-            <button type="button" className="ghost ub-btn-sec" onClick={() => openModal('changelog')}>
-              {bannerChangelogBtn}
-            </button>
-            <button type="button" className="cta ub-btn-pri" onClick={() => openModal('update')}>
-              {bannerCta}
-            </button>
-            <button
-              type="button"
-              className="ghost ub-close"
-              onClick={() => setBannerDismissed(true)}
-              aria-label="Dismiss update banner"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
+      {showUpdateBanner &&
+        createPortal(
+          <div className="update-banner-float" role="status" aria-live="polite">
+            <div className="ub-copy">
+              <span className="ub-dot" aria-hidden />
+              <strong>{bannerHeadline}</strong>
+              {bannerTeaser && <span className="ub-teaser">— {bannerTeaser}</span>}
+            </div>
+            <div className="ub-actions">
+              <button type="button" className="ghost ub-btn-sec" onClick={() => openModal('changelog')}>
+                {bannerChangelogBtn}
+              </button>
+              <button type="button" className="cta ub-btn-pri" onClick={() => openModal('update')}>
+                {bannerCta}
+              </button>
+              <button
+                type="button"
+                className="ghost ub-close"
+                onClick={() => setBannerDismissed(true)}
+                aria-label="Dismiss update banner"
+              >
+                ✕
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
 
-      {/* Pigułka wersji w prawym dolnym rogu — kliknięcie otwiera historię changelogu */}
+      {/* Informacja o wersji w prawym dolnym rogu paska — kliknięcie otwiera historię changelogu */}
       <div
         className={`version-pill ${info.updateAvailable ? 'has-update' : ''} ${isUpdating ? 'is-updating' : ''}`}
         aria-live="polite"

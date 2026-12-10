@@ -155,8 +155,8 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
             ⟳ {t.resetBtn}
           </button>
           <VibeToggle />
-          <LangToggle />
           <ThemeToggle />
+          <LangToggle />
         </nav>
       </header>
 

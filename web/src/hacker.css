@@ -110,6 +110,19 @@
   --ig-diag: linear-gradient(135deg, var(--h-dim) 0%, var(--h-primary) 58%, var(--h-bright) 100%);
   --tt-cyan: var(--h-bright);
   --tt-pink: var(--h-primary);
+  --dopa-mol-1: var(--h-dim);
+  --dopa-mol-2: var(--h-primary);
+  --dopa-mol-tail: var(--h-primary);
+  --dopa-mol-spark: var(--h-bright);
+  --dopa-mol-node: var(--h-bright);
+  --dopa-btn-bg: rgba(var(--h-rgb), 0.10);
+  --dopa-btn-border: rgba(var(--h-rgb), 0.30);
+  --dopa-btn-hover-bg: rgba(var(--h-rgb), 0.20);
+  --dopa-btn-hover-border: rgba(var(--h-rgb), 0.65);
+  --dopa-btn-glow: rgba(var(--h-rgb), 0.34);
+  --voice-c1: var(--h-dim);
+  --voice-c2: var(--h-bright);
+  --voice-c3: var(--h-primary);
 }
 
 /* Akcent 2: Red-Team Crimson HUD */
@@ -273,16 +286,17 @@
   box-shadow: 0 10px 30px rgba(var(--h-rgb), 0.35);
 }
 
+[data-vibe='hacker'] .app-bottom-bar {
+  background: color-mix(in srgb, var(--header-bg) 86%, transparent);
+  border-top-color: rgba(var(--h-rgb), 0.16);
+}
 [data-vibe='hacker'] .dopamine-nuke-btn {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: -0.02em;
+  border-radius: 4px;
 }
 [data-vibe='hacker'] .dopamine-nuke-btn:hover:not(:disabled),
 [data-vibe='hacker'] .dopamine-nuke-btn.firing {
-  color: var(--h-bright);
   border-color: rgba(var(--h-rgb), 0.65);
-  box-shadow: 0 0 18px rgba(var(--h-rgb), 0.38);
+  box-shadow: 0 0 12px rgba(var(--h-rgb), 0.34);
 }
 
 [data-vibe='hacker'] .hub-card-badge,
@@ -305,7 +319,8 @@
 
 [data-vibe='hacker'] .version-pill.has-update {
   border-color: var(--accent-border);
-  box-shadow: 0 0 14px rgba(var(--h-rgb), 0.25);
+  background: rgba(var(--h-rgb), 0.10);
+  box-shadow: none;
 }
 [data-vibe='hacker'] .version-update-btn {
   background: var(--accent-emph);

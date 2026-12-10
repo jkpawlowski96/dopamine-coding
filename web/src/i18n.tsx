@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
   LinkKind,
   MyReviewState,
@@ -3136,23 +3136,110 @@ export function useLang(): LangCtx {
   return useContext(Ctx);
 }
 
+/** Small inline SVG flags (emoji flags don't render on every OS). */
+export function LangFlag({ lang, size = 16 }: { lang: UiLang; size?: number }) {
+  const w = Math.round(size * 1.4);
+  const h = size;
+  return (
+    <svg className="lang-flag" viewBox="0 0 21 15" width={w} height={h} aria-hidden>
+      {lang === 'pl' && (
+        <>
+          <rect width="21" height="7.5" fill="#ffffff" />
+          <rect y="7.5" width="21" height="7.5" fill="#dc143c" />
+        </>
+      )}
+      {lang === 'es' && (
+        <>
+          <rect width="21" height="15" fill="#c60b1e" />
+          <rect y="3.75" width="21" height="7.5" fill="#ffc400" />
+        </>
+      )}
+      {lang === 'en' && (
+        <>
+          <rect width="21" height="15" fill="#012169" />
+          <path d="M0 0 L21 15 M21 0 L0 15" stroke="#ffffff" strokeWidth="3" />
+          <path d="M0 0 L21 15 M21 0 L0 15" stroke="#c8102e" strokeWidth="1.2" />
+          <path d="M10.5 0 V15 M0 7.5 H21" stroke="#ffffff" strokeWidth="4.6" />
+          <path d="M10.5 0 V15 M0 7.5 H21" stroke="#c8102e" strokeWidth="2.6" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Language dropdown (same look & behaviour as the theme / vibe dropdown). */
 export function LangToggle() {
   const { lang, setLang, t } = useLang();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const active = LANG_OPTIONS.find((o) => o.id === lang) ?? LANG_OPTIONS[0];
+
   return (
-    <div className="lang-toggle" role="radiogroup" aria-label={t.langTooltip} title={t.langTooltip}>
-      {LANG_OPTIONS.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="radio"
-          aria-checked={lang === o.id}
-          className={`lang-btn ${lang === o.id ? 'on' : ''}`}
-          title={o.label}
-          onClick={() => setLang(o.id)}
-        >
-          {o.short}
-        </button>
-      ))}
+    <div className={`vibe-dropdown lang-dropdown ${open ? 'open' : ''}`} ref={wrapRef}>
+      <button
+        type="button"
+        className="vibe-trigger lang-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={t.langTooltip}
+        title={t.langTooltip}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <LangFlag lang={active.id} size={13} />
+        <span className="vibe-trigger-label">{active.short}</span>
+        <span className="vibe-caret" aria-hidden>
+          ▾
+        </span>
+      </button>
+
+      {open && (
+        <div className="vibe-menu lang-menu" role="listbox" aria-label={t.langTooltip}>
+          {LANG_OPTIONS.map((o) => {
+            const selected = o.id === lang;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className={`vibe-option lang-option ${selected ? 'on' : ''}`}
+                onClick={() => {
+                  setLang(o.id);
+                  setOpen(false);
+                }}
+              >
+                <LangFlag lang={o.id} size={15} />
+                <span className="vibe-opt-copy">
+                  <strong>{o.label}</strong>
+                </span>
+                <span className="lang-opt-code">{o.short}</span>
+                {selected && (
+                  <span className="vibe-opt-check" aria-hidden>
+                    ✓
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

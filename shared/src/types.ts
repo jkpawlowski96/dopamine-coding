@@ -854,6 +854,14 @@ export interface AirflowConfig {
   customAiTasks: AirflowCustomAiTaskConfig[];
 }
 
+export interface AirflowSpeechState {
+  id: string;
+  text: string;
+  phase: 'intro' | 'speaking';
+  source: 'macos' | 'browser' | 'message';
+  startedAt: string;
+}
+
 export interface AirflowSnapshot {
   config: AirflowConfig;
   platform: string;

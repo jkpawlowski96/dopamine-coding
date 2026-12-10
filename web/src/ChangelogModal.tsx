@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   compareSemver,
   entriesFromCurrentVersion,
@@ -340,7 +341,7 @@ systemctl --user restart dopamine-coding`;
   const remoteVer = info.remoteVersion ?? info.version;
   const hasNewerSemver = compareSemver(remoteVer, info.version) > 0;
 
-  return (
+  return createPortal(
     <div className="changelog-backdrop" role="dialog" aria-modal="true" aria-label={copy.modalTitle} onClick={onClose}>
       <div className="changelog-modal" onClick={(e) => e.stopPropagation()}>
         <div className="cl-head">
@@ -525,6 +526,7 @@ systemctl --user restart dopamine-coding`;
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

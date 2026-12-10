@@ -7,6 +7,7 @@ import { LangProvider } from './i18n';
 import { SessionView } from './SessionView';
 import { VibeProvider } from './theme';
 import { VersionBar } from './VersionBar';
+import { VoiceActivityBar } from './VoiceActivityBar';
 
 function useHashId(): [string | null, (id: string | null) => void] {
   const read = () => location.hash.match(/^#\/s\/(.+)$/)?.[1] ?? null;
@@ -26,8 +27,17 @@ export function App() {
       <LangProvider>
         <AutomationsProvider>
           {id ? <SessionView id={id} onHome={() => setId(null)} /> : <Home onOpen={setId} />}
-          <DopamineButton />
-          <VersionBar />
+          <footer className="app-bottom-bar" role="contentinfo">
+            <div className="app-bottom-left">
+              <DopamineButton />
+            </div>
+            <div className="app-bottom-center">
+              <VoiceActivityBar />
+            </div>
+            <div className="app-bottom-right">
+              <VersionBar />
+            </div>
+          </footer>
           <ConfirmHost />
         </AutomationsProvider>
       </LangProvider>

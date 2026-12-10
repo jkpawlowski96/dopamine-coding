@@ -305,15 +305,20 @@ app.get('/api/airflow/events', (req, reply) => {
   };
   const onState = (snapshot: unknown) => writeMsg({ type: 'state', snapshot });
   const onEvents = (events: unknown) => writeMsg({ type: 'events', events });
+  const onSpeech = (speech: unknown) => writeMsg({ type: 'speech', speech });
   airflow.bus.on('state', onState);
   airflow.bus.on('events', onEvents);
+  airflow.bus.on('speech', onSpeech);
   const ping = setInterval(() => reply.raw.write(': ping\n\n'), 20_000);
   req.raw.on('close', () => {
     clearInterval(ping);
     airflow.bus.off('state', onState);
     airflow.bus.off('events', onEvents);
+    airflow.bus.off('speech', onSpeech);
   });
   void airflow.getSnapshotAsync().then((snapshot) => writeMsg({ type: 'state', snapshot }));
+  const activeSpeech = airflow.getActiveSpeech();
+  if (activeSpeech) writeMsg({ type: 'speech', speech: activeSpeech });
 });
 
 app.get('/api/sessions', async () => sessions.list());

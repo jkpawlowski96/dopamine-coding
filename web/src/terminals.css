@@ -5,7 +5,7 @@
   grid-template-columns: clamp(268px, 19vw, 304px) minmax(0, 1fr);
   width: 100%;
   max-width: none;
-  height: calc(100vh - 64px);
+  height: calc(100vh - 64px - var(--footer-bar-h, 28px));
   min-height: 540px;
   margin: 0;
   padding: 12px 16px 18px;
@@ -29,7 +29,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 14px 56px;
+  padding: 14px 14px 18px;
   border-radius: 16px;
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--panel) 92%, transparent);

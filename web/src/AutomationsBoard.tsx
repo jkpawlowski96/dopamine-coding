@@ -20,6 +20,7 @@ import { api, customIntroSoundUrl, subscribeAirflow } from './api';
 import { burst, centerOf, toast } from './fx';
 import { useLang } from './i18n';
 import { playIntroSound, readAudioFileAsBase64 } from './introSounds';
+import { clearSpeechActivity, flashMessageActivity, setSpeechActivity } from './speechActivity';
 import { useVibe } from './theme';
 import './my-prs.css';
 
@@ -112,12 +113,16 @@ export async function speakInBrowser(
   customSoundUrl?: string,
 ): Promise<void> {
   if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text.trim()) return;
+  const activityId = `tts-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const startedAt = new Date().toISOString();
+  const cleanText = text.trim();
   try {
     if (introSound && introSound !== 'none') {
+      setSpeechActivity({ id: activityId, text: cleanText, phase: 'intro', source: 'browser', startedAt });
       await playIntroSound(introSound, customSoundUrl);
     }
     const synth = window.speechSynthesis;
-    const utter = new SpeechSynthesisUtterance(text);
+    const utter = new SpeechSynthesisUtterance(cleanText);
     utter.lang = lang === 'pl' ? 'pl-PL' : lang === 'es' ? 'es-ES' : 'en-US';
     const voices = synth.getVoices();
     const chosen = customVoice?.trim()
@@ -134,8 +139,13 @@ export async function speakInBrowser(
       utter.lang = preferred.lang;
     }
     utter.rate = 1.02;
+    utter.onstart = () =>
+      setSpeechActivity({ id: activityId, text: cleanText, phase: 'speaking', source: 'browser', startedAt });
+    utter.onend = () => clearSpeechActivity(activityId);
+    utter.onerror = () => clearSpeechActivity(activityId);
     synth.speak(utter);
   } catch {
+    clearSpeechActivity(activityId);
     /* brak wsparcia TTS w przeglądarce */
   }
 }
@@ -583,6 +593,9 @@ export function AutomationsProvider({ children }: { children: ReactNode }) {
     toast(events.length > 1 && head.kind !== 'ai_summary' ? `${head.title} (+${events.length - 1})` : head.title, tone);
 
     const cfg = snapRef.current?.config;
+    if (cfg?.voiceMode !== 'browser' && cfg?.voiceMode !== 'macos') {
+      flashMessageActivity(head.kind === 'ai_summary' ? head.spokenText || head.title : head.title);
+    }
     if (cfg?.voiceMode === 'browser') {
       const speakable = events.filter((e) => e.autoSpeak !== false);
       if (speakable.length > 0) {
@@ -617,6 +630,9 @@ export function AutomationsProvider({ children }: { children: ReactNode }) {
         setSnap(msg.snapshot);
       } else if (msg.type === 'events') {
         handleIncomingEvents(msg.events);
+      } else if (msg.type === 'speech') {
+        if (msg.speech) setSpeechActivity(msg.speech);
+        else clearSpeechActivity();
       }
     });
     return () => {
