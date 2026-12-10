@@ -37,7 +37,7 @@
 [Why Dopamine](#-why-dopamine-coding) ·
 [AI Install](#-zero-effort-ai-install-from-repo-link-only) ·
 [Quick Start](#-quick-start-macos--linux) ·
-[Architecture](#-architecture) ·
+[Architecture](#-architecture--system-design) ·
 [Docs](#-documentation--guides)
 
 <p>
@@ -278,22 +278,68 @@ Open **[http://localhost:5173](http://localhost:5173)** and paste any GitHub PR 
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Architecture & System Design
+
+`dopamine.coding` is a **local-first client/server cockpit** built as a TypeScript monorepo (`shared` + `server` + `web`). All GitHub access, Git operations, PTY shells, and AI inference run strictly on your own machine over loopback (`127.0.0.1`) — reusing your existing local `gh`, `claude`, and `agy` CLI authentication with zero stored API keys and zero cloud backend.
 
 ```mermaid
-flowchart LR
-    U([👤 Developer]) --> W["🖥️ web<br/>React + Vite :5173"]
-    W -- "/api + SSE proxy" --> S["⚙️ server<br/>Fastify :4317"]
-    S -- "gh pr / graphql / publish" --> G[(GitHub)]
-    S -- "sparse worktrees & state" --> C[("📁 ~/.dopamine-review")]
-    S --> A["⚡ Automations & AI Hub<br/>watchers · briefings · voice"]
-    S --> E{AI Router}
-    E -- "Claude" --> AI["🤖 claude CLI"]
-    E -- "Antigravity" --> AGY["🚀 agy CLI"]
-    E -- "DC_ENGINE=fake" --> F["🧪 FakeEngine"]
-    W -. "types & 10x10 catalog" .- SH["📦 shared"]
-    S -. "types & 10x10 catalog" .- SH
+flowchart TB
+    subgraph Client["Browser Client (React 18 + Vite :5173)"]
+        UI["Panel · PR Boards · PR Diff Preview · Code Reels"]
+        XTERM["xterm.js Multi-Pane Grid"]
+        SPEECH["Web Speech / Web Audio"]
+    end
+
+    subgraph Server["Local Fastify Server (127.0.0.1:4317)"]
+        API["REST API & SSE Event Streams"]
+        WS["WebSocket PTY Multiplexer"]
+        PIPE["Review Session Pipeline<br/>Diff Parser · Line-Budget Planner · Coverage"]
+        GH["GitHub Aggregator<br/>GraphQL / REST · PR Details · Mentions"]
+        AUTO["Background Scheduler<br/>PR Watchers · Ephemeral AI Tasks"]
+        ROUTER["AI Engine Router<br/>Zod Schema Validation"]
+        PTY["Terminal Manager<br/>OSC Title & Cost Parser"]
+    end
+
+    subgraph LocalOS["Local Subprocesses & OS"]
+        CLIS["claude CLI / agy CLI<br/>(one-shot JSON subprocesses)"]
+        BRIDGE["ptyBridge.py (POSIX PTY)<br/>+ optional tmux · zsh/bash · claude · agy"]
+        GHCLI["gh CLI + git worktree"]
+        TTS["macOS say / afplay"]
+    end
+
+    subgraph Storage["Local State & External"]
+        DISK[("~/.dopamine-review<br/>sessions · sparse worktrees · state")]
+        GITHUB[("GitHub API")]
+    end
+
+    UI -- "REST + SSE" --> API
+    XTERM <-- "WebSocket" --> WS
+    API --> PIPE
+    API --> GH
+    API --> AUTO
+    WS --> PTY
+    PIPE --> ROUTER
+    PIPE --> GHCLI
+    PIPE --> DISK
+    GH --> GHCLI
+    AUTO --> GH
+    AUTO --> ROUTER
+    AUTO --> TTS
+    AUTO -. "SSE voice events" .-> SPEECH
+    ROUTER -- "stdin/stdout JSON" --> CLIS
+    PTY -- "POSIX PTY" --> BRIDGE
+    GHCLI -- "HTTPS / SSH" --> GITHUB
 ```
+
+### Key Engineering Decisions
+
+| Subsystem | Design & Trade-offs |
+| --- | --- |
+| **Security & Auth Boundary** | Fastify binds exclusively to `127.0.0.1:4317`. No tokens or API keys are persisted — all external calls delegate to the user's authenticated `gh`, `claude`, and `agy` binaries. |
+| **Progressive Code Review Pipeline** | Unified diffs are parsed into exact hunk/line coordinates and tracked for 100% coverage. A line-budget planner splits changes into 12×8 grid reels, checks out a shallow sparse worktree (`--filter=blob:none --depth=1`) so large monorepos stay fast, validates AI output with Zod schemas, and streams slides over SSE. |
+| **Zero-Native-Addon PTY Multiplexer** | Instead of fragile C++ `node-pty` native builds across Node/OS versions, live terminals run through a lightweight Python POSIX PTY bridge (`server/src/ptyBridge.py`) multiplexed over `@fastify/websocket` into `xterm.js`, with optional `tmux` persistence and live ANSI/OSC title + CLI cost parsing. |
+| **Ephemeral Background Automations** | Interval watchers diff GitHub GraphQL/REST snapshots in memory (My PRs + Review Radar Teams). AI summaries and briefings spawn strictly one-shot subprocesses with hard timeouts and deterministic teardown, dispatching spoken alerts via macOS `say`/`afplay` or Browser Web Speech. |
+| **Serverless Interactive Demo (`VITE_DEMO=1`)** | A compile-time API adapter (`web/src/demoApi.ts`) swaps network/WebSocket calls for an in-browser state machine, allowing the exact same React codebase to run statically on GitHub Pages. |
 
 ---
 
@@ -337,12 +383,11 @@ flowchart LR
 
 ```text
 .
-├── docs/           # macOS, Linux, AI install, Features/API guides & visual assets
-│   └── assets/     # Vector logos, hero banner & product screenshots
-├── server/         # Fastify API, planner, diff, AI engines, automations, updater, tests
-├── web/            # React UI (Start, Panel, Reels, PR Boards, AI Hub, Automations)
-├── shared/         # Shared TypeScript types, 12x8 layout engine & 10x10 catalog
-├── demo/           # Static interactive demo for GitHub Pages
+├── shared/         # Shared TypeScript contracts, 12x8 grid layout engine & 10x10 reel catalog
+├── server/         # Fastify REST/SSE/WS server, diff/planner pipeline, GitHub aggregator, AI engines, POSIX PTY bridge & vitest suite
+├── web/            # React 18 + Vite SPA, xterm.js terminal multiplexer & static demo adapter (demoApi.ts)
+├── demo/           # Compiled static bundle for GitHub Pages (VITE_DEMO=1)
+├── docs/           # Platform installation guides (macOS, Linux, AI) & REST/SSE API reference
 └── package.json    # npm workspaces
 ```
 
@@ -354,7 +399,7 @@ flowchart LR
 
 <img src="docs/assets/logo-dopamine.svg" alt="dopamine.coding logo" width="48" />
 
-### Built so that code reviews actually get finished. 💜
+### Code is cheap, people aren't yet — let's respect our time and streamline how we work.
 
 [MIT License](LICENSE) © [Jakub Pawłowski](https://github.com/jkpawlowski96)
 
