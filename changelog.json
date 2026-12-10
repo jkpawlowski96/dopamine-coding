@@ -1,7 +1,41 @@
 {
-  "latest": "0.7.0",
+  "latest": "0.8.0",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.8.0",
+      "date": "2026-12-11",
+      "title": {
+        "en": "Terminal Copy/Paste, Right-Click Menu, File Drag & Drop and Auto-Focus",
+        "pl": "Kopiuj/wklej w terminalu, menu prawego przycisku, przeciąganie plików i automatyczny fokus",
+        "es": "Copiar/pegar en terminal, menú contextual, arrastrar archivos y enfoque automático"
+      },
+      "summary": {
+        "en": "Terminals now support copying selections, pasting text and images, a right-click Copy/Paste menu, dropping files from Finder to insert their absolute path (like iTerm), and the cursor jumps into a terminal as soon as you switch to it from the list.",
+        "pl": "Terminale obsługują kopiowanie zaznaczenia, wklejanie tekstu i obrazów, menu Kopiuj/Wklej pod prawym przyciskiem, upuszczanie plików z Findera (wstawia absolutną ścieżkę jak w iTerm) oraz od razu ustawiają kursor po przełączeniu terminala z listy.",
+        "es": "Las terminales permiten copiar la selección, pegar texto e imágenes, menú Copiar/Pegar con clic derecho, soltar archivos desde Finder para insertar su ruta absoluta (como iTerm) y enfocan el cursor al cambiar de terminal desde la lista."
+      },
+      "highlights": {
+        "en": [
+          "Cmd+C / Ctrl+Shift+C copies the selection; Option/Shift-drag selects inside Claude Code",
+          "Right-click menu with Copy and Paste",
+          "Drag & drop files (or paste screenshots) to upload and insert the absolute path via new POST /api/terminals/:id/upload",
+          "Selecting a terminal from the list focuses it for typing immediately"
+        ],
+        "pl": [
+          "Cmd+C / Ctrl+Shift+C kopiuje zaznaczenie; Option/Shift + przeciąganie zaznacza w Claude Code",
+          "Menu pod prawym przyciskiem: Kopiuj i Wklej",
+          "Przeciąganie plików (lub wklejanie zrzutów) wgrywa je i wstawia absolutną ścieżkę przez nowy POST /api/terminals/:id/upload",
+          "Wybór terminala z listy od razu ustawia w nim kursor"
+        ],
+        "es": [
+          "Cmd+C / Ctrl+Shift+C copia la selección; Option/Shift + arrastrar selecciona en Claude Code",
+          "Menú de clic derecho con Copiar y Pegar",
+          "Arrastrar archivos (o pegar capturas) los sube e inserta la ruta absoluta mediante el nuevo POST /api/terminals/:id/upload",
+          "Al elegir una terminal de la lista se enfoca para escribir de inmediato"
+        ]
+      }
+    },
     {
       "version": "0.7.0",
       "date": "2026-12-09",

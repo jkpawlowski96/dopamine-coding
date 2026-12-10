@@ -176,6 +176,7 @@ GET    /api/terminals                        Snapshot of active/exited terminals
 POST   /api/terminals                        Launch a new interactive PTY session (agy | claude | shell, cwd, model, prompt, optional tmux)
 GET    /api/terminals/events                 SSE stream for real-time terminal status, live session names & AI cost updates
 WS     /api/terminals/:id/ws                 Bidirectional xterm.js <-> POSIX PTY stream (replay, data, input, resize, exit)
+POST   /api/terminals/:id/upload?name=      Upload a dropped/pasted file (raw octet-stream) to a temp dir; returns { path } inserted into the terminal
 POST   /api/terminals/:id/kill               Stop running PTY process (SIGTERM)
 POST   /api/terminals/:id/restart            Restart terminal session with its original configuration
 POST   /api/terminals/:id/popout             Open or continue session in native Terminal.app / iTerm2

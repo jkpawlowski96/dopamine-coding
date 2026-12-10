@@ -6,6 +6,16 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.8.0 — 2026-12-11
+### Terminal Copy/Paste, Right-Click Menu, File Drag & Drop and Auto-Focus
+
+- **Copy / paste:** `Cmd+C` / `Ctrl+Shift+C` copies the selection (plain `Ctrl+C` still sends SIGINT); `Option`/`Shift`-drag selects text inside mouse-aware TUIs like Claude Code.
+- **Right-click menu:** Copy and Paste entries (EN/PL/ES), paste also handles images.
+- **File drag & drop / image paste:** dropped files and pasted screenshots are uploaded (`POST /api/terminals/:id/upload`) and their absolute path is inserted.
+- **Auto-focus:** selecting a terminal from the list immediately focuses it for typing.
+
+---
+
 ## v0.7.0 — 2026-12-09
 ### Procedural Molecule Logo, Calm Zen (VS Code / GitHub) Vibe, 3-Color Hacker HUD & Light Mode Terminal Polish
 
