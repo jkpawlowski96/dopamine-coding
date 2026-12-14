@@ -51,9 +51,10 @@ Complete reference for everything inside **Dopamine Coding**: all workspace boar
 ### ⚡ Automations (Airflow-Style Scheduler)
 - Built-in background watchers: **`my-prs-watch`** and **`review-radar-watch`** with configurable intervals (30–3600s) and real-time Server-Sent Events (SSE) updates.
 - Optional **AI Summaries** on detected changes with presets (`voice_brief`, `action_plan`, `risk_triage`, `standup_note`, `sarcastic_radio`, `custom`).
-- **Voice Alerts & Intro Chimes:**
+- **Voice Alerts, Intro Chimes & Meeting Protection:**
   - 6 built-in synthesized WAV chimes (`airport`, `bell`, `alarm`, `sonar`, `retro_arcade`, `radio_beep`) + support for uploading a **custom audio file** (MP3, WAV, OGG, M4A, AAC, WebM, AIFF up to 3 MB) or `none`.
   - Voice modes: **macOS native** (`say` + `afplay` — works even with browser closed), **Browser** (Web Speech API + Web Audio API — works on both Linux and macOS), or **Silent**.
+  - **Automatic Meeting Detection (`meetingPolicy`):** zero-permission macOS detector (CoreAudio live microphone, Zoom `CptHost`, `pmset -g assertions` for Zoom, Teams, Google Meet/WebRTC, Slack Huddle, Discord, FaceTime, Webex) plus manual **"In a meeting"** override. Supports `allow`, **`chime_only`** *(default — plays only the short chime without reading aloud)*, and **`mute`** across both macOS and Browser modes.
 
 ### 🔄 Multilingual Changelog & 1-Click GUI Self-Updater
 - Click the version badge in the bottom-right corner to inspect release history from your installed version in **EN / PL / ES** (`changelog.json`).
@@ -199,7 +200,8 @@ POST   /api/airflow/ai-tasks                 Create custom scheduled AI task
 PATCH  /api/airflow/ai-tasks/:taskId         Update custom scheduled AI task
 DELETE /api/airflow/ai-tasks/:taskId         Delete custom scheduled AI task
 POST   /api/airflow/ai-tasks/:taskId/run     Run custom scheduled AI task immediately
-POST   /api/airflow/test-voice               Test current voice & intro chime
+POST   /api/airflow/test-voice               Test current voice & intro chime (respects meeting policy)
+POST   /api/airflow/meeting/check            Re-run macOS meeting detector immediately & return updated snapshot
 GET    /api/airflow/intro-sound/custom       Stream uploaded custom intro audio
 POST   /api/airflow/intro-sound/custom       Upload custom intro audio (base64, max 3 MB)
 DELETE /api/airflow/intro-sound/custom       Delete custom intro audio

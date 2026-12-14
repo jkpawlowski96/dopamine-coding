@@ -1,7 +1,38 @@
 {
-  "latest": "0.9.0",
+  "latest": "0.10.0",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.10.0",
+      "date": "2026-12-14",
+      "title": {
+        "en": "Automatic Meeting Detection & Smart Voice Mute / Chime-Only Mode",
+        "pl": "Automatyczne wykrywanie spotkań i wyciszanie / tryb krótkiego dźwięku",
+        "es": "Detección automática de reuniones y modo silencio / solo sonido corto"
+      },
+      "summary": {
+        "en": "Automations can now automatically detect when you are in a call (Zoom, Google Meet, Microsoft Teams, Slack Huddle, Discord, FaceTime, or any active macOS microphone) and switch spoken voice alerts to either a subtle short chime only or complete silence, plus a manual \"In a meeting\" toggle.",
+        "pl": "Automations potrafią teraz automatycznie wykrywać aktywne spotkanie (Zoom, Google Meet, Microsoft Teams, Slack Huddle, Discord, FaceTime lub aktywny mikrofon w macOS) i przełączać komunikaty głosowe na sam krótki dźwięk powiadomienia lub całkowitą ciszę — dodatkowo dostępny jest ręczny przełącznik „W spotkaniu”.",
+        "es": "Automations ahora detecta automáticamente cuándo estás en una llamada (Zoom, Google Meet, Microsoft Teams, Slack Huddle, Discord, FaceTime o micrófono activo en macOS) y cambia los avisos de voz a solo un sonido corto o silencio total, además de un interruptor manual \"En reunión\"."
+      },
+      "highlights": {
+        "en": [
+          "Zero-permission macOS meeting detector combining CoreAudio microphone activity, Zoom `CptHost`, and `pmset -g assertions` (Zoom, Teams, Meet/WebRTC, Slack, Discord, FaceTime, Webex)",
+          "3 configurable meeting policies (`allow`, `chime_only` default, `mute`) working across both macOS `say` and browser Web Speech modes",
+          "Manual \"In a meeting\" override, live detected-source status pill, and on-demand `POST /api/airflow/meeting/check` refresh in Automations voice settings"
+        ],
+        "pl": [
+          "Bezuprawnieniowy detektor spotkań macOS łączący aktywność mikrofonu CoreAudio, proces Zoom `CptHost` oraz `pmset -g assertions` (Zoom, Teams, Meet/WebRTC, Slack, Discord, FaceTime, Webex)",
+          "3 tryby zachowania podczas spotkania (`allow`, domyślny `chime_only` — tylko krótki dźwięk bez czytania, `mute` — pełna cisza) działające w trybie macOS `say` i przeglądarki",
+          "Ręczny przełącznik „W spotkaniu”, status wykrytego źródła na żywo oraz odświeżanie na żądanie (`POST /api/airflow/meeting/check`) w ustawieniach głosu Automations"
+        ],
+        "es": [
+          "Detector de reuniones en macOS sin permisos extra que combina actividad de micrófono CoreAudio, proceso Zoom `CptHost` y `pmset -g assertions` (Zoom, Teams, Meet/WebRTC, Slack, Discord, FaceTime, Webex)",
+          "3 políticas de reunión (`allow`, `chime_only` por defecto — solo sonido corto sin lectura, `mute` — silencio total) compatibles con macOS `say` y voz del navegador",
+          "Interruptor manual \"En reunión\", insignia de estado en vivo con la fuente detectada y comprobación bajo demanda (`POST /api/airflow/meeting/check`) en los ajustes de voz de Automations"
+        ]
+      }
+    },
     {
       "version": "0.9.0",
       "date": "2026-12-14",

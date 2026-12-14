@@ -914,6 +914,8 @@ let demoAirflowState: AirflowSnapshot = {
     voiceMode: 'browser',
     lang: 'en',
     introSound: 'airport',
+    meetingPolicy: 'chime_only',
+    meetingManualActive: false,
     selectedTeams: [],
     jobs: {
       'my-prs-watch': { id: 'my-prs-watch', enabled: true, intervalSec: 120, useAi: false, voiceEnabled: true },
@@ -943,6 +945,14 @@ let demoAirflowState: AirflowSnapshot = {
     { name: 'Zosia', locale: 'pl_PL', sample: 'Witaj, nazywam się Zosia.' },
     { name: 'Monica', locale: 'es_ES', sample: 'Hola, me llamo Mónica.' },
   ],
+  meetingStatus: {
+    inMeeting: false,
+    manual: false,
+    detected: false,
+    supported: false,
+    signals: [],
+    checkedAt: new Date().toISOString(),
+  },
   jobs: [
     {
       id: 'my-prs-watch',
@@ -1044,6 +1054,18 @@ export const demoApi = {
     if (patch.lang) demoAirflowState.config.lang = patch.lang;
     if (typeof patch.voice === 'string') demoAirflowState.config.voice = patch.voice.trim() || undefined;
     if (patch.introSound) demoAirflowState.config.introSound = patch.introSound;
+    if (patch.meetingPolicy) demoAirflowState.config.meetingPolicy = patch.meetingPolicy;
+    if (typeof patch.meetingManualActive === 'boolean') {
+      demoAirflowState.config.meetingManualActive = patch.meetingManualActive;
+      demoAirflowState.meetingStatus = {
+        inMeeting: patch.meetingManualActive,
+        manual: patch.meetingManualActive,
+        detected: false,
+        supported: false,
+        signals: patch.meetingManualActive ? [{ source: 'manual', label: 'Manual' }] : [],
+        checkedAt: new Date().toISOString(),
+      };
+    }
     if (patch.selectedTeams) demoAirflowState.config.selectedTeams = [...patch.selectedTeams];
     if (patch.jobs) {
       for (const j of demoAirflowState.jobs) {
@@ -1402,6 +1424,16 @@ export const demoApi = {
   },
   airflowTestVoice: async (text?: string): Promise<AirflowEvent> => {
     const lang = demoAirflowState.config.lang;
+    const inMeeting = demoAirflowState.meetingStatus.inMeeting;
+    const policy = demoAirflowState.config.meetingPolicy;
+    const audioMode =
+      demoAirflowState.config.voiceMode === 'silent'
+        ? 'mute'
+        : inMeeting && policy === 'mute'
+          ? 'mute'
+          : inMeeting && policy === 'chime_only'
+            ? 'chime'
+            : 'speak';
     const ev: AirflowEvent = {
       id: `demo-af-test-${Date.now()}`,
       jobId: 'my-prs-watch',
@@ -1414,12 +1446,21 @@ export const demoApi = {
         (lang === 'pl'
           ? 'Automations działają w tle. Powiadomię Cię o zmianach w pull requestach.'
           : 'Automations are active. I will announce whenever your pull requests change.'),
+      audioMode,
       createdAt: new Date().toISOString(),
     };
     demoAirflowState.events = [ev, ...demoAirflowState.events].slice(0, 30);
     emitDemoAirflow({ type: 'events', events: [ev] });
     emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
     return clone(ev);
+  },
+  airflowCheckMeeting: async (): Promise<AirflowSnapshot> => {
+    demoAirflowState.meetingStatus = {
+      ...demoAirflowState.meetingStatus,
+      checkedAt: new Date().toISOString(),
+    };
+    emitDemoAirflow({ type: 'state', snapshot: demoAirflowState });
+    return clone(demoAirflowState);
   },
   airflowUploadIntroSound: async (filename: string, _mimeType: string, dataBase64: string): Promise<AirflowSnapshot> => {
     demoCustomIntroSoundDataUrl = dataBase64;

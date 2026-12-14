@@ -6,6 +6,15 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.10.0 — 2026-12-14
+### Automatic Meeting Detection & Smart Voice Mute / Chime-Only Mode
+
+- **Zero-permission macOS meeting detector (`server/src/meetingDetector.ts`):** automatically detects active calls on **Zoom** (`CptHost` + power assertions), **Google Meet / browser WebRTC**, **Microsoft Teams**, **Slack Huddle**, **Discord**, **FaceTime**, **Webex**, and any live **CoreAudio microphone** input — without requiring Screen Recording or Accessibility permissions, and without false positives on music/YouTube playback.
+- **3 meeting policies (`allow` / `chime_only` / `mute`):** defaults to **`chime_only`** (plays only the short notification chime without reading the alert aloud) or **`mute`** (complete silence) across both **macOS `say`** and **Browser Web Speech** modes.
+- **Live UI controls & manual override (`POST /api/airflow/meeting/check`):** new meeting protection bar in **Automations** voice settings with a live detected-source status pill, a 1-click manual **"In a meeting"** toggle, and an on-demand **"Check now"** button.
+
+---
+
 ## v0.9.0 — 2026-12-14
 ### Silent Minimal Adoption & Version Metric
 

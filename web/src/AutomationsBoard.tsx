@@ -10,6 +10,7 @@ import type {
   AirflowEvent,
   AirflowIntroSound,
   AirflowJobId,
+  AirflowMeetingPolicy,
   AirflowPatchRequest,
   AirflowSnapshot,
   AirflowVoiceMode,
@@ -104,6 +105,28 @@ function pickDefaultBrowserVoiceName(voices: AirflowVoiceOption[], lang: UiLang)
   )[0]?.name;
 }
 
+/** Krótki dźwięk powiadomienia bez odczytywania tekstu na głos (np. w trakcie wykrytego spotkania). */
+export async function playChimeInBrowser(
+  text: string,
+  introSound?: AirflowIntroSound,
+  customSoundUrl?: string,
+): Promise<void> {
+  if (typeof window === 'undefined') return;
+  const effectiveIntro: AirflowIntroSound = introSound && introSound !== 'none' ? introSound : 'airport';
+  const activityId = `chime-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const startedAt = new Date().toISOString();
+  const cleanText = text.trim();
+  try {
+    if (cleanText) {
+      setSpeechActivity({ id: activityId, text: cleanText, phase: 'intro', source: 'browser', startedAt });
+    }
+    await playIntroSound(effectiveIntro, customSoundUrl);
+  } finally {
+    clearSpeechActivity(activityId);
+    if (cleanText) flashMessageActivity(cleanText);
+  }
+}
+
 /** Odczyt komunikatu w przeglądarce przez Web Speech API (z opcjonalnym dźwiękiem intro + domyślnym głosem Google). */
 export async function speakInBrowser(
   text: string,
@@ -184,6 +207,8 @@ interface AutomationsCtx {
   deleteAiTask: (taskId: string) => Promise<void>;
   runAiTask: (taskId: string) => Promise<void>;
   testVoice: () => Promise<void>;
+  checkMeetingNow: () => Promise<void>;
+  checkingMeeting: boolean;
   uploadIntroSound: (file: File) => Promise<void>;
   deleteIntroSound: () => Promise<void>;
   replayEventVoice: (ev: AirflowEvent) => void;
@@ -207,6 +232,8 @@ const Ctx = createContext<AutomationsCtx>({
   deleteAiTask: async () => undefined,
   runAiTask: async () => undefined,
   testVoice: async () => undefined,
+  checkMeetingNow: async () => undefined,
+  checkingMeeting: false,
   uploadIntroSound: async () => undefined,
   deleteIntroSound: async () => undefined,
   replayEventVoice: () => undefined,
@@ -569,6 +596,7 @@ export function AutomationsProvider({ children }: { children: ReactNode }) {
   const [busyJob, setBusyJob] = useState<AirflowJobId | null>(null);
   const [busyAiTask, setBusyAiTask] = useState<string | null>(null);
   const [testingAi, setTestingAi] = useState(false);
+  const [checkingMeeting, setCheckingMeeting] = useState(false);
   const [browserVoices, setBrowserVoices] = useState<AirflowVoiceOption[]>(listBrowserVoices);
   const viewingRef = useRef(false);
   const snapRef = useRef<AirflowSnapshot | null>(null);
@@ -593,8 +621,20 @@ export function AutomationsProvider({ children }: { children: ReactNode }) {
     toast(events.length > 1 && head.kind !== 'ai_summary' ? `${head.title} (+${events.length - 1})` : head.title, tone);
 
     const cfg = snapRef.current?.config;
-    if (cfg?.voiceMode !== 'browser' && cfg?.voiceMode !== 'macos') {
+    const meetingActive = Boolean(snapRef.current?.meetingStatus?.inMeeting);
+    const derivedAudioMode =
+      head.audioMode ??
+      (cfg?.voiceMode === 'silent'
+        ? 'mute'
+        : meetingActive && cfg?.meetingPolicy === 'mute'
+          ? 'mute'
+          : meetingActive && cfg?.meetingPolicy === 'chime_only'
+            ? 'chime'
+            : 'speak');
+
+    if (derivedAudioMode === 'mute' || (cfg?.voiceMode !== 'browser' && cfg?.voiceMode !== 'macos')) {
       flashMessageActivity(head.kind === 'ai_summary' ? head.spokenText || head.title : head.title);
+      return;
     }
     if (cfg?.voiceMode === 'browser') {
       const speakable = events.filter((e) => e.autoSpeak !== false);
@@ -606,13 +646,21 @@ export function AutomationsProvider({ children }: { children: ReactNode }) {
                 .slice(0, 2)
                 .map((e) => e.spokenText)
                 .join(' ');
-        void speakInBrowser(
-          spoken,
-          cfg.lang,
-          cfg.voice,
-          cfg.introSound,
-          customIntroSoundUrl(cfg.customIntroSoundUpdatedAt),
-        );
+        if (derivedAudioMode === 'chime') {
+          void playChimeInBrowser(
+            head.title || spoken,
+            cfg.introSound,
+            customIntroSoundUrl(cfg.customIntroSoundUpdatedAt),
+          );
+        } else {
+          void speakInBrowser(
+            spoken,
+            cfg.lang,
+            cfg.voice,
+            cfg.introSound,
+            customIntroSoundUrl(cfg.customIntroSoundUpdatedAt),
+          );
+        }
       }
     }
   }, []);
@@ -740,9 +788,39 @@ export function AutomationsProvider({ children }: { children: ReactNode }) {
           cfg.introSound,
           customIntroSoundUrl(cfg.customIntroSoundUpdatedAt),
         );
+      } else if (ev.audioMode === 'mute') {
+        toast(
+          cfg?.lang === 'pl'
+            ? '🎧 Wykryto spotkanie — komunikat głosowy wyciszony'
+            : cfg?.lang === 'es'
+              ? '🎧 Reunión activa — aviso de voz silenciado'
+              : '🎧 Meeting active — voice alert muted',
+          'info',
+        );
+      } else if (ev.audioMode === 'chime') {
+        toast(
+          cfg?.lang === 'pl'
+            ? '🔔 Wykryto spotkanie — tylko krótki dźwięk (bez czytania)'
+            : cfg?.lang === 'es'
+              ? '🔔 Reunión activa — solo sonido corto (sin lectura)'
+              : '🔔 Meeting active — short chime only (no speech)',
+          'info',
+        );
       }
     } catch (e) {
       toast(`😬 ${e instanceof Error ? e.message : String(e)}`, 'warn');
+    }
+  }, []);
+
+  const checkMeetingNow = useCallback(async () => {
+    setCheckingMeeting(true);
+    try {
+      const updated = await api.airflowCheckMeeting();
+      setSnap(updated);
+    } catch (e) {
+      toast(`😬 ${e instanceof Error ? e.message : String(e)}`, 'warn');
+    } finally {
+      setCheckingMeeting(false);
     }
   }, []);
 
@@ -813,6 +891,8 @@ export function AutomationsProvider({ children }: { children: ReactNode }) {
       deleteAiTask,
       runAiTask,
       testVoice,
+      checkMeetingNow,
+      checkingMeeting,
       uploadIntroSound,
       deleteIntroSound,
       replayEventVoice,
@@ -835,6 +915,8 @@ export function AutomationsProvider({ children }: { children: ReactNode }) {
       deleteAiTask,
       runAiTask,
       testVoice,
+      checkMeetingNow,
+      checkingMeeting,
       uploadIntroSound,
       deleteIntroSound,
       replayEventVoice,
@@ -1021,6 +1103,8 @@ export function AutomationsBoard() {
     deleteAiTask,
     runAiTask,
     testVoice,
+    checkMeetingNow,
+    checkingMeeting,
     replayEventVoice,
     clearEvents,
   } = useAutomations();
@@ -1421,6 +1505,68 @@ export function AutomationsBoard() {
           </div>
 
           <IntroSoundPicker disabled={snap.config.voiceMode === 'silent'} />
+
+          {/* Wykrywanie aktywnego spotkania (Zoom / Meet / Teams / mikrofon) */}
+          <div className="auto-voice-field auto-meeting-field">
+            <div className="auto-meeting-head">
+              <span className="auto-field-label" title={t.afMeetingHint}>
+                🎧 {t.afMeetingLabel}
+              </span>
+              <span
+                className={`auto-meeting-pill ${snap.meetingStatus?.inMeeting ? 'active' : 'idle'}`}
+                title={t.afMeetingHint}
+              >
+                {snap.meetingStatus?.inMeeting
+                  ? `🔴 ${t.afMeetingStatusActive(
+                      (snap.meetingStatus.signals ?? []).map((s) => s.label).join(', ') || 'Meeting',
+                    )}`
+                  : `✓ ${t.afMeetingStatusIdle}`}
+              </span>
+            </div>
+            <div className="auto-meeting-controls">
+              <div className="airflow-voice-modes" role="radiogroup" aria-label={t.afMeetingLabel}>
+                {(
+                  [
+                    { id: 'allow', icon: '🔊', label: t.afMeetingAllow },
+                    { id: 'chime_only', icon: '🔔', label: t.afMeetingChimeOnly },
+                    { id: 'mute', icon: '🔇', label: t.afMeetingMute },
+                  ] as { id: AirflowMeetingPolicy; icon: string; label: string }[]
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={(snap.config.meetingPolicy ?? 'chime_only') === opt.id}
+                    disabled={snap.config.voiceMode === 'silent'}
+                    className={`af-mode-btn ${(snap.config.meetingPolicy ?? 'chime_only') === opt.id ? 'on' : ''}`}
+                    onClick={() => void patch({ meetingPolicy: opt.id })}
+                  >
+                    {opt.icon} {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="auto-meeting-actions">
+                <button
+                  type="button"
+                  className={`af-mode-btn ${snap.config.meetingManualActive ? 'on' : ''}`}
+                  onClick={() => void patch({ meetingManualActive: !snap.config.meetingManualActive })}
+                  title={t.afMeetingHint}
+                >
+                  🎧 {snap.config.meetingManualActive ? t.afMeetingManualOn : t.afMeetingManualOff}
+                </button>
+                {snap.meetingStatus?.supported && (
+                  <button
+                    type="button"
+                    className="af-test-btn"
+                    disabled={checkingMeeting}
+                    onClick={() => void checkMeetingNow()}
+                  >
+                    {checkingMeeting ? '↻' : '🔍'} {t.afMeetingRecheck}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Globalne ustawienia stylu wypowiadania i silnika AI (wspólne dla wszystkich zadań z włączonym AI) */}

@@ -67,6 +67,7 @@ const AirflowIntroSoundSchema = z.enum([
   'radio_beep',
   'custom',
 ]);
+const AirflowMeetingPolicySchema = z.enum(['allow', 'chime_only', 'mute']);
 const AirflowAiSummaryPresetSchema = z.enum([
   'voice_brief',
   'action_plan',
@@ -156,6 +157,8 @@ app.patch('/api/airflow', async (req) => {
       lang: LangSchema.optional(),
       voice: z.string().max(120).optional(),
       introSound: AirflowIntroSoundSchema.optional(),
+      meetingPolicy: AirflowMeetingPolicySchema.optional(),
+      meetingManualActive: z.boolean().optional(),
       selectedTeams: z.array(z.string()).max(20).optional(),
       jobs: z
         .object({
@@ -174,6 +177,8 @@ app.post<{ Params: { jobId: string } }>('/api/airflow/jobs/:jobId/run', async (r
   const jobId = AirflowJobIdSchema.parse(req.params.jobId);
   return airflow.runJobNow(jobId);
 });
+
+app.post('/api/airflow/meeting/check', async () => airflow.refreshMeetingStatus());
 
 app.post('/api/airflow/ai-summary/test', async () => {
   try {

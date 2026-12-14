@@ -674,6 +674,30 @@ export type AirflowJobId = 'my-prs-watch' | 'review-radar-watch';
 
 export type AirflowVoiceMode = 'macos' | 'browser' | 'silent';
 
+/** Zachowanie komunikatów głosowych, gdy wykryto aktywne spotkanie (Zoom, Meet, Teams, aktywny mikrofon itp.). */
+export type AirflowMeetingPolicy = 'allow' | 'chime_only' | 'mute';
+
+/** Tryb odtwarzania audio przypisany do pojedynczego zdarzenia (uwzględnia m.in. politykę spotkań). */
+export type AirflowEventAudioMode = 'speak' | 'chime' | 'mute';
+
+export interface AirflowMeetingSignal {
+  source: 'manual' | 'zoom' | 'teams' | 'meet' | 'slack' | 'discord' | 'facetime' | 'webex' | 'microphone' | 'call';
+  label: string;
+}
+
+export interface AirflowMeetingStatus {
+  inMeeting: boolean;
+  /** Czy wykrycie pochodzi z ręcznego przełącznika użytkownika */
+  manual: boolean;
+  /** Czy wykrycie pochodzi z automatycznego detektora systemu */
+  detected: boolean;
+  /** Czy na tej platformie działa automatyczna detekcja spotkań */
+  supported: boolean;
+  /** Lista wykrytych źródeł (np. Zoom, Mikrofon, Ręcznie) */
+  signals: AirflowMeetingSignal[];
+  checkedAt: string;
+}
+
 export type AirflowIntroSound =
   | 'none'
   | 'airport'
@@ -826,6 +850,8 @@ export interface AirflowEvent {
   aiModel?: string;
   /** Czy automatycznie odczytać zdarzenie głosem (domyślnie true; false = cichy wpis w feedzie) */
   autoSpeak?: boolean;
+  /** Faktyczny tryb audio wyznaczony w momencie zdarzenia (np. 'chime' lub 'mute' podczas spotkania) */
+  audioMode?: AirflowEventAudioMode;
   createdAt: string;
 }
 
@@ -847,6 +873,10 @@ export interface AirflowConfig {
   customIntroSoundName?: string;
   /** Znacznik czasu wgrania własnego dźwięku (cache-busting dla przeglądarki) */
   customIntroSoundUpdatedAt?: string;
+  /** Co robić z komunikatami głosowymi podczas wykrytego spotkania (Zoom, Meet, Teams, aktywny mikrofon) */
+  meetingPolicy: AirflowMeetingPolicy;
+  /** Ręczny przełącznik „W spotkaniu” (wymusza politykę spotkań niezależnie od detektora) */
+  meetingManualActive: boolean;
   selectedTeams: string[];
   jobs: Record<AirflowJobId, AirflowJobConfig>;
   aiSummary: AirflowAiSummaryConfig;
@@ -867,6 +897,7 @@ export interface AirflowSnapshot {
   platform: string;
   macosSpeechAvailable: boolean;
   systemVoices: AirflowVoiceOption[];
+  meetingStatus: AirflowMeetingStatus;
   jobs: AirflowJobState[];
   customAiTasks: AirflowCustomAiTaskState[];
   events: AirflowEvent[];
@@ -878,6 +909,8 @@ export interface AirflowPatchRequest {
   lang?: UiLang;
   voice?: string;
   introSound?: AirflowIntroSound;
+  meetingPolicy?: AirflowMeetingPolicy;
+  meetingManualActive?: boolean;
   selectedTeams?: string[];
   jobs?: Partial<Record<AirflowJobId, Partial<Pick<AirflowJobConfig, 'enabled' | 'intervalSec' | 'useAi' | 'voiceEnabled' | 'aiPrompt'>>>>;
   aiSummary?: Partial<AirflowAiSummaryConfig>;

@@ -92,6 +92,7 @@ const httpApi = {
   airflowRunAiTask: (taskId: string) =>
     req<AirflowSnapshot>('POST', `/api/airflow/ai-tasks/${encodeURIComponent(taskId)}/run`),
   airflowTestVoice: (text?: string) => req<AirflowEvent>('POST', '/api/airflow/test-voice', text ? { text } : {}),
+  airflowCheckMeeting: () => req<AirflowSnapshot>('POST', '/api/airflow/meeting/check'),
   airflowUploadIntroSound: (filename: string, mimeType: string, dataBase64: string) =>
     req<AirflowSnapshot>('POST', '/api/airflow/intro-sound/custom', { filename, mimeType, dataBase64 }),
   airflowDeleteIntroSound: () => req<AirflowSnapshot>('DELETE', '/api/airflow/intro-sound/custom'),

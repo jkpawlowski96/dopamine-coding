@@ -71,7 +71,7 @@ Stop manually refreshing GitHub. Background watchers track your PRs and team rev
       <img src="docs/assets/screenshots/07-automations.png" alt="Automations scheduler with voice alerts, Airport PA intro chime, global AI speaking style and background watchers" width="100%" />
       <br /><br />
       <strong>⚡ Background Automations &amp; Voice Engine</strong><br />
-      Toggle <strong>My PRs Watcher</strong> &amp; <strong>Review Radar Watcher</strong>, configure voice language (EN / PL / ES), system voice, intro chime or custom MP3/WAV upload, and global AI speaking style.
+      Toggle <strong>My PRs Watcher</strong> &amp; <strong>Review Radar Watcher</strong>, configure voice language (EN / PL / ES), system voice, intro chime or custom MP3/WAV upload, automatic <strong>Meeting Detection</strong> (Zoom / Meet / Teams / mic → short chime only or full mute), and global AI speaking style.
     </td>
     <td width="50%" valign="top">
       <img src="docs/assets/screenshots/06-ai-hub.png" alt="AI Command Hub with Live GitHub PR Voice Briefing, Single PR AI Status Inspector and shared voice settings" width="100%" />

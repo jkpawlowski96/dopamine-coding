@@ -17,12 +17,15 @@ import type {
   AirflowCustomAiTaskInput,
   AirflowCustomAiTaskState,
   AirflowEvent,
+  AirflowEventAudioMode,
   AirflowEventKind,
   AirflowEventSeverity,
   AirflowIntroSound,
   AirflowJobConfig,
   AirflowJobId,
   AirflowJobState,
+  AirflowMeetingPolicy,
+  AirflowMeetingStatus,
   AirflowPatchRequest,
   AirflowPrStatusFocus,
   AirflowPrStatusOptions,
@@ -59,6 +62,7 @@ import {
   saveCustomIntroSoundFile,
 } from './introSounds.js';
 import { fetchMyPrs } from './myPrs.js';
+import { MeetingDetector } from './meetingDetector.js';
 import { fetchSinglePrInspection, formatSinglePrDossierForAi, type PrInspectionDossier } from './prStatusInspect.js';
 import { fetchReviewPrs } from './reviewPrs.js';
 
@@ -109,6 +113,8 @@ const INTRO_SOUNDS: readonly AirflowIntroSound[] = [
   'radio_beep',
   'custom',
 ];
+const MEETING_POLICIES: readonly AirflowMeetingPolicy[] = ['allow', 'chime_only', 'mute'];
+const MEETING_POLL_INTERVAL_MS = 10_000;
 
 export function defaultPrStatusOptions(): AirflowPrStatusOptions {
   return {
@@ -137,6 +143,8 @@ export function defaultAirflowConfig(_platform: string = process.platform): Airf
     voiceMode: 'browser',
     lang: 'pl',
     introSound: 'airport',
+    meetingPolicy: 'chime_only',
+    meetingManualActive: false,
     selectedTeams: [],
     jobs: {
       'my-prs-watch': { id: 'my-prs-watch', enabled: true, intervalSec: DEFAULT_INTERVAL_SEC, useAi: false, voiceEnabled: true },
@@ -616,7 +624,13 @@ export function buildSpokenBatch(events: AirflowEvent[], lang: UiLang): string {
   return `${top} ${tail}`;
 }
 
-export type SpeakFn = (text: string, lang: UiLang, voice?: string, introSound?: AirflowIntroSound) => Promise<void>;
+export type SpeakFn = (
+  text: string,
+  lang: UiLang,
+  voice?: string,
+  introSound?: AirflowIntroSound,
+  opts?: { chimeOnly?: boolean },
+) => Promise<void>;
 
 /** Parsuje wyjście `say -v '?'` z macOS do czystej listy wykrytych głosów systemowych. */
 export function parseMacSayVoices(stdout: string): AirflowVoiceOption[] {
@@ -708,27 +722,39 @@ class MacOsSpeechQueue {
     });
   }
 
-  enqueue(text: string, lang: UiLang, customVoice?: string, introSound: AirflowIntroSound = 'none'): Promise<void> {
+  enqueue(
+    text: string,
+    lang: UiLang,
+    customVoice?: string,
+    introSound: AirflowIntroSound = 'none',
+    opts?: { chimeOnly?: boolean },
+  ): Promise<void> {
     if (!text.trim() || process.platform !== 'darwin') return Promise.resolve();
     const id = randomUUID();
     const cleanText = text.trim();
+    const chimeOnly = Boolean(opts?.chimeOnly);
+    const effectiveIntro: AirflowIntroSound =
+      chimeOnly && (!introSound || introSound === 'none') ? 'airport' : introSound;
     const task = this.chain.then(async () => {
       const startedAt = new Date().toISOString();
       this.currentId = id;
       try {
-        // 1. Najpierw krótki dźwięk intro (jeśli ustawiony)
-        if (introSound && introSound !== 'none') {
+        // 1. Najpierw krótki dźwięk intro (jeśli ustawiony, albo domyślny chime w trybie chimeOnly)
+        if (effectiveIntro && effectiveIntro !== 'none') {
           this.onSpeechChange?.({ id, text: cleanText, phase: 'intro', source: 'macos', startedAt });
           try {
             const soundFile =
-              introSound === 'custom'
+              effectiveIntro === 'custom'
                 ? findCustomIntroSoundFile(this.soundsDir)?.filePath
-                : ensurePresetWavFile(this.soundsDir, introSound);
+                : ensurePresetWavFile(this.soundsDir, effectiveIntro);
             if (soundFile) await this.playAudioFile(soundFile);
           } catch {
             /* brak dźwięku nie blokuje komunikatu głosowego */
           }
         }
+
+        // Tryb spotkania „tylko krótki dźwięk”: pomijamy czytanie na głos przez `say`
+        if (chimeOnly) return;
 
         // 2. Następnie odczyt tekstu przez `say`
         let voice = customVoice?.trim();
@@ -788,6 +814,9 @@ export class AirflowScheduler {
   private activeSpeech: AirflowSpeechState | null = null;
   private systemVoices: AirflowVoiceOption[] = [];
   private voicesReady: Promise<void>;
+  private meetingDetector: MeetingDetector;
+  private meetingPollTimer: ReturnType<typeof setInterval> | null = null;
+  private lastMeetingKey = '';
   private deps: AirflowDeps;
   private disposed = false;
 
@@ -808,11 +837,12 @@ export class AirflowScheduler {
       fetchReviewPrs: deps?.fetchReviewPrs ?? ((st, force, teams) => fetchReviewPrs(st, force, teams)),
       inspectPr: deps?.inspectPr ?? ((prUrl) => fetchSinglePrInspection(prUrl)),
       listVoices: deps?.listVoices ?? (() => listMacSystemVoices()),
-      speak: deps?.speak ?? ((text, lang, voice, introSound) => speaker.enqueue(text, lang, voice, introSound)),
+      speak: deps?.speak ?? ((text, lang, voice, introSound, opts) => speaker.enqueue(text, lang, voice, introSound, opts)),
       runAi: deps?.runAi ?? runAutomationAi,
       platform,
       configPath,
     };
+    this.meetingDetector = new MeetingDetector({ platform });
 
     this.config = this.loadConfig();
     for (const id of JOB_IDS) {
@@ -845,6 +875,15 @@ export class AirflowScheduler {
 
     if (this.config.enabled) {
       this.rescheduleAll(true);
+    }
+
+    // Okresowe lekkie sprawdzanie stanu spotkania (Zoom / Meet / Teams / mikrofon), aby UI pokazywał badge na żywo
+    if (this.meetingDetector.isSupported()) {
+      void this.pollMeetingStatus(false);
+      this.meetingPollTimer = setInterval(() => {
+        if (!this.disposed) void this.pollMeetingStatus(false);
+      }, MEETING_POLL_INTERVAL_MS);
+      this.meetingPollTimer.unref?.();
     }
   }
 
@@ -944,6 +983,8 @@ export class AirflowScheduler {
             : undefined,
         customIntroSoundUpdatedAt:
           typeof parsed.customIntroSoundUpdatedAt === 'string' ? parsed.customIntroSoundUpdatedAt : undefined,
+        meetingPolicy: isMeetingPolicy(parsed.meetingPolicy) ? parsed.meetingPolicy : def.meetingPolicy,
+        meetingManualActive: Boolean(parsed.meetingManualActive),
         selectedTeams: Array.isArray(parsed.selectedTeams)
           ? parsed.selectedTeams.filter((t): t is string => typeof t === 'string')
           : [],
@@ -972,12 +1013,35 @@ export class AirflowScheduler {
     return this.getSnapshot();
   }
 
+  private getMeetingStatus(): AirflowMeetingStatus {
+    return this.meetingDetector.getCachedStatus(this.config.meetingManualActive);
+  }
+
+  private async pollMeetingStatus(forceRefresh: boolean): Promise<AirflowMeetingStatus> {
+    const status = await this.meetingDetector.check(this.config.meetingManualActive, forceRefresh);
+    const key = `${status.inMeeting}:${status.manual}:${status.signals.map((s) => `${s.source}:${s.label}`).join(',')}`;
+    if (key !== this.lastMeetingKey) {
+      this.lastMeetingKey = key;
+      if (!this.disposed) this.emitState();
+    }
+    return status;
+  }
+
+  async refreshMeetingStatus(): Promise<AirflowSnapshot> {
+    await this.meetingDetector.check(this.config.meetingManualActive, true);
+    const status = this.getMeetingStatus();
+    this.lastMeetingKey = `${status.inMeeting}:${status.manual}:${status.signals.map((s) => `${s.source}:${s.label}`).join(',')}`;
+    this.emitState();
+    return this.getSnapshot();
+  }
+
   getSnapshot(): AirflowSnapshot {
     return {
       config: structuredClone(this.config),
       platform: this.deps.platform,
       macosSpeechAvailable: this.deps.platform === 'darwin',
       systemVoices: [...this.systemVoices],
+      meetingStatus: this.getMeetingStatus(),
       jobs: JOB_IDS.map((id) => ({ ...this.jobs.get(id)! })),
       customAiTasks: this.config.customAiTasks
         .map((c) => this.customTasks.get(c.id))
@@ -995,23 +1059,47 @@ export class AirflowScheduler {
     return this.activeSpeech;
   }
 
-  private pushEvents(events: AirflowEvent[], opts?: { forceSpeak?: boolean; speakOverride?: string }): void {
-    if (!events.length) return;
-    this.eventLog = [...[...events].reverse(), ...this.eventLog].slice(0, MAX_EVENTS);
-    this.bus.emit('events', events);
+  private resolveAudioMode(): AirflowEventAudioMode {
+    if (this.config.voiceMode === 'silent') return 'mute';
+    const meeting = this.getMeetingStatus();
+    if (meeting.inMeeting) {
+      if (this.config.meetingPolicy === 'mute') return 'mute';
+      if (this.config.meetingPolicy === 'chime_only') return 'chime';
+    }
+    return 'speak';
+  }
+
+  private pushEvents(events: AirflowEvent[], opts?: { forceSpeak?: boolean; speakOverride?: string }): AirflowEvent[] {
+    if (!events.length) return [];
+    const baseAudioMode = this.resolveAudioMode();
+    const annotated = events.map((e) => ({
+      ...e,
+      audioMode: e.autoSpeak === false ? ('mute' as const) : baseAudioMode,
+    }));
+    this.eventLog = [...[...annotated].reverse(), ...this.eventLog].slice(0, MAX_EVENTS);
+    this.bus.emit('events', annotated);
     this.emitState();
 
-    const shouldSpeak = this.config.voiceMode === 'macos' && this.deps.platform === 'darwin' && (this.config.enabled || opts?.forceSpeak);
-    if (!shouldSpeak) return;
+    const shouldSpeak =
+      this.config.voiceMode === 'macos' &&
+      this.deps.platform === 'darwin' &&
+      baseAudioMode !== 'mute' &&
+      (this.config.enabled || opts?.forceSpeak);
+    if (!shouldSpeak) return annotated;
 
     const speech =
       opts?.speakOverride !== undefined
         ? opts.speakOverride
         : buildSpokenBatch(
-            events.filter((e) => e.autoSpeak !== false),
+            annotated.filter((e) => e.autoSpeak !== false),
             this.config.lang,
           );
-    if (speech.trim()) void this.deps.speak(speech, this.config.lang, this.config.voice, this.config.introSound);
+    if (speech.trim()) {
+      void this.deps.speak(speech, this.config.lang, this.config.voice, this.config.introSound, {
+        chimeOnly: baseAudioMode === 'chime',
+      });
+    }
+    return annotated;
   }
 
   updateConfig(patch: AirflowPatchRequest): AirflowSnapshot {
@@ -1029,6 +1117,12 @@ export class AirflowScheduler {
     }
     if (isIntroSound(patch.introSound)) {
       this.config.introSound = patch.introSound;
+    }
+    if (isMeetingPolicy(patch.meetingPolicy)) {
+      this.config.meetingPolicy = patch.meetingPolicy;
+    }
+    if (typeof patch.meetingManualActive === 'boolean') {
+      this.config.meetingManualActive = patch.meetingManualActive;
     }
     if (Array.isArray(patch.selectedTeams)) {
       this.config.selectedTeams = patch.selectedTeams.filter((t) => typeof t === 'string' && t.trim().length > 0);
@@ -1493,8 +1587,8 @@ export class AirflowScheduler {
       aiModel: cfg.model || undefined,
       autoSpeak: true,
     });
-    this.pushEvents([ev], { forceSpeak: true });
-    return ev;
+    const [emitted] = this.pushEvents([ev], { forceSpeak: true });
+    return emitted ?? ev;
   }
 
   createCustomAiTask(input: AirflowCustomAiTaskInput): AirflowSnapshot {
@@ -1681,6 +1775,8 @@ export class AirflowScheduler {
   }
 
   async triggerTestVoice(customText?: string): Promise<AirflowEvent> {
+    // Świeże sprawdzenie stanu spotkania przed testem głosu, aby można było od razu przetestować działanie na żywo
+    await this.pollMeetingStatus(true);
     const lang = this.config.lang;
     const defaultTitle =
       lang === 'pl'
@@ -1704,8 +1800,8 @@ export class AirflowScheduler {
       spokenText: customText?.trim() || defaultSpoken,
       autoSpeak: true,
     });
-    this.pushEvents([ev], { forceSpeak: true });
-    return ev;
+    const [emitted] = this.pushEvents([ev], { forceSpeak: true });
+    return emitted ?? ev;
   }
 
   uploadCustomIntroSound(input: { filename: string; mimeType?: string; dataBase64: string }): AirflowSnapshot {
@@ -1742,6 +1838,10 @@ export class AirflowScheduler {
 
   dispose(): void {
     this.disposed = true;
+    if (this.meetingPollTimer) {
+      clearInterval(this.meetingPollTimer);
+      this.meetingPollTimer = null;
+    }
     this.clearAllTimers();
     killAllAutomationAiProcesses();
     this.bus.removeAllListeners();
@@ -1766,6 +1866,10 @@ function isPrStatusFocus(v: unknown): v is AirflowPrStatusFocus {
 
 function isIntroSound(v: unknown): v is AirflowIntroSound {
   return typeof v === 'string' && (INTRO_SOUNDS as readonly string[]).includes(v);
+}
+
+function isMeetingPolicy(v: unknown): v is AirflowMeetingPolicy {
+  return typeof v === 'string' && (MEETING_POLICIES as readonly string[]).includes(v);
 }
 
 function clampInterval(sec: number): number {

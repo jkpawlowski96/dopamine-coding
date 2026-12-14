@@ -490,6 +490,18 @@ export interface Messages {
   afVoiceBrowserHint: string;
   afVoiceSilent: string;
   afTestVoice: string;
+  afMeetingLabel: string;
+  afMeetingHint: string;
+  afMeetingAllow: string;
+  afMeetingChimeOnly: string;
+  afMeetingMute: string;
+  afMeetingStatusIdle: string;
+  afMeetingStatusActive: (sources: string) => string;
+  afMeetingManualOn: string;
+  afMeetingManualOff: string;
+  afMeetingRecheck: string;
+  afMeetingMutedToast: string;
+  afMeetingChimeToast: string;
   afTestVoiceTitle: string;
   afIntroSoundLabel: string;
   afIntroSoundNone: string;
@@ -1202,6 +1214,18 @@ const EN: Messages = {
   afVoiceBrowserHint: 'Speaks via Web Speech API inside this browser tab',
   afVoiceSilent: 'Silent',
   afTestVoice: 'Test voice',
+  afMeetingLabel: 'During meetings (Zoom / Meet / Teams / mic)',
+  afMeetingHint: 'Automatically detects active Zoom, Meet, Teams, Slack, FaceTime calls or live microphone on macOS.',
+  afMeetingAllow: 'Speak normally',
+  afMeetingChimeOnly: 'Short chime only',
+  afMeetingMute: 'Mute completely',
+  afMeetingStatusIdle: 'No active meeting detected',
+  afMeetingStatusActive: (sources: string) => `In a meeting (${sources})`,
+  afMeetingManualOn: 'In a meeting (manual)',
+  afMeetingManualOff: 'Mark as in a meeting',
+  afMeetingRecheck: 'Check now',
+  afMeetingMutedToast: '🎧 Meeting active — voice alert muted',
+  afMeetingChimeToast: '🔔 Meeting active — short chime only (no speech)',
   afTestVoiceTitle: 'Play a sample voice announcement right now',
   afIntroSoundLabel: 'Intro sound',
   afIntroSoundNone: '🔇 None (voice only)',
@@ -1910,6 +1934,18 @@ const PL: Messages = {
   afVoiceBrowserHint: 'Czyta przez Web Speech API w tej karcie przeglądarki',
   afVoiceSilent: 'Cicho',
   afTestVoice: 'Test głosu',
+  afMeetingLabel: 'Podczas spotkania (Zoom / Meet / Teams / mikrofon)',
+  afMeetingHint: 'Automatycznie wykrywa aktywne spotkanie na Zoom, Meet, Teams, Slack, FaceTime lub używany mikrofon w macOS.',
+  afMeetingAllow: 'Czytaj normalnie',
+  afMeetingChimeOnly: 'Tylko krótki dźwięk',
+  afMeetingMute: 'Wycisz całkiem',
+  afMeetingStatusIdle: 'Brak aktywnego spotkania',
+  afMeetingStatusActive: (sources: string) => `W spotkaniu (${sources})`,
+  afMeetingManualOn: 'W spotkaniu (ręcznie)',
+  afMeetingManualOff: 'Oznacz jako w spotkaniu',
+  afMeetingRecheck: 'Sprawdź teraz',
+  afMeetingMutedToast: '🎧 Wykryto spotkanie — komunikat głosowy wyciszony',
+  afMeetingChimeToast: '🔔 Wykryto spotkanie — tylko krótki dźwięk (bez czytania)',
   afTestVoiceTitle: 'Odtwórz przykładowy komunikat głosowy teraz',
   afIntroSoundLabel: 'Dźwięk intro',
   afIntroSoundNone: '🔇 Brak (sam głos)',
@@ -2618,6 +2654,18 @@ const ES: Messages = {
   afVoiceBrowserHint: 'Habla mediante Web Speech API en esta pestaña',
   afVoiceSilent: 'Silencio',
   afTestVoice: 'Probar voz',
+  afMeetingLabel: 'Durante reuniones (Zoom / Meet / Teams / mic)',
+  afMeetingHint: 'Detecta automáticamente llamadas activas en Zoom, Meet, Teams, Slack, FaceTime o micrófono activo en macOS.',
+  afMeetingAllow: 'Leer normal',
+  afMeetingChimeOnly: 'Solo sonido corto',
+  afMeetingMute: 'Silenciar todo',
+  afMeetingStatusIdle: 'Sin reunión activa detectada',
+  afMeetingStatusActive: (sources: string) => `En reunión (${sources})`,
+  afMeetingManualOn: 'En reunión (manual)',
+  afMeetingManualOff: 'Marcar en reunión',
+  afMeetingRecheck: 'Comprobar ahora',
+  afMeetingMutedToast: '🎧 Reunión activa — aviso de voz silenciado',
+  afMeetingChimeToast: '🔔 Reunión activa — solo sonido corto (sin lectura)',
   afTestVoiceTitle: 'Reproducir un aviso de voz de prueba ahora',
   afIntroSoundLabel: 'Sonido intro',
   afIntroSoundNone: '🔇 Ninguno (solo voz)',
