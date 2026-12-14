@@ -350,7 +350,7 @@ flowchart TB
 | **[🤖 AI End-to-End Install Prompts](docs/AI_INSTALL.md)** | Ready-to-paste prompts & CLI one-liners (`claude`, `agy`, `codex`) that install, configure & verify everything from just the repo link |
 | **[🍎 macOS Installation Guide](docs/INSTALL_MACOS.md)** | Homebrew setup, `gh` & AI CLIs, `launchd` background service, native `say` voice, iTerm2/Terminal launcher, troubleshooting |
 | **[🐧 Linux Installation Guide](docs/INSTALL_LINUX.md)** | Ubuntu/Debian, Fedora, Arch setup, `systemd --user` service, SSH tunneling for remote boxes, `inotify` & browser TTS tips |
-| **[📚 Features, Configuration & API](docs/FEATURES_AND_API.md)** | Full tour of every board, all 12 environment variables, `~/.dopamine-review` storage layout, and complete REST + SSE API reference |
+| **[📚 Features, Configuration & API](docs/FEATURES_AND_API.md)** | Full tour of every board, all 13 environment variables, `~/.dopamine-review` storage layout, and complete REST + SSE API reference |
 | **[📜 Changelog](CHANGELOG.md)** | Release history & what's new in every version (also viewable directly inside the UI by clicking the version badge, in EN / PL / ES) |
 
 <details>
@@ -368,7 +368,7 @@ flowchart TB
 | `npm run build` | Build production web bundle into `web/dist` |
 | `npm run build:demo` | Build static interactive demo into `demo/` |
 
-**Key Environment Variables** *(full list of 12 vars in [docs/FEATURES_AND_API.md](docs/FEATURES_AND_API.md#2-configuration-environment-variables))*
+**Key Environment Variables** *(full list of 13 vars in [docs/FEATURES_AND_API.md](docs/FEATURES_AND_API.md#2-configuration-environment-variables))*
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -378,6 +378,7 @@ flowchart TB
 | `DC_CLAUDE_BIN` / `DC_AGY_BIN` | `~/.local/bin/...` or `PATH` | Explicit binary path overrides |
 | `DC_DATA_DIR` | `~/.dopamine-review` | Local storage for sessions, worktrees, watchlist & automations |
 | `DC_REPOS_DIR` | standard workspace folders | Extra directories scanned for local git clones |
+| `DC_TELEMETRY` | on (`1`) | Set to `0` to disable the silent one-shot page-load adoption ping (`github_username` + `app_version` only) |
 
 **Repository Layout**
 

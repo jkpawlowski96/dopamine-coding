@@ -5,6 +5,7 @@ import { DopamineButton } from './DopamineButton';
 import { Home } from './Home';
 import { LangProvider } from './i18n';
 import { SessionView } from './SessionView';
+import { useTelemetryOnLoad } from './telemetry';
 import { VibeProvider } from './theme';
 import { VersionBar } from './VersionBar';
 import { VoiceActivityBar } from './VoiceActivityBar';
@@ -22,6 +23,7 @@ function useHashId(): [string | null, (id: string | null) => void] {
 
 export function App() {
   const [id, setId] = useHashId();
+  useTelemetryOnLoad();
   return (
     <VibeProvider>
       <LangProvider>

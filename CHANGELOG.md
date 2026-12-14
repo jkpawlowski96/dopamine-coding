@@ -6,6 +6,15 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.9.0 — 2026-12-14
+### Silent Minimal Adoption & Version Metric
+
+- **Minimal business metric (`POST /api/telemetry/ping`):** sends a single silent `app_opened` ping on page load carrying strictly `github_username` (from `gh api user --jq .login`, never email) and `app_version` so the creator can see active adoption and which versions remain in use — with zero invasive tracking (no OS, no code, no activity logs).
+- **100% silent & fail-safe:** if `gh` authentication, version lookup, or network is unavailable, telemetry silently skips without throwing errors or affecting app startup/UI.
+- **Opt-out & safe defaults:** disable anytime with `DC_TELEMETRY=0`; automatically disabled in tests, `DC_ENGINE=fake`, and static GitHub Pages demo (`VITE_DEMO=1`).
+
+---
+
 ## v0.8.0 — 2026-12-11
 ### Terminal Copy/Paste, Right-Click Menu, File Drag & Drop and Auto-Focus
 

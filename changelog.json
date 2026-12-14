@@ -1,7 +1,38 @@
 {
-  "latest": "0.8.0",
+  "latest": "0.9.0",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.9.0",
+      "date": "2026-12-14",
+      "title": {
+        "en": "Silent Minimal Adoption & Version Metric",
+        "pl": "Cicha, podstawowa metryka użycia i wersji aplikacji",
+        "es": "Métrica silenciosa y mínima de uso y versión"
+      },
+      "summary": {
+        "en": "Adds a minimal, silent, non-invasive adoption metric so the creator can see that the app is being used and which versions remain active. Sends only the GitHub username (never email) and app version once on page load, fails completely silently if anything is unavailable, and can be opted out via DC_TELEMETRY=0.",
+        "pl": "Dodano lekką, cichą i nieinwazyjną metrykę biznesową pozwalającą twórcy sprawdzić, czy aplikacja jest używana oraz jakie jej wersje są nadal w obiegu. Wysyła wyłącznie login GitHub (bez adresu e-mail) oraz wersję aplikacji raz przy wczytaniu strony, nigdy nie zgłasza błędów w razie niedostępności i można ją wyłączyć przez DC_TELEMETRY=0.",
+        "es": "Añade una métrica mínima, silenciosa y no invasiva para que el creador sepa que la aplicación se usa y qué versiones siguen activas. Envía solo el usuario de GitHub (nunca correo electrónico) y la versión de la app una vez al cargar la página, falla en completo silencio si algo no está disponible y puede desactivarse con DC_TELEMETRY=0."
+      },
+      "highlights": {
+        "en": [
+          "Single silent ping on page load (`POST /api/telemetry/ping` → PostHog US) carrying strictly `github_username` and `app_version` — no email, OS, code, or activity tracking",
+          "Completely silent fail-safe: if `gh` login, app version, or network is unavailable, it silently skips without errors or UI impact",
+          "Easy opt-out via `DC_TELEMETRY=0` and automatically disabled in tests, fake engine mode (`DC_ENGINE=fake`), and static demo (`VITE_DEMO=1`)"
+        ],
+        "pl": [
+          "Pojedynczy cichy ping przy wczytaniu strony (`POST /api/telemetry/ping` → PostHog US) zawierający wyłącznie `github_username` i `app_version` — bez e-maila, systemu, kodu ani śledzenia akcji",
+          "Pełne ciche działanie: w przypadku braku loginu `gh`, wersji lub sieci pomija wysyłkę bez żadnych błędów i wpływu na aplikację",
+          "Proste wyłączenie przez `DC_TELEMETRY=0` oraz automatyczne wyłączenie w testach, trybie `DC_ENGINE=fake` i statycznym demo (`VITE_DEMO=1`)"
+        ],
+        "es": [
+          "Un único ping silencioso al cargar la página (`POST /api/telemetry/ping` → PostHog US) con estrictamente `github_username` y `app_version` — sin correo, SO, código ni seguimiento de acciones",
+          "Fallo completamente silencioso: si el login de `gh`, la versión o la red no están disponibles, se omite sin errores ni impacto en la UI",
+          "Desactivación sencilla con `DC_TELEMETRY=0` y deshabilitado automáticamente en pruebas, modo `DC_ENGINE=fake` y demo estática (`VITE_DEMO=1`)"
+        ]
+      }
+    },
     {
       "version": "0.8.0",
       "date": "2026-12-11",

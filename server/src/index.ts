@@ -19,6 +19,7 @@ import { fetchReviewPrs } from './reviewPrs.js';
 import { buildPreview, publishPending, toMarkdown } from './publish.js';
 import { HttpError, SessionManager } from './sessions.js';
 import { Store } from './store.js';
+import { TelemetryClient } from './telemetry.js';
 import { AiTerminalManager } from './terminals.js';
 import { AppUpdater } from './updater.js';
 import { WatchedPrsManager } from './watchedPrs.js';
@@ -36,6 +37,7 @@ const updater = new AppUpdater();
 const airflow = new AirflowScheduler();
 const watchedPrs = new WatchedPrsManager();
 const terminals = new AiTerminalManager();
+const telemetry = new TelemetryClient();
 
 const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 60 * 1024 * 1024 });
 app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
@@ -83,6 +85,10 @@ const AirflowAiTaskPresetSchema = z.enum([
 const AirflowPrStatusFocusSchema = z.enum(['auto', 'action_needed', 'discussion', 'ci_and_risks', 'quick_tldr']);
 
 app.get('/api/health', async () => ({ ok: true, engine: engineLabel }));
+app.post('/api/telemetry/ping', async () => {
+  void telemetry.trackAppOpened().catch(() => {});
+  return { ok: true };
+});
 app.get('/api/providers', async () => getProvidersInfo());
 app.get('/api/version', async (req) => {
   const query = z

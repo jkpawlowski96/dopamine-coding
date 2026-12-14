@@ -80,6 +80,7 @@ All settings have sensible defaults — no `.env` file is required to get starte
 | `DC_FULL_CHECKOUT` | off | Set to `1` to disable sparse checkout and check out full repo trees for PR worktrees. |
 | `DC_LAUNCHD_SERVICE` | auto-detected from `XPC_SERVICE_NAME` | Explicit macOS `launchd` LaunchAgent label override for the GUI self-updater. |
 | `DC_DEBUG` | off | Set to `1` for verbose timing and AI call cost logs on the server. |
+| `DC_TELEMETRY` | on (`1`) | Set to `0` to disable the silent one-shot page-load adoption metric (sends strictly `github_username` and `app_version` to PostHog US; fails silently if unavailable; auto-disabled in tests, `DC_ENGINE=fake`, and `VITE_DEMO=1`). |
 
 Example:
 
@@ -123,6 +124,7 @@ Base URL: `http://127.0.0.1:4317` (also proxied at `http://localhost:5173/api/..
 ### System, Providers & Self-Updater
 ```text
 GET    /api/health                           API health & active default engine
+POST   /api/telemetry/ping                   Silent one-shot page-load adoption ping (`github_username` + `app_version` only)
 GET    /api/providers                        Detected AI CLIs (claude, agy) & available models
 GET    /api/version                          Git version, remote changelog & update check (?refresh=1)
 GET    /api/changelog                        Multilingual local & remote GitHub changelog entries (?refresh=1)
