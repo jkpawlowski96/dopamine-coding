@@ -121,6 +121,28 @@ Keep your Jira Cloud work right alongside your GitHub PRs using the official **A
 - **Unified Filter, Sort & Group Bar:** quick **`My`** toggle synced 1:1 with `Assigned to`, plus `Status`, `Priority`, `Type`, `Epic`, `Order by` (`Updated` / `Priority` / `Created` / `Status` / `Key`), `Group by` in List view, 30-item cap, 5-minute local + server cache with live countdown, and full **01 Hacker** HUD theming.
 - **Guided CLI Setup:** automatic detection of `acli` installation and auth status with copyable OS commands and direct link to the [official Atlassian CLI install guide](https://developer.atlassian.com/cloud/acli/guides/install-acli/).
 
+<p align="center">
+  <img src="docs/assets/screenshots/15-jira-boards-kanban.png" alt="Jira Cockpit Boards view showing pinned Spaces bar, searchable board dropdown, sprint selector, unified filters and full-width horizontal Kanban columns" width="100%" /><br />
+  <em>🗂️ Jira Boards — pinned <strong>Spaces</strong>, searchable <strong>Board dropdown</strong>, unified filter/sort bar, and full-width horizontal <strong>Kanban columns</strong> with 1-click redirect to Jira Cloud.</em>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/14-jira-tasks.png" alt="Jira Cockpit Tasks view with Spaces bar, unified My/Assigned/Status/Priority/Type/Epic/Order/Group filters and 5-minute cache indicator" width="100%" />
+      <br /><br />
+      <strong>☑️ Tasks, Backlog &amp; Epics + Unified Filters</strong><br />
+      Filter instantly with the synced <strong>My</strong> shortcut, <strong>Assigned to</strong>, <strong>Status</strong>, <strong>Priority</strong>, <strong>Type</strong>, <strong>Epic</strong>, <strong>Order by</strong>, and <strong>Group by</strong> (in List view) — cached for 5 minutes with a live countdown.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/16-jira-sprints.png" alt="Jira Cockpit Sprints view showing newest-first Sprint History, Active sprint on top, formatted Sprint Goal card and sprint task list" width="100%" />
+      <br /><br />
+      <strong>🏃 Sprint History &amp; Formatted Sprint Goals</strong><br />
+      Browse active and closed sprints from newest to oldest with an <strong>Active</strong> sprint pinned on top, a dedicated <strong>Sprint Goal</strong> &amp; stats card, and the sprint's task list right below.
+    </td>
+  </tr>
+</table>
+
 ---
 
 ### 4. 🎬 Swipeable AI Code Review Reels, Multi-Line `@mentions` & Smart Report & Send
@@ -166,7 +188,7 @@ Run real interactive **`claude`**, **`agy`** (Antigravity CLI), and local **`zsh
 Click the version pill in the bottom-right corner at any time to browse release notes from your currently installed version in **English, Polish, or Spanish**. Dopamine Coding automatically compares your version against GitHub's `main` changelog and displays a floating update banner with 1-click access to **Automatic 1-Click Script**, **AI Update Prompt**, or **Manual Terminal** instructions.
 
 <p align="center">
-  <img src="docs/assets/screenshots/10-changelog-modal.png" alt="Interactive Version History and Updates modal showing v0.7.0 changelog history and How to Update tab" width="84%" />
+  <img src="docs/assets/screenshots/10-changelog-modal.png" alt="Interactive Version History and Updates modal showing v0.11.1 changelog history and How to Update tab" width="84%" />
 </p>
 
 ---
@@ -227,7 +249,8 @@ Switch via the downward-opening **Vibe Dropdown** between **Dopamine** (vibrant 
 | --- | --- |
 | Scattered tabs, pings & blind spots | Unified **Command Panel** with live PR KPIs & event stream |
 | Constantly refreshing CI & reviews | **AI Automations**, **Voice Briefings** & intro chimes |
-| 12 open PR tabs across repos | Priority-sorted **My PRs**, **Review Radar (Teams)** & **Watchlist** |
+| 12 open PR tabs across repos | Priority-sorted **My PRs**, **Review Radar (Teams)** & **Watchlist** + guided `gh` CLI setup |
+| Slow Jira web UI across multiple projects | Fast local **Jira CLI (`acli`) Cockpit** with pinned **Spaces**, **Tasks**, **Boards**, **Sprints**, **Backlog** & **Epics** |
 | Exhausting 2,000-line raw diffs | Cinematic intro slides + swipeable **12×8 Code Review Reels** |
 | Writing repetitive review comments | One-tap decisions → AI-drafted inline comments ready to publish |
 
