@@ -6,6 +6,16 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.11.0 — 2026-12-14
+### Read-Only Jira CLI (acli) Cockpit, Spaces Bar & Guided GitHub/Jira CLI Setup
+
+- **Read-only Jira Cloud cockpit (`server/src/jira.ts`, `web/src/JiraBoard.tsx`):** new top-level **Jira** tab powered by Atlassian CLI (`acli`) with `/api/jira/status`, `/api/jira/projects`, `/api/jira/issues`, `/api/jira/issues/:key`, `/api/jira/boards`, and `/api/jira/boards/:id/items` endpoints, read-only issue preview (ADF description + comments), and 1-click redirect to Jira Cloud.
+- **Two-layer Spaces bar & 5 per-Space views:** pin your Jira Spaces left-to-right via **`+ Add Space`** (`acli jira project list --recent` + `--paginate`) and browse **Tasks** (excluding Epics), **Boards** (full-width horizontal Kanban + searchable board dropdown supporting name/project/ID/URL), **Sprints** (newest-first Sprint History with formatted Sprint Goals & task list), **Backlog**, and **Epics**.
+- **Unified filtering, sorting, grouping & 5-minute cache:** consistent toolbar across all 5 views with a **`My`** shortcut synced 1:1 with `Assigned to`, plus `Status`, `Priority`, `Type`, `Epic`, `Order by`, `Group by` (in List view), 30-item limit, 5-minute `localStorage` + server cache with live GitHub-style countdown (`⚡ cache 4m 30s`), and full 3-color **01 Hacker** HUD theming.
+- **Guided GitHub CLI (`gh`) & Jira CLI (`acli`) setup + official icons:** added `GET /api/github/status` and `GitHubCliGuide.tsx` (auto-warning banner on PRs & Code Review tabs + dedicated `GitHub CLI` sub-tab with OS install commands and official `cli.github.com` links), plus bundled official **Jira** and **GitHub** brand icons.
+
+---
+
 ## v0.10.0 — 2026-12-14
 ### Automatic Meeting Detection & Smart Voice Mute / Chime-Only Mode
 

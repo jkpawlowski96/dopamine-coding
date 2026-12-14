@@ -1,7 +1,38 @@
 {
-  "latest": "0.10.0",
+  "latest": "0.11.0",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.11.0",
+      "date": "2026-12-14",
+      "title": {
+        "en": "Read-Only Jira CLI (acli) Cockpit, Spaces Bar & Guided GitHub/Jira CLI Setup",
+        "pl": "Zakładka Jira CLI (acli) tylko do odczytu, pasek Spaces i przewodniki instalacji CLI",
+        "es": "Pestaña Jira CLI (acli) de solo lectura, barra de Spaces y guías de instalación CLI"
+      },
+      "summary": {
+        "en": "Adds a full read-only Jira Cloud cockpit powered by Atlassian CLI (`acli`) with a two-layer Spaces bar (`+ Add Space` dropdown), per-space Tasks / Boards / Sprints / Backlog / Epics views, unified filtering/sorting/grouping with a `My` shortcut, 5-minute local & server caching, 1-click redirect to Jira, official Jira & GitHub brand icons, and interactive CLI install/auth detection for both `acli` and `gh`.",
+        "pl": "Dodano pełną zakładkę Jira Cloud (tylko do odczytu) działającą przez Atlassian CLI (`acli`) z dwuwarstwowym paskiem Spaces (dropdown `+ Dodaj Space`), widokami Tasks / Boards / Sprints / Backlog / Epics w ramach wybranego Space, wspólnym filtrowaniem/sortowaniem/grupowaniem ze skrótem `Moje`, 5-minutowym cache i auto-odświeżaniem, 1-klik przekierowaniem do Jiry, oficjalnymi ikonami Jira i GitHub oraz kreatorami wykrywania i instalacji `acli` i `gh`.",
+        "es": "Añade una pestaña completa de Jira Cloud de solo lectura impulsada por Atlassian CLI (`acli`) con barra de Spaces (`+ Añadir Space`), vistas de Tasks / Boards / Sprints / Backlog / Epics por Space, filtros/orden/agrupación unificados con acceso rápido `Mías`, caché local y de servidor de 5 minutos, redirección en 1 clic a Jira, iconos oficiales de Jira y GitHub, y guías interactivas de instalación/autenticación para `acli` y `gh`."
+      },
+      "highlights": {
+        "en": [
+          "Two-layer Jira Cloud cockpit (`server/src/jira.ts`, `JiraBoard.tsx`): pin your Jira Spaces left-to-right via `+ Add Space` (`acli jira project list --recent` + `--paginate`) and switch between **Tasks**, **Boards** (full-width horizontal Kanban + searchable board dropdown), **Sprints** (newest-first Sprint History with formatted Sprint Goals), **Backlog**, and **Epics**",
+          "Unified filter, sort & group bar across all 5 Jira views: quick `My` toggle synced with `Assigned to`, plus Status, Priority, Type, Epic, `Order by` (Updated / Priority / Created / Status / Key), `Group by` in List view, 30-item cap, 5-minute local/server cache with live countdown, and full 3-color 01 Hacker HUD styling",
+          "Guided CLI detection & setup for both Atlassian CLI (`acli`, linking to official Atlassian docs) and GitHub CLI (`gh`, `GET /api/github/status`, linking to `cli.github.com`), plus official Jira & GitHub icons bundled locally"
+        ],
+        "pl": [
+          "Dwuwarstwowy kokpit Jira Cloud (`server/src/jira.ts`, `JiraBoard.tsx`): przypinaj swoje Spaces od lewej do prawej przez `+ Dodaj Space` (`acli jira project list --recent` + `--paginate`) i przełączaj między **Tasks**, **Boards** (pełnoszerokościowy Kanban z poziomym przewijaniem i wyszukiwalnym dropdownem boardów), **Sprints** (historia sprintów od najnowszego z formatowanymi celami sprintu), **Backlog** i **Epics**",
+          "Wspólny pasek filtrów, sortowania i grupowania na wszystkich 5 widokach Jiry: skrót `Moje` zsynchronizowany z `Assigned to`, filtry Status / Priority / Type / Epic, `Order by` (Aktualizacja / Priorytet / Utworzono / Status / Klucz), `Group by` na liście, limit 30 elementów, 5-minutowy cache z żywym licznikiem oraz pełne wsparcie 3 kolorów HUD w trybie 01 Hacker",
+          "Wykrywanie i instrukcje instalacji/logowania dla Atlassian CLI (`acli` z linkiem do oficjalnej dokumentacji) oraz GitHub CLI (`gh`, `GET /api/github/status`, z linkiem do `cli.github.com`) oraz lokalnie spakowane oficjalne ikony Jira i GitHub"
+        ],
+        "es": [
+          "Cabina de Jira Cloud en dos capas (`server/src/jira.ts`, `JiraBoard.tsx`): fija tus Spaces de izquierda a derecha con `+ Añadir Space` (`acli jira project list --recent` + `--paginate`) y cambia entre **Tasks**, **Boards** (Kanban horizontal a ancho completo con desplegable buscable), **Sprints** (historial de sprints con objetivos formateados), **Backlog** y **Epics**",
+          "Barra unificada de filtros, orden y agrupación en las 5 vistas de Jira: acceso rápido `Mías` sincronizado con `Assigned to`, filtros de Estado / Prioridad / Tipo / Epic, `Order by`, `Group by` en vista lista, límite de 30 ítems, caché de 5 min con contador en vivo y soporte completo para los 3 colores HUD de 01 Hacker",
+          "Detección y guías paso a paso para Atlassian CLI (`acli`) y GitHub CLI (`gh`, `GET /api/github/status`) con enlaces oficiales, además de iconos oficiales de Jira y GitHub incluidos en local"
+        ]
+      }
+    },
     {
       "version": "0.10.0",
       "date": "2026-12-14",

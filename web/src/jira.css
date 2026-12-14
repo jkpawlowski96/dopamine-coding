@@ -1,0 +1,1836 @@
+/* Jira Cockpit (Read-Only Atlassian CLI / acli tab) */
+
+.my-prs-board.jira-board {
+  max-width: none;
+  width: 100%;
+  padding: 12px 20px 48px;
+}
+
+.jira-board .jira-shell {
+  gap: 14px;
+  width: 100%;
+}
+
+.jira-readonly-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: 999px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  border: 1px solid var(--border);
+}
+
+.jira-site-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--text);
+  background: color-mix(in srgb, #2684ff 14%, var(--panel));
+  border: 1px solid color-mix(in srgb, #2684ff 40%, var(--border));
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.jira-site-pill:hover {
+  transform: translateY(-1px);
+  border-color: #2684ff;
+}
+
+.jira-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+}
+
+.jira-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jira-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.jira-btn.primary {
+  background: linear-gradient(135deg, #2684ff, #4c9aff);
+  color: #fff;
+  border-color: transparent;
+}
+
+.jira-btn.primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.jira-btn.secondary {
+  background: var(--panel);
+  color: var(--text);
+}
+
+.jira-btn.secondary:hover:not(:disabled),
+.jira-btn.secondary.on {
+  border-color: color-mix(in srgb, var(--accent, #2684ff) 60%, var(--border));
+  background: color-mix(in srgb, #2684ff 14%, var(--panel));
+}
+
+.jira-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Layer 1: Space Bar (Pinned Spaces left-to-right + Add Space dropdown) */
+.jira-space-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+}
+
+.jira-space-tab-wrap {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.jira-space-tab-wrap.on {
+  border-color: #2684ff;
+  background: color-mix(in srgb, #2684ff 16%, var(--panel));
+}
+
+.jira-space-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.jira-space-tab-wrap .jira-space-tab {
+  border: none;
+  background: transparent;
+  padding-right: 6px;
+}
+
+.jira-space-tab:hover {
+  color: var(--text);
+}
+
+.jira-space-tab.on {
+  color: var(--text);
+  border-color: #2684ff;
+  background: color-mix(in srgb, #2684ff 16%, var(--panel));
+}
+
+.jira-space-tab-wrap .jira-space-tab.on {
+  border: none;
+  background: transparent;
+}
+
+.jira-space-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4c9aff;
+}
+
+.jira-space-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jira-space-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.jira-space-remove:hover {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.jira-add-space-wrap {
+  position: relative;
+}
+
+.jira-add-space-btn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #4c9aff;
+  background: color-mix(in srgb, #2684ff 10%, transparent);
+  border: 1px dashed color-mix(in srgb, #2684ff 55%, var(--border));
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.jira-add-space-btn:hover,
+.jira-add-space-btn.open {
+  background: color-mix(in srgb, #2684ff 18%, var(--panel));
+  border-style: solid;
+  border-color: #2684ff;
+}
+
+.jira-space-dropdown {
+  min-width: 300px;
+  right: auto;
+}
+
+/* Sub-tabs */
+.jira-subnav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.jira-sub-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.jira-sub-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+
+.jira-sub-btn.on {
+  color: var(--text);
+  background: color-mix(in srgb, #2684ff 14%, var(--panel));
+  border-color: color-mix(in srgb, #2684ff 45%, var(--border));
+}
+
+.jira-sub-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.jira-sub-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.jira-setup-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.jira-setup-dot.ok {
+  background: #22c55e;
+}
+
+.jira-setup-dot.warn {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+}
+
+/* Scope & JQL */
+.jira-tasks-wrap,
+.jira-boards-wrap,
+.jira-setup-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jira-scope-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.jira-scope-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.jira-scope-btn:hover {
+  color: var(--text);
+}
+
+.jira-scope-btn.on {
+  color: #fff;
+  background: #2684ff;
+  border-color: #2684ff;
+}
+
+.jira-jql-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jira-jql-input {
+  flex: 1;
+  min-width: 260px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+/* KPI Strip */
+.jira-kpi-strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jira-kpi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.jira-kpi-chip strong {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.jira-kpi-chip.on {
+  border-color: #2684ff;
+  background: color-mix(in srgb, #2684ff 14%, var(--panel));
+  color: var(--text);
+}
+
+.jira-kpi-chip.cat-todo strong {
+  color: #94a3b8;
+}
+
+.jira-kpi-chip.cat-progress strong {
+  color: #38bdf8;
+}
+
+.jira-kpi-chip.cat-done strong {
+  color: #22c55e;
+}
+
+.jira-kpi-chip.cat-high strong {
+  color: #f97316;
+}
+
+/* Toolbar */
+.jira-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jira-my-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+
+.jira-my-btn:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, #2684ff 55%, var(--border));
+}
+
+.jira-my-btn.on {
+  color: #fff;
+  background: #2684ff;
+  border-color: #2684ff;
+}
+
+.jira-grouped-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.jira-group-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jira-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.jira-search-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+.jira-select {
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+.jira-layout-toggle {
+  display: inline-flex;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.jira-layout-toggle button {
+  padding: 7px 11px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jira-layout-toggle button.on {
+  color: var(--text);
+  background: color-mix(in srgb, #2684ff 18%, var(--panel));
+}
+
+/* Table */
+.jira-table-wrap {
+  width: 100%;
+  max-height: 620px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 65%, transparent);
+}
+
+.jira-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.jira-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.jira-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  vertical-align: middle;
+}
+
+.jira-row {
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.jira-row:hover {
+  background: color-mix(in srgb, #2684ff 8%, var(--panel));
+}
+
+.jira-row:last-child td {
+  border-bottom: none;
+}
+
+.jira-cell-key {
+  white-space: nowrap;
+}
+
+.jira-type-ico {
+  margin-right: 6px;
+}
+
+.jira-key-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: #4c9aff;
+}
+
+.jira-cell-summary {
+  min-width: 260px;
+}
+
+.jira-summary-text {
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.jira-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.jira-label-chip,
+.jira-parent-chip {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 65%, var(--panel));
+  color: var(--muted);
+}
+
+.jira-parent-chip {
+  color: #a78bfa;
+  border-color: color-mix(in srgb, #a78bfa 40%, var(--border));
+}
+
+.jira-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.jira-status-pill.cat-todo {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.18);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.jira-status-pill.cat-progress {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}
+
+.jira-status-pill.cat-done {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.38);
+}
+
+.jira-status-pill.cat-unknown {
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+:root[data-theme='light'] .jira-status-pill.cat-todo {
+  color: #475569;
+}
+
+:root[data-theme='light'] .jira-status-pill.cat-progress {
+  color: #0369a1;
+}
+
+:root[data-theme='light'] .jira-status-pill.cat-done {
+  color: #15803d;
+}
+
+.jira-prio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.jira-prio-pill.prio-highest {
+  color: #ef4444;
+}
+
+.jira-prio-pill.prio-high {
+  color: #f97316;
+}
+
+.jira-prio-pill.prio-medium {
+  color: var(--muted);
+}
+
+.jira-prio-pill.prio-low {
+  color: #38bdf8;
+}
+
+.jira-assignee-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.jira-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.jira-cell-updated {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.jira-col-action {
+  width: 48px;
+  text-align: center;
+}
+
+.jira-ext-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  transition: all 0.12s ease;
+}
+
+.jira-ext-btn:hover {
+  color: #fff;
+  background: #2684ff;
+  border-color: #2684ff;
+}
+
+/* Kanban Columns — jeden wiersz od lewej do prawej z poziomym przewijaniem */
+.jira-kanban {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 12px;
+  align-items: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 10px;
+  width: 100%;
+  scrollbar-width: thin;
+}
+
+.jira-kanban-col {
+  flex: 1 0 280px;
+  min-width: 280px;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+}
+
+.jira-kanban-col-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.jira-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.jira-status-dot.cat-todo {
+  background: #94a3b8;
+}
+
+.jira-status-dot.cat-progress {
+  background: #38bdf8;
+}
+
+.jira-status-dot.cat-done {
+  background: #22c55e;
+}
+
+.jira-status-dot.cat-unknown {
+  background: var(--muted);
+}
+
+.jira-kanban-col-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  flex: 1;
+}
+
+.jira-kanban-col-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  border: 1px solid var(--border);
+}
+
+.jira-kanban-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jira-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 78%, var(--panel));
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.jira-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, #2684ff 60%, var(--border));
+}
+
+.jira-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jira-card-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4c9aff;
+}
+
+.jira-card-ext {
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.jira-card-ext:hover {
+  color: #4c9aff;
+}
+
+.jira-card-summary {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.jira-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.jira-card-assignee {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Boards picker */
+.jira-board-picker {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jira-board-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.jira-board-pill.on {
+  border-color: #2684ff;
+  background: color-mix(in srgb, #2684ff 16%, var(--panel));
+}
+
+.jira-board-type {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--muted);
+}
+
+.jira-board-proj {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #4c9aff;
+}
+
+.jira-board-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+}
+
+.jira-board-dropdown-wrap {
+  position: relative;
+  min-width: min(360px, 100%);
+  flex: 1 1 320px;
+  max-width: 520px;
+}
+
+.jira-board-dropdown-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.jira-board-dropdown-trigger:hover,
+.jira-board-dropdown-trigger.open {
+  border-color: #2684ff;
+  box-shadow: 0 0 0 2px rgba(38, 132, 255, 0.18);
+}
+
+.jira-board-dropdown-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.jira-board-dropdown-k {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.jira-board-dropdown-val {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+
+.jira-board-dropdown-caret {
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.jira-board-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+}
+
+.jira-board-dropdown-search {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.jira-board-dropdown-search input {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.jira-board-dropdown-list {
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+}
+
+.jira-board-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.jira-board-dropdown-item:hover {
+  background: color-mix(in srgb, #2684ff 12%, var(--panel));
+}
+
+.jira-board-dropdown-item.on {
+  background: color-mix(in srgb, #2684ff 20%, var(--panel));
+  color: #4c9aff;
+}
+
+.jira-board-dropdown-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jira-board-dropdown-item-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.jira-board-dropdown-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.jira-board-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jira-board-source-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.jira-board-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.jira-sprint-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Sprint History List (Active on top, newest -> oldest) */
+.jira-sprint-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 75%, transparent);
+}
+
+.jira-sprint-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.jira-sprint-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.jira-sprint-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 78%, var(--panel));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.jira-sprint-row:hover {
+  border-color: color-mix(in srgb, #2684ff 55%, var(--border));
+}
+
+.jira-sprint-row.on {
+  border-color: #2684ff;
+  background: color-mix(in srgb, #2684ff 14%, var(--panel));
+}
+
+.jira-sprint-row.st-active {
+  border-color: color-mix(in srgb, #22c55e 45%, var(--border));
+}
+
+.jira-sprint-row.st-active.on {
+  border-color: #22c55e;
+  background: color-mix(in srgb, #22c55e 12%, var(--panel));
+}
+
+.jira-sprint-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.jira-sprint-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.jira-sprint-badge.st-active {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.jira-sprint-badge.st-closed {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  border: 1px solid var(--border);
+}
+
+.jira-sprint-badge.st-future {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+}
+
+.jira-sprint-row-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  flex: 1;
+  min-width: 180px;
+}
+
+.jira-sprint-row-dates {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.jira-sprint-row-goal {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.jira-sprint-row.compact {
+  padding: 7px 11px;
+}
+
+/* Selected Sprint Info & Formatted Sprint Goals Card */
+.jira-sprint-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, #2684ff 32%, var(--border));
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+}
+
+.jira-sprint-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.jira-sprint-summary-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.jira-sprint-summary-title h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.jira-sprint-summary-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jira-sprint-stat {
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.jira-sprint-stat strong {
+  color: var(--text);
+}
+
+.jira-sprint-stat.cat-progress strong {
+  color: #38bdf8;
+}
+
+.jira-sprint-stat.cat-done strong {
+  color: #4ade80;
+}
+
+.jira-sprint-goal-box {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 75%, var(--panel));
+  border: 1px solid var(--border);
+}
+
+.jira-sprint-goal-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.jira-sprint-goal-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.jira-sprint-goal-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--text);
+}
+
+/* CLI Setup Guide */
+.jira-setup-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+}
+
+.jira-setup-banner.warn {
+  background: color-mix(in srgb, #f59e0b 12%, var(--panel));
+  border-color: color-mix(in srgb, #f59e0b 45%, var(--border));
+}
+
+.jira-setup-banner.ok {
+  background: color-mix(in srgb, #22c55e 12%, var(--panel));
+  border-color: color-mix(in srgb, #22c55e 45%, var(--border));
+}
+
+.jira-setup-banner-text strong {
+  display: block;
+  font-size: 14.5px;
+  margin-bottom: 3px;
+}
+
+.jira-setup-banner-text p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.jira-setup-banner-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jira-setup-steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.jira-step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+}
+
+.jira-step-card.done {
+  border-color: color-mix(in srgb, #22c55e 40%, var(--border));
+}
+
+.jira-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.jira-step-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.jira-step-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.jira-step-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.jira-step-pill.ok {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.jira-step-pill.pending {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.jira-os-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.jira-os-btn {
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.jira-os-btn.on {
+  color: #fff;
+  background: #2684ff;
+  border-color: #2684ff;
+}
+
+.jira-docs-link {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #4c9aff;
+  text-decoration: none;
+}
+
+.jira-docs-link:hover {
+  text-decoration: underline;
+}
+
+.jira-cmd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jira-cmd-box {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #0b1020 88%, var(--bg));
+  border: 1px solid var(--border);
+}
+
+:root[data-theme='light'] .jira-cmd-box {
+  background: #f1f5f9;
+}
+
+.jira-cmd-box pre {
+  margin: 0;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.jira-copy-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.jira-copy-btn:hover {
+  border-color: #2684ff;
+}
+
+.jira-auth-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jira-auth-option-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.jira-diag-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.jira-diag-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.jira-diag-box pre {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+
+/* Empty / Loading / Error */
+.jira-empty,
+.jira-loading {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.jira-loading.small {
+  padding: 16px;
+}
+
+.jira-error-box {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.jira-muted {
+  color: var(--muted);
+}
+
+/* Read-Only Detail Modal */
+.jira-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 8, 20, 0.68);
+  backdrop-filter: blur(6px);
+}
+
+.jira-modal {
+  width: min(760px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.jira-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jira-modal-key-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jira-modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.jira-modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.jira-modal-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+.jira-meta-k {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.jira-meta-v {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.jira-modal-labels {
+  margin-top: -4px;
+}
+
+.jira-modal-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jira-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.jira-modal-section h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.jira-desc-pre,
+.jira-comment-body {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.jira-desc-pre {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+.jira-comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jira-comment-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+.jira-comment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.jira-comment-head strong {
+  color: var(--text);
+}
+
+.gh-cli-compact-wrap {
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto 12px;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Oficjalne logo GitHub (czarny PNG) — automatyczna inwersja na ciemnych motywach */
+.github-brand-icon {
+  filter: invert(1) brightness(0.95);
+}
+
+:root[data-theme='light'] .github-brand-icon {
+  filter: none;
+}
+
+:root[data-vibe='hacker'] .github-brand-icon {
+  filter: invert(1) brightness(1.05);
+}
+
+/* ===== 01 HACKER HUD OVERRIDES (respektuje wszystkie 3 kolory HUD: green / red / blue) ===== */
+[data-vibe='hacker'] .jira-board .jira-shell,
+[data-vibe='hacker'] .jira-space-bar,
+[data-vibe='hacker'] .jira-board-header-bar,
+[data-vibe='hacker'] .jira-kanban-col,
+[data-vibe='hacker'] .jira-card,
+[data-vibe='hacker'] .jira-sprint-history,
+[data-vibe='hacker'] .jira-sprint-row,
+[data-vibe='hacker'] .jira-sprint-summary-card,
+[data-vibe='hacker'] .jira-sprint-goal-box,
+[data-vibe='hacker'] .jira-step-card,
+[data-vibe='hacker'] .jira-table-wrap,
+[data-vibe='hacker'] .jira-board-dropdown-menu,
+[data-vibe='hacker'] .jira-modal {
+  border-radius: 6px;
+}
+
+[data-vibe='hacker'] .jira-btn.primary,
+[data-vibe='hacker'] .jira-scope-btn.on,
+[data-vibe='hacker'] .jira-my-btn.on,
+[data-vibe='hacker'] .jira-os-btn.on,
+[data-vibe='hacker'] .jira-ext-btn:hover {
+  background: var(--h-primary);
+  color: var(--h-on-accent);
+  border-color: var(--h-bright);
+  box-shadow: 0 0 12px rgba(var(--h-rgb), 0.3);
+}
+
+[data-vibe='hacker'] .jira-site-pill,
+[data-vibe='hacker'] .jira-sub-btn.on,
+[data-vibe='hacker'] .jira-space-tab.on,
+[data-vibe='hacker'] .jira-space-tab-wrap.on,
+[data-vibe='hacker'] .jira-kpi-chip.on,
+[data-vibe='hacker'] .jira-layout-toggle button.on,
+[data-vibe='hacker'] .jira-btn.secondary.on,
+[data-vibe='hacker'] .jira-board-dropdown-item.on,
+[data-vibe='hacker'] .jira-sprint-row.on,
+[data-vibe='hacker'] .jira-sprint-summary-card {
+  background: rgba(var(--h-rgb), 0.14);
+  border-color: rgba(var(--h-rgb), 0.55);
+  color: var(--h-bright);
+}
+
+[data-vibe='hacker'] .jira-add-space-btn {
+  color: var(--h-primary);
+  background: rgba(var(--h-rgb), 0.08);
+  border-color: rgba(var(--h-rgb), 0.45);
+}
+
+[data-vibe='hacker'] .jira-add-space-btn:hover,
+[data-vibe='hacker'] .jira-add-space-btn.open,
+[data-vibe='hacker'] .jira-board-dropdown-trigger:hover,
+[data-vibe='hacker'] .jira-board-dropdown-trigger.open,
+[data-vibe='hacker'] .jira-card:hover,
+[data-vibe='hacker'] .jira-sprint-row:hover,
+[data-vibe='hacker'] .jira-btn.secondary:hover:not(:disabled),
+[data-vibe='hacker'] .jira-copy-btn:hover {
+  border-color: var(--h-bright);
+  box-shadow: 0 0 10px rgba(var(--h-rgb), 0.25);
+}
+
+[data-vibe='hacker'] .jira-row:hover,
+[data-vibe='hacker'] .jira-board-dropdown-item:hover {
+  background: rgba(var(--h-rgb), 0.1);
+}
+
+[data-vibe='hacker'] .jira-key-code,
+[data-vibe='hacker'] .jira-card-key,
+[data-vibe='hacker'] .jira-space-key,
+[data-vibe='hacker'] .jira-board-proj,
+[data-vibe='hacker'] .jira-docs-link,
+[data-vibe='hacker'] .jira-card-ext:hover,
+[data-vibe='hacker'] .jira-parent-chip {
+  color: var(--h-primary);
+}
+
+[data-vibe='hacker'] .jira-parent-chip {
+  border-color: rgba(var(--h-rgb), 0.35);
+}
+
+[data-vibe='hacker'] .jira-status-pill.cat-progress,
+[data-vibe='hacker'] .jira-sprint-badge.st-future {
+  color: var(--h-bright);
+  background: rgba(var(--h-rgb), 0.14);
+  border-color: rgba(var(--h-rgb), 0.45);
+}
+
+[data-vibe='hacker'] .jira-status-dot.cat-progress,
+[data-vibe='hacker'] .jira-live-dot,
+[data-vibe='hacker'] .jira-setup-dot.ok {
+  background: var(--h-bright);
+  box-shadow: 0 0 8px rgba(var(--h-rgb), 0.85);
+}
+
+[data-vibe='hacker'] .jira-kpi-chip.cat-progress strong,
+[data-vibe='hacker'] .jira-sprint-stat.cat-progress strong,
+[data-vibe='hacker'] .jira-prio-pill.prio-low {
+  color: var(--h-primary);
+}
+
+[data-vibe='hacker'] .jira-cmd-box {
+  background: var(--h-term-bg);
+  border-color: rgba(var(--h-rgb), 0.3);
+}
+
+[data-vibe='hacker'] .jira-cmd-box code {
+  color: var(--h-bright);
+}

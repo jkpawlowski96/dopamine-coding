@@ -41,8 +41,8 @@
 [Docs](#-documentation--guides)
 
 <p>
-  <strong>One local-first cockpit for your entire GitHub day: Command Panel → Live AI Terminals &amp; Shell → AI &amp; Voice Automations → PR Boards &amp; Radar → Swipeable Code Review Reels.</strong><br />
-  <em>Runs 100% on your machine via <code>gh</code> + local <code>claude</code> or <code>agy</code> CLI — zero cloud, zero noise.</em>
+  <strong>One local-first cockpit for your entire GitHub &amp; Jira day: Command Panel → Live AI Terminals &amp; Shell → AI &amp; Voice Automations → PR Boards &amp; Radar → Jira CLI Cockpit → Swipeable Code Review Reels.</strong><br />
+  <em>Runs 100% on your machine via <code>gh</code> + <code>acli</code> + local <code>claude</code> or <code>agy</code> CLI — zero cloud, zero noise.</em>
 </p>
 
 </div>
@@ -100,7 +100,7 @@ Replace a dozen scattered GitHub tabs with fast, priority-sorted tables across e
       <img src="docs/assets/screenshots/05b-review-radar.png" alt="Review Radar table showing Re-review needed, Reply needed, GitHub team filters and one-click Review" width="100%" />
       <br /><br />
       <strong>👀 Review Radar (User + GitHub Teams) &amp; Watchlist</strong><br />
-      Highlights PRs needing your attention — direct requests, <strong>GitHub Teams</strong> (<code>read:org</code>), new commits since your last review, threads awaiting reply, plus a dedicated <strong>Watch</strong> tab for any PR link.
+      Highlights PRs needing your attention — direct requests, <strong>GitHub Teams</strong> (<code>read:org</code>), new commits since your last review, threads awaiting reply, plus a dedicated <strong>Watch</strong> tab and built-in <strong>GitHub CLI (<code>gh</code>)</strong> status &amp; install guide.
     </td>
   </tr>
 </table>
@@ -109,6 +109,17 @@ Replace a dozen scattered GitHub tabs with fast, priority-sorted tables across e
   <img src="docs/assets/screenshots/12-pr-preview-diff.png" alt="In-App PR Preview window showing Files Changed unified diffs, file tree sidebar, embedded inline review comments and Open on GitHub action bar" width="94%" /><br />
   <em>📄 Dynamic In-App PR Preview — inspect <strong>Files Changed diffs</strong> with <strong>inline review comments</strong> right beneath code lines, <strong>Discussion</strong> (safe GitHub HTML, tables &amp; <code>&lt;details&gt;</code>), <strong>CI Checks</strong>, and <strong>Commits</strong> without leaving Dopamine Coding.</em>
 </p>
+
+---
+
+### 3b. 🎫 Jira CLI (`acli`) Read-Only Cockpit — Spaces, Tasks, Boards, Sprints, Backlog & Epics
+
+Keep your Jira Cloud work right alongside your GitHub PRs using the official **Atlassian CLI (`acli`)** — 100% local, read-only, with 1-click redirect straight to Jira:
+
+- **Two-Layer Spaces Bar:** pin your Jira Spaces left-to-right via **`+ Add Space`** (`acli jira project list --recent` + `--paginate`) and switch effortlessly between them.
+- **5 Per-Space Views:** **Tasks** (tasks, stories, bugs, subtasks), **Boards** (full-width horizontal Kanban + searchable board dropdown supporting name, project key, ID or Jira board URL), **Sprints** (newest-first Sprint History with formatted Sprint Goals & task list), **Backlog**, and **Epics**.
+- **Unified Filter, Sort & Group Bar:** quick **`My`** toggle synced 1:1 with `Assigned to`, plus `Status`, `Priority`, `Type`, `Epic`, `Order by` (`Updated` / `Priority` / `Created` / `Status` / `Key`), `Group by` in List view, 30-item cap, 5-minute local + server cache with live countdown, and full **01 Hacker** HUD theming.
+- **Guided CLI Setup:** automatic detection of `acli` installation and auth status with copyable OS commands and direct link to the [official Atlassian CLI install guide](https://developer.atlassian.com/cloud/acli/guides/install-acli/).
 
 ---
 

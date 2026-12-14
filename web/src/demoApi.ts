@@ -19,10 +19,23 @@ import {
   AppVersionInfo,
   CustomComment,
   CreateAiTerminalRequest,
+  GitHubCliStatus,
   GitHubMentionUser,
   GitHubMentionsResponse,
   GitHubReviewEvent,
   GitHubTeamInfo,
+  JiraBoardItem,
+  JiraBoardItemsResponse,
+  JiraBoardsResponse,
+  JiraCliStatus,
+  JiraIssueDetail,
+  JiraIssueItem,
+  JiraIssueScope,
+  JiraIssuesCounts,
+  JiraIssuesResponse,
+  JiraProjectItem,
+  JiraProjectsResponse,
+  JiraSprintItem,
   LaunchTerminalRequest,
   LaunchTerminalResponse,
   LocalEnvInfo,
@@ -1526,6 +1539,146 @@ export const demoApi = {
     fetchedAt: new Date().toISOString(),
     prs: clone(demoWatchedPrs),
   }),
+  githubStatus: async (_refresh = false): Promise<GitHubCliStatus> => ({
+    installed: true,
+    version: '2.65.0',
+    authenticated: true,
+    login: 'alex-dev',
+    host: 'github.com',
+    scopes: ['repo', 'read:org', 'gist'],
+    platform: 'darwin',
+    rawStatus: 'github.com\n  ✓ Logged in to github.com account alex-dev (keyring)\n  - Token scopes: \'gist\', \'read:org\', \'repo\'',
+    checkedAt: new Date().toISOString(),
+  }),
+  jiraStatus: async (_refresh = false): Promise<JiraCliStatus> => ({
+    installed: true,
+    version: '1.3.42-stable',
+    authenticated: true,
+    site: 'acme-engineering.atlassian.net',
+    siteUrl: 'https://acme-engineering.atlassian.net',
+    email: 'alex.dev@acme.io',
+    authType: 'oauth',
+    platform: 'darwin',
+    rawStatus: 'Site: acme-engineering.atlassian.net\nEmail: alex.dev@acme.io\nAuth Type: oauth',
+    checkedAt: new Date().toISOString(),
+  }),
+  jiraProjects: async (_refresh = false): Promise<JiraProjectsResponse> => ({
+    site: 'acme-engineering.atlassian.net',
+    siteUrl: 'https://acme-engineering.atlassian.net',
+    projects: clone(DEMO_JIRA_PROJECTS),
+    fetchedAt: new Date().toISOString(),
+  }),
+  jiraIssues: async (
+    opts: { scope?: JiraIssueScope; jql?: string; project?: string; limit?: number; refresh?: boolean } = {},
+  ): Promise<JiraIssuesResponse> => {
+    const scope: JiraIssueScope = opts.scope ?? 'open';
+    let filtered = DEMO_JIRA_ISSUES.slice();
+    if (scope === 'open') {
+      filtered = filtered.filter((i) => i.assignee?.email === 'alex.dev@acme.io' && i.statusCategory !== 'done' && i.issueType !== 'Epic');
+    } else if (scope === 'space_all') {
+      filtered = filtered.filter((i) => i.statusCategory !== 'done' && i.issueType !== 'Epic');
+    } else if (scope === 'assigned') {
+      filtered = filtered.filter((i) => i.assignee?.email === 'alex.dev@acme.io' && i.issueType !== 'Epic');
+    } else if (scope === 'reported') {
+      filtered = filtered.filter((i) => i.reporter?.email === 'alex.dev@acme.io');
+    } else if (scope === 'epics') {
+      filtered = filtered.filter((i) => i.issueType === 'Epic');
+    } else if (scope === 'backlog') {
+      filtered = filtered.filter((i) => i.statusCategory === 'todo' && i.issueType !== 'Epic');
+    }
+    if (opts.project?.trim()) {
+      const p = opts.project.trim().toUpperCase();
+      filtered = filtered.filter((i) => i.projectKey.toUpperCase() === p);
+    }
+    if (scope === 'custom' && opts.jql?.trim()) {
+      const q = opts.jql.trim().toLowerCase();
+      filtered = filtered.filter(
+        (i) =>
+          i.key.toLowerCase().includes(q) ||
+          i.summary.toLowerCase().includes(q) ||
+          i.projectKey.toLowerCase().includes(q) ||
+          i.status.toLowerCase().includes(q),
+      );
+    }
+    const counts = computeDemoJiraCounts(filtered);
+    return {
+      scope,
+      jql:
+        scope === 'custom' && opts.jql?.trim()
+          ? opts.jql.trim()
+          : scope === 'assigned'
+            ? 'assignee = currentUser() ORDER BY updated DESC'
+            : scope === 'reported'
+              ? 'reporter = currentUser() ORDER BY updated DESC'
+              : scope === 'recent'
+                ? 'updated >= -14d ORDER BY updated DESC'
+                : scope === 'epics'
+                  ? 'issuetype = Epic ORDER BY updated DESC'
+                  : scope === 'backlog'
+                    ? 'statusCategory != Done AND sprint is EMPTY AND issuetype != Epic ORDER BY priority DESC, updated DESC'
+                    : 'assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC',
+      site: 'acme-engineering.atlassian.net',
+      siteUrl: 'https://acme-engineering.atlassian.net',
+      items: clone(filtered),
+      counts,
+      projects: [...new Set(filtered.map((i) => i.projectKey))].sort(),
+      statuses: [...new Set(filtered.map((i) => i.status))],
+      fetchedAt: new Date().toISOString(),
+    };
+  },
+  jiraIssueDetail: async (key: string, _refresh = false): Promise<JiraIssueDetail> => {
+    const found = DEMO_JIRA_ISSUES.find((i) => i.key.toUpperCase() === key.toUpperCase()) ?? DEMO_JIRA_ISSUES[0];
+    return {
+      ...clone(found),
+      description:
+        DEMO_JIRA_DESCRIPTIONS[found.key] ??
+        '### Context\nPart of Q4 platform reliability milestone.\n\n### Acceptance Criteria\n- Idempotency key validated on every retry\n- Metrics emitted to Datadog\n- Zero regressions in checkout e2e suite',
+      comments: [
+        {
+          id: 'c-1',
+          author: 'Marek Kowalski',
+          body: 'Linked PR #418 covers the outbox worker changes. Ready for final QA check.',
+          createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+        },
+        {
+          id: 'c-2',
+          author: 'Elena Gomez',
+          body: 'Staging load test passed at 2.4k req/s with 0 duplicate deliveries.',
+          createdAt: new Date(Date.now() - 45 * 60_000).toISOString(),
+        },
+      ],
+      fetchedAt: new Date().toISOString(),
+    };
+  },
+  jiraBoards: async (_opts = {}): Promise<JiraBoardsResponse> => ({
+    site: 'acme-engineering.atlassian.net',
+    siteUrl: 'https://acme-engineering.atlassian.net',
+    boards: clone(DEMO_JIRA_BOARDS),
+    fetchedAt: new Date().toISOString(),
+  }),
+  jiraBoardItems: async (
+    boardId: number,
+    opts: { sprintId?: number; projectKey?: string; boardName?: string; boardType?: string; refresh?: boolean } = {},
+  ): Promise<JiraBoardItemsResponse> => {
+    const board = DEMO_JIRA_BOARDS.find((b) => b.id === boardId) ?? DEMO_JIRA_BOARDS[0];
+    const sprints = board.type === 'scrum' ? DEMO_JIRA_SPRINTS[board.id] ?? [] : [];
+    const selectedSprint =
+      (opts.sprintId ? sprints.find((s) => s.id === opts.sprintId) : undefined) ??
+      sprints.find((s) => s.state === 'active') ??
+      sprints[0];
+    const items = DEMO_JIRA_ISSUES.filter((i) => !board.projectKey || i.projectKey === board.projectKey);
+    return {
+      board: clone(board),
+      sprints: clone(sprints),
+      selectedSprintId: selectedSprint?.id,
+      source: selectedSprint ? 'sprint' : 'project_jql',
+      jql: selectedSprint ? undefined : `project = "${board.projectKey}" ORDER BY updated DESC`,
+      items: clone(items),
+      counts: computeDemoJiraCounts(items),
+      statuses: [...new Set(items.map((i) => i.status))],
+      fetchedAt: new Date().toISOString(),
+    };
+  },
   prDetails: async (url: string, _refresh = false): Promise<PrDetailPreview> => {
     await new Promise((r) => setTimeout(r, 180));
     const matched =
@@ -2358,3 +2511,311 @@ export function subscribeDemoTerminals(onChange: () => void): () => void {
 }
 
 export { DEMO_PR_URL };
+
+const DEMO_JIRA_SITE = 'https://acme-engineering.atlassian.net';
+
+const DEMO_JIRA_PROJECTS: JiraProjectItem[] = [
+  {
+    id: '10001',
+    key: 'PAY',
+    name: 'Payments API',
+    projectTypeKey: 'software',
+    url: `${DEMO_JIRA_SITE}/jira/software/c/projects/PAY/boards`,
+  },
+  {
+    id: '10002',
+    key: 'WEB',
+    name: 'Web Checkout',
+    projectTypeKey: 'software',
+    url: `${DEMO_JIRA_SITE}/jira/software/c/projects/WEB/boards`,
+  },
+  {
+    id: '10003',
+    key: 'PLAT',
+    name: 'Platform & DX',
+    projectTypeKey: 'software',
+    url: `${DEMO_JIRA_SITE}/jira/software/c/projects/PLAT/boards`,
+  },
+];
+
+const DEMO_JIRA_BOARDS: JiraBoardItem[] = [
+  {
+    id: 42,
+    name: 'PAY · Payments Core Scrum',
+    type: 'scrum',
+    projectKey: 'PAY',
+    projectName: 'Payments API',
+    url: `${DEMO_JIRA_SITE}/jira/software/c/projects/PAY/boards/42`,
+  },
+  {
+    id: 58,
+    name: 'WEB · Checkout Kanban',
+    type: 'kanban',
+    projectKey: 'WEB',
+    projectName: 'Web Checkout',
+    url: `${DEMO_JIRA_SITE}/jira/software/c/projects/WEB/boards/58`,
+  },
+  {
+    id: 71,
+    name: 'PLAT · Developer Experience',
+    type: 'scrum',
+    projectKey: 'PLAT',
+    projectName: 'Platform & DX',
+    url: `${DEMO_JIRA_SITE}/jira/software/c/projects/PLAT/boards/71`,
+  },
+];
+
+const DEMO_JIRA_SPRINTS: Record<number, JiraSprintItem[]> = {
+  42: [
+    {
+      id: 301,
+      name: 'PAY Sprint 24 · Outbox & Reliability',
+      state: 'active',
+      startDate: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+      endDate: new Date(Date.now() + 8 * 86_400_000).toISOString(),
+      goal: 'Ship idempotent Stripe webhook outbox and eliminate 429 retry storms.',
+    },
+    {
+      id: 300,
+      name: 'PAY Sprint 23 · Webhook Signing Rotation',
+      state: 'closed',
+      startDate: new Date(Date.now() - 20 * 86_400_000).toISOString(),
+      endDate: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+      goal: 'Zero-downtime signing secret rotation and retry metrics.',
+    },
+    {
+      id: 299,
+      name: 'PAY Sprint 22 · Ledger Idempotency',
+      state: 'closed',
+      startDate: new Date(Date.now() - 34 * 86_400_000).toISOString(),
+      endDate: new Date(Date.now() - 20 * 86_400_000).toISOString(),
+      goal: 'Eliminate duplicate payout ledger entries on gateway timeouts.',
+    },
+    {
+      id: 302,
+      name: 'PAY Sprint 25 · Multi-Currency Ledger',
+      state: 'future',
+      goal: 'Support EUR/PLN/USD settlement reconciliation.',
+    },
+  ],
+  71: [
+    {
+      id: 410,
+      name: 'PLAT Sprint 19 · CLI & Local Ops',
+      state: 'active',
+      startDate: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+      endDate: new Date(Date.now() + 10 * 86_400_000).toISOString(),
+      goal: 'Integrate Jira CLI read-only cockpit into Dopamine Coding.',
+    },
+    {
+      id: 409,
+      name: 'PLAT Sprint 18 · AI Terminals Split View',
+      state: 'closed',
+      startDate: new Date(Date.now() - 18 * 86_400_000).toISOString(),
+      endDate: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+      goal: 'Ship POSIX PTY multi-terminal grid with session cost tracking.',
+    },
+  ],
+};
+
+const DEMO_JIRA_ISSUES: JiraIssueItem[] = [
+  {
+    key: 'PAY-418',
+    summary: 'Idempotent Stripe webhook outbox queue with dead-letter replay',
+    status: 'In Review',
+    statusCategory: 'in_progress',
+    priority: 'High',
+    issueType: 'Story',
+    projectKey: 'PAY',
+    projectName: 'Payments API',
+    assignee: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    reporter: { displayName: 'Elena Gomez', email: 'elena@acme.io' },
+    labels: ['payments', 'reliability', 'stripe'],
+    parentKey: 'PAY-390',
+    parentSummary: 'Q4 Webhook Reliability',
+    createdAt: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 35 * 60_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/PAY-418`,
+  },
+  {
+    key: 'PAY-422',
+    summary: 'Fix exponential backoff jitter on 429 burst from PSP gateway',
+    status: 'In Progress',
+    statusCategory: 'in_progress',
+    priority: 'Highest',
+    issueType: 'Bug',
+    projectKey: 'PAY',
+    projectName: 'Payments API',
+    assignee: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    reporter: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    labels: ['incident-followup', 'sdk'],
+    createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/PAY-422`,
+  },
+  {
+    key: 'PAY-425',
+    summary: 'Add Prometheus histogram for outbox dispatch latency',
+    status: 'To Do',
+    statusCategory: 'todo',
+    priority: 'Medium',
+    issueType: 'Task',
+    projectKey: 'PAY',
+    projectName: 'Payments API',
+    assignee: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    reporter: { displayName: 'Marek Kowalski', email: 'marek@acme.io' },
+    labels: ['observability'],
+    createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 18 * 3_600_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/PAY-425`,
+  },
+  {
+    key: 'PAY-409',
+    summary: 'Rotate webhook signing secret without zero-downtime drop',
+    status: 'Done',
+    statusCategory: 'done',
+    priority: 'High',
+    issueType: 'Task',
+    projectKey: 'PAY',
+    projectName: 'Payments API',
+    assignee: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    reporter: { displayName: 'Elena Gomez', email: 'elena@acme.io' },
+    labels: ['security'],
+    createdAt: new Date(Date.now() - 11 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/PAY-409`,
+  },
+  {
+    key: 'WEB-204',
+    summary: 'Upgrade Vite 6 & unify dark/light CSS design tokens across checkout',
+    status: 'In Progress',
+    statusCategory: 'in_progress',
+    priority: 'High',
+    issueType: 'Story',
+    projectKey: 'WEB',
+    projectName: 'Web Checkout',
+    assignee: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    reporter: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    labels: ['frontend', 'design-system'],
+    createdAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 4 * 3_600_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/WEB-204`,
+  },
+  {
+    key: 'WEB-211',
+    summary: 'Prevent double-submit on Apple Pay modal when network stalls',
+    status: 'To Do',
+    statusCategory: 'todo',
+    priority: 'High',
+    issueType: 'Bug',
+    projectKey: 'WEB',
+    projectName: 'Web Checkout',
+    assignee: { displayName: 'Marek Kowalski', email: 'marek@acme.io' },
+    reporter: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    labels: ['checkout', 'apple-pay'],
+    createdAt: new Date(Date.now() - 1 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 7 * 3_600_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/WEB-211`,
+  },
+  {
+    key: 'PLAT-112',
+    summary: 'Add read-only Jira CLI (acli) tab with boards, statuses & setup guide',
+    status: 'In Review',
+    statusCategory: 'in_progress',
+    priority: 'Medium',
+    issueType: 'Story',
+    projectKey: 'PLAT',
+    projectName: 'Platform & DX',
+    assignee: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    reporter: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    labels: ['dx', 'jira-cli'],
+    createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 15 * 60_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/PLAT-112`,
+  },
+  {
+    key: 'PLAT-108',
+    summary: 'Document Atlassian CLI installation for macOS, Linux & Windows',
+    status: 'To Do',
+    statusCategory: 'todo',
+    priority: 'Low',
+    issueType: 'Task',
+    projectKey: 'PLAT',
+    projectName: 'Platform & DX',
+    assignee: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    reporter: { displayName: 'Elena Gomez', email: 'elena@acme.io' },
+    labels: ['docs'],
+    createdAt: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 1 * 86_400_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/PLAT-108`,
+  },
+  {
+    key: 'PAY-390',
+    summary: 'Q4 Webhook Reliability & Idempotent Outbox Architecture',
+    status: 'In Progress',
+    statusCategory: 'in_progress',
+    priority: 'High',
+    issueType: 'Epic',
+    projectKey: 'PAY',
+    projectName: 'Payments API',
+    assignee: { displayName: 'Elena Gomez', email: 'elena@acme.io' },
+    reporter: { displayName: 'Elena Gomez', email: 'elena@acme.io' },
+    labels: ['q4-okr', 'reliability'],
+    createdAt: new Date(Date.now() - 30 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/PAY-390`,
+  },
+  {
+    key: 'WEB-200',
+    summary: 'Checkout v3 Design System & Vite 6 Migration',
+    status: 'In Progress',
+    statusCategory: 'in_progress',
+    priority: 'Medium',
+    issueType: 'Epic',
+    projectKey: 'WEB',
+    projectName: 'Web Checkout',
+    assignee: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    reporter: { displayName: 'Marek Kowalski', email: 'marek@acme.io' },
+    labels: ['frontend', 'migration'],
+    createdAt: new Date(Date.now() - 21 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 6 * 3_600_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/WEB-200`,
+  },
+  {
+    key: 'PLAT-100',
+    summary: 'Local-First Developer Cockpit (GitHub + Jira CLI)',
+    status: 'To Do',
+    statusCategory: 'todo',
+    priority: 'High',
+    issueType: 'Epic',
+    projectKey: 'PLAT',
+    projectName: 'Platform & DX',
+    assignee: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    reporter: { displayName: 'Alex Dev', email: 'alex.dev@acme.io' },
+    labels: ['dx', 'cli'],
+    createdAt: new Date(Date.now() - 14 * 86_400_000).toISOString(),
+    updatedAt: new Date(Date.now() - 1 * 86_400_000).toISOString(),
+    url: `${DEMO_JIRA_SITE}/browse/PLAT-100`,
+  },
+];
+
+const DEMO_JIRA_DESCRIPTIONS: Record<string, string> = {
+  'PAY-418':
+    '### Problem\nStripe webhooks occasionally arrive out-of-order or get retried during DB failovers.\n\n### Solution\n- Persist incoming events in `webhook_outbox` with unique `stripe_event_id`\n- Process asynchronously with bounded concurrency\n- Provide dead-letter replay endpoint for ops',
+  'PLAT-112':
+    '### Goal\nExpose a fast, local-first read-only Jira tab powered by Atlassian CLI (`acli`).\n\n### Scope\n- Guided `acli` install & auth walkthrough\n- My Tasks view (status filters, priorities, JQL)\n- Boards & Sprints view (Kanban columns by status + table)\n- 1-click redirect to Jira Cloud',
+};
+
+function computeDemoJiraCounts(items: JiraIssueItem[]): JiraIssuesCounts {
+  let todo = 0;
+  let inProgress = 0;
+  let done = 0;
+  let highPriority = 0;
+  for (const item of items) {
+    if (item.statusCategory === 'todo') todo++;
+    else if (item.statusCategory === 'in_progress') inProgress++;
+    else if (item.statusCategory === 'done') done++;
+    if (/^(highest|high|critical|blocker)$/i.test(item.priority)) highPriority++;
+  }
+  return { total: items.length, todo, inProgress, done, highPriority };
+}

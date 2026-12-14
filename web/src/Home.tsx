@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { AiModelOption, AiProvider, AiProviderInfo, ReviewPrItem, ReviewTone, SessionSummary } from '@dr/shared';
+import type { AiModelOption, AiProvider, AiProviderInfo, GitHubCliStatus, ReviewPrItem, ReviewTone, SessionSummary } from '@dr/shared';
 import { api, DEMO_PR_URL, IS_DEMO } from './api';
-import { ArrowRight, CheckIcon, CorporateArt, Logo, PrIcon, ProviderIcon, SarcasticArt } from './icons';
+import { ArrowRight, CheckIcon, CorporateArt, GitHubIcon, JiraIcon, Logo, PrIcon, ProviderIcon, SarcasticArt } from './icons';
 import { burst, centerOf, toast } from './fx';
 import { LangToggle, useLang } from './i18n';
 import { AiHubBoard } from './AiHubBoard';
 import { AiTerminalsBoard } from './AiTerminalsBoard';
 import { AutomationsBoard, useAutomations } from './AutomationsBoard';
+import { GitHubCliGuide } from './GitHubCliGuide';
 import { HomeHub } from './HomeHub';
+import { JiraBoard, prefetchJiraOpenCount } from './JiraBoard';
 import { MacBookReviewMock } from './MacBookReviewMock';
 import { MyPrsBoard, prefetchMyPrsOpen } from './MyPrsBoard';
 import { prefetchReviewPrsOpen, ReviewRadarBoard, type ReviewPrefetchSummary } from './ReviewRadarBoard';
@@ -102,15 +104,18 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const [wipeCache, setWipeCache] = useState(false);
   const [resetting, setResetting] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
-  const [homeView, setHomeView] = useState<'start' | 'panel' | 'ai' | 'terminals' | 'review' | 'prs' | 'automations'>(() =>
+  const [homeView, setHomeView] = useState<'start' | 'panel' | 'ai' | 'terminals' | 'review' | 'prs' | 'jira' | 'automations'>(() =>
     readSaved('dr.hasEnteredPanel') === '1' ? 'panel' : 'start',
   );
+  const [jiraCount, setJiraCount] = useState<number | null>(null);
+  const [ghStatus, setGhStatus] = useState<GitHubCliStatus | null>(null);
+  const [ghChecking, setGhChecking] = useState(false);
   const [activeTerminalsCount, setActiveTerminalsCount] = useState<number>(0);
   const [focusTerminalId, setFocusTerminalId] = useState<string | null>(null);
   const [reviewSub, setReviewSub] = useState<'new' | 'recent'>('new');
-  const [prsSub, setPrsSub] = useState<'mine' | 'reviews' | 'both' | 'watch'>(() => {
+  const [prsSub, setPrsSub] = useState<'mine' | 'reviews' | 'both' | 'watch' | 'cli'>(() => {
     const saved = readSaved('dr.prsSub');
-    return saved === 'mine' || saved === 'reviews' || saved === 'both' || saved === 'watch' ? saved : 'mine';
+    return saved === 'mine' || saved === 'reviews' || saved === 'both' || saved === 'watch' || saved === 'cli' ? saved : 'mine';
   });
   const [myPrsCount, setMyPrsCount] = useState<number | null>(null);
   const [watchedCount, setWatchedCount] = useState<number | null>(null);
@@ -167,6 +172,13 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     prefetchWatchedPrsData(false).then((res) => {
       if (res) setWatchedCount(res.totalCount);
     });
+    prefetchJiraOpenCount().then((n) => {
+      if (n !== null) setJiraCount(n);
+    });
+    api
+      .githubStatus(false)
+      .then(setGhStatus)
+      .catch(() => undefined);
     api
       .providers()
       .then((info) => {
@@ -283,14 +295,44 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     }
   };
 
-  const selectPrsSub = (next: 'mine' | 'reviews' | 'both' | 'watch') => {
+  const recheckGhStatus = () => {
+    setGhChecking(true);
+    api
+      .githubStatus(true)
+      .then((s) => {
+        setGhStatus(s);
+        if (s.installed && s.authenticated) {
+          toast(
+            lang === 'pl'
+              ? `✅ GitHub CLI (gh) połączone${s.login ? ` jako @${s.login}` : ''}`
+              : lang === 'es'
+                ? `✅ GitHub CLI (gh) conectado${s.login ? ` como @${s.login}` : ''}`
+                : `✅ GitHub CLI (gh) connected${s.login ? ` as @${s.login}` : ''}`,
+            'ok',
+          );
+          prefetchMyPrsOpen().then((n) => {
+            if (n !== null) setMyPrsCount(n);
+          });
+          prefetchReviewPrsOpen().then((summary) => {
+            if (summary !== null) setReviewSummary(summary);
+          });
+          prefetchWatchedPrsData(true).then((res) => {
+            if (res) setWatchedCount(res.totalCount);
+          });
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => setGhChecking(false));
+  };
+
+  const selectPrsSub = (next: 'mine' | 'reviews' | 'both' | 'watch' | 'cli') => {
     setPrsSub(next);
     writeSaved('dr.prsSub', next);
   };
 
   const switchHomeView = (
-    next: 'start' | 'panel' | 'ai' | 'terminals' | 'review' | 'prs' | 'automations',
-    opts?: { reviewSub?: 'new' | 'recent'; prsSub?: 'mine' | 'reviews' | 'both' | 'watch' },
+    next: 'start' | 'panel' | 'ai' | 'terminals' | 'review' | 'prs' | 'jira' | 'automations',
+    opts?: { reviewSub?: 'new' | 'recent'; prsSub?: 'mine' | 'reviews' | 'both' | 'watch' | 'cli' },
   ) => {
     setStep('url');
     setHomeView(next);
@@ -416,14 +458,26 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             className={`nav-mode-btn ${homeView === 'prs' ? 'on' : ''}`}
             onClick={() => switchHomeView('prs')}
           >
-            {isHacker ? '[PR] ' : '🔀 '}
-            {t.prsNav}
+            {isHacker ? '[PR] ' : <GitHubIcon size={15} />}
+            {' '}{t.prsNav}
             {myPrsCount !== null && <span className="nav-prs-badge subtle">{myPrsCount}</span>}
             {reviewAttentionCount !== null && reviewAttentionCount > 0 && (
               <span className="nav-prs-badge urgent" title={t.reviewRadarNav}>
                 {reviewAttentionCount}
               </span>
             )}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={homeView === 'jira'}
+            className={`nav-mode-btn ${homeView === 'jira' ? 'on' : ''}`}
+            onClick={() => switchHomeView('jira')}
+            title="Jira CLI (acli)"
+          >
+            {isHacker ? '[JRA] ' : <JiraIcon size={15} />}
+            {' '}Jira
+            {jiraCount !== null && <span className="nav-prs-badge subtle">{jiraCount}</span>}
           </button>
           <button
             type="button"
@@ -648,10 +702,42 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
                     <span className="nav-prs-badge subtle">{watchedCount}</span>
                   )}
                 </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={prsSub === 'cli'}
+                  className={`review-sub-btn ${prsSub === 'cli' ? 'on' : ''}`}
+                  onClick={() => selectPrsSub('cli')}
+                >
+                  {isHacker ? '[GH] ' : <GitHubIcon size={14} />}
+                  {' '}GitHub CLI
+                  {ghStatus && (
+                    <span
+                      className={`jira-setup-dot ${ghStatus.installed && ghStatus.authenticated ? 'ok' : 'warn'}`}
+                    />
+                  )}
+                </button>
               </div>
             </div>
 
-            {prsSub === 'mine' ? (
+            {prsSub !== 'cli' && (
+              <GitHubCliGuide
+                compact
+                status={ghStatus}
+                checking={ghChecking}
+                onRecheck={recheckGhStatus}
+                onOpenFullGuide={() => selectPrsSub('cli')}
+              />
+            )}
+
+            {prsSub === 'cli' ? (
+              <GitHubCliGuide
+                status={ghStatus}
+                checking={ghChecking}
+                onRecheck={recheckGhStatus}
+                onGoToPrs={() => selectPrsSub('mine')}
+              />
+            ) : prsSub === 'mine' ? (
               <MyPrsBoard
                 focused
                 onToggleFocus={() => switchHomeView('panel')}
@@ -700,10 +786,18 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
               </div>
             )}
           </div>
+        ) : homeView === 'jira' ? (
+          <JiraBoard onOpenCountChange={setJiraCount} />
         ) : homeView === 'automations' ? (
           <AutomationsBoard />
         ) : (
           <div className="review-mode-wrap">
+            <GitHubCliGuide
+              compact
+              status={ghStatus}
+              checking={ghChecking}
+              onRecheck={recheckGhStatus}
+            />
             {sessions.length > 0 && (
               <div className="review-subnav-wrap">
                 <div className="review-subnav" role="tablist" aria-label={t.codeReviewNav}>

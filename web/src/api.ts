@@ -16,8 +16,16 @@ import type {
   AppVersionInfo,
   CustomComment,
   CreateAiTerminalRequest,
+  GitHubCliStatus,
   GitHubMentionsResponse,
   GitHubReviewEvent,
+  JiraBoardItemsResponse,
+  JiraBoardsResponse,
+  JiraCliStatus,
+  JiraIssueDetail,
+  JiraIssueScope,
+  JiraIssuesResponse,
+  JiraProjectsResponse,
   LaunchTerminalRequest,
   LaunchTerminalResponse,
   LocalEnvInfo,
@@ -107,6 +115,47 @@ const httpApi = {
   },
   watchedPrs: (refresh = false) =>
     req<WatchedPrsResponse>('GET', `/api/github/watched-prs${refresh ? '?refresh=1' : ''}`),
+  githubStatus: (refresh = false) =>
+    req<GitHubCliStatus>('GET', `/api/github/status${refresh ? '?refresh=1' : ''}`),
+  jiraStatus: (refresh = false) =>
+    req<JiraCliStatus>('GET', `/api/jira/status${refresh ? '?refresh=1' : ''}`),
+  jiraProjects: (refresh = false) =>
+    req<JiraProjectsResponse>('GET', `/api/jira/projects${refresh ? '?refresh=1' : ''}`),
+  jiraIssues: (opts: { scope?: JiraIssueScope; jql?: string; project?: string; limit?: number; refresh?: boolean } = {}) => {
+    const params = new URLSearchParams();
+    if (opts.scope) params.set('scope', opts.scope);
+    if (opts.jql?.trim()) params.set('jql', opts.jql.trim());
+    if (opts.project?.trim()) params.set('project', opts.project.trim());
+    if (opts.limit) params.set('limit', String(opts.limit));
+    if (opts.refresh) params.set('refresh', '1');
+    const qs = params.toString();
+    return req<JiraIssuesResponse>('GET', `/api/jira/issues${qs ? `?${qs}` : ''}`);
+  },
+  jiraIssueDetail: (key: string, refresh = false) =>
+    req<JiraIssueDetail>('GET', `/api/jira/issues/${encodeURIComponent(key)}${refresh ? '?refresh=1' : ''}`),
+  jiraBoards: (opts: { name?: string; project?: string; projects?: string[]; type?: string; refresh?: boolean } = {}) => {
+    const params = new URLSearchParams();
+    if (opts.name?.trim()) params.set('name', opts.name.trim());
+    if (opts.project?.trim()) params.set('project', opts.project.trim());
+    if (opts.projects?.length) params.set('projects', opts.projects.join(','));
+    if (opts.type?.trim()) params.set('type', opts.type.trim());
+    if (opts.refresh) params.set('refresh', '1');
+    const qs = params.toString();
+    return req<JiraBoardsResponse>('GET', `/api/jira/boards${qs ? `?${qs}` : ''}`);
+  },
+  jiraBoardItems: (
+    boardId: number,
+    opts: { sprintId?: number; projectKey?: string; boardName?: string; boardType?: string; refresh?: boolean } = {},
+  ) => {
+    const params = new URLSearchParams();
+    if (opts.sprintId) params.set('sprintId', String(opts.sprintId));
+    if (opts.projectKey?.trim()) params.set('projectKey', opts.projectKey.trim());
+    if (opts.boardName?.trim()) params.set('boardName', opts.boardName.trim());
+    if (opts.boardType?.trim()) params.set('boardType', opts.boardType.trim());
+    if (opts.refresh) params.set('refresh', '1');
+    const qs = params.toString();
+    return req<JiraBoardItemsResponse>('GET', `/api/jira/boards/${boardId}/items${qs ? `?${qs}` : ''}`);
+  },
   prDetails: (url: string, refresh = false) => {
     const params = new URLSearchParams({ url });
     if (refresh) params.set('refresh', '1');

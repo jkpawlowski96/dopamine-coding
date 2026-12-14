@@ -11,7 +11,16 @@ import { ClaudeCliEngine } from './engine/claudeEngine.js';
 import { FakeEngine } from './engine/fakeEngine.js';
 import { getProvidersInfo, resolveDefaultProvider, RouterEngine } from './engine/providers.js';
 import { dcEnv } from './env.js';
+import { getGitHubCliStatus } from './github.js';
 import { fetchGitHubMentionUsers } from './githubMentions.js';
+import {
+  fetchJiraBoardItems,
+  fetchJiraBoards,
+  fetchJiraIssueDetail,
+  fetchJiraIssues,
+  fetchJiraProjects,
+  getJiraStatus,
+} from './jira.js';
 import { launchInTerminal, pickDirectory, resolveLocalEnv } from './localAction.js';
 import { fetchMyPrs } from './myPrs.js';
 import { fetchPrDetails } from './prDetails.js';
@@ -824,6 +833,108 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/publish', async (req) =>
     sessions.stopGenerating(req.params.id);
   }
   return { url };
+});
+
+/* ===== GitHub CLI (gh) Diagnostics ===== */
+
+app.get('/api/github/status', async (req) => {
+  const query = z
+    .object({ refresh: z.enum(['0', '1', 'true', 'false']).optional() })
+    .parse(req.query ?? {});
+  return getGitHubCliStatus(query.refresh === '1' || query.refresh === 'true');
+});
+
+/* ===== Jira CLI (acli) Read-Only Routes ===== */
+
+const JiraScopeSchema = z.enum(['open', 'space_all', 'assigned', 'reported', 'recent', 'epics', 'backlog', 'custom']);
+
+app.get('/api/jira/status', async (req) => {
+  const query = z
+    .object({ refresh: z.enum(['0', '1', 'true', 'false']).optional() })
+    .parse(req.query ?? {});
+  return getJiraStatus(query.refresh === '1' || query.refresh === 'true');
+});
+
+app.get('/api/jira/projects', async (req) => {
+  const query = z
+    .object({ refresh: z.enum(['0', '1', 'true', 'false']).optional() })
+    .parse(req.query ?? {});
+  return fetchJiraProjects(query.refresh === '1' || query.refresh === 'true');
+});
+
+app.get('/api/jira/issues', async (req) => {
+  const query = z
+    .object({
+      scope: JiraScopeSchema.optional(),
+      jql: z.string().max(2000).optional(),
+      project: z.string().max(40).optional(),
+      limit: z.coerce.number().int().min(1).max(150).optional(),
+      refresh: z.enum(['0', '1', 'true', 'false']).optional(),
+    })
+    .parse(req.query ?? {});
+  return fetchJiraIssues({
+    scope: query.scope ?? 'open',
+    jql: query.jql,
+    project: query.project,
+    limit: query.limit,
+    refresh: query.refresh === '1' || query.refresh === 'true',
+  });
+});
+
+app.get<{ Params: { key: string } }>('/api/jira/issues/:key', async (req) => {
+  const query = z
+    .object({ refresh: z.enum(['0', '1', 'true', 'false']).optional() })
+    .parse(req.query ?? {});
+  return fetchJiraIssueDetail(req.params.key, query.refresh === '1' || query.refresh === 'true');
+});
+
+app.get('/api/jira/boards', async (req) => {
+  const query = z
+    .object({
+      name: z.string().max(300).optional(),
+      project: z.string().max(40).optional(),
+      projects: z.string().max(300).optional(),
+      type: z.enum(['scrum', 'kanban', 'simple']).optional(),
+      refresh: z.enum(['0', '1', 'true', 'false']).optional(),
+    })
+    .parse(req.query ?? {});
+  const projects = query.projects
+    ? query.projects
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : undefined;
+  return fetchJiraBoards({
+    name: query.name,
+    project: query.project,
+    projects,
+    type: query.type,
+    refresh: query.refresh === '1' || query.refresh === 'true',
+  });
+});
+
+app.get<{ Params: { id: string } }>('/api/jira/boards/:id/items', async (req) => {
+  const boardId = Number(req.params.id);
+  if (!Number.isInteger(boardId) || boardId <= 0) {
+    throw new HttpError(400, 'Invalid board ID');
+  }
+  const query = z
+    .object({
+      sprintId: z.coerce.number().int().positive().optional(),
+      projectKey: z.string().max(40).optional(),
+      boardName: z.string().max(200).optional(),
+      boardType: z.string().max(40).optional(),
+      refresh: z.enum(['0', '1', 'true', 'false']).optional(),
+    })
+    .parse(req.query ?? {});
+  return fetchJiraBoardItems({
+    boardId,
+    sprintId: query.sprintId,
+    projectKey: query.projectKey,
+    boardName: query.boardName,
+    boardType: query.boardType,
+    refresh: query.refresh === '1' || query.refresh === 'true',
+  });
 });
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {

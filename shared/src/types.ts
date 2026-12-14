@@ -1144,6 +1144,153 @@ export interface PrDetailPreview {
   fetchedAt: string;
 }
 
+/** ===== GitHub CLI (gh) Diagnostics ===== */
+
+export interface GitHubCliStatus {
+  installed: boolean;
+  version?: string;
+  authenticated: boolean;
+  login?: string;
+  host?: string;
+  scopes?: string[];
+  platform: string;
+  rawStatus?: string;
+  error?: string;
+  checkedAt: string;
+}
+
+/** ===== Jira CLI (acli) Read-Only Integration ===== */
+
+export type JiraStatusCategory = 'todo' | 'in_progress' | 'done' | 'unknown';
+
+export type JiraIssueScope = 'open' | 'space_all' | 'assigned' | 'reported' | 'recent' | 'epics' | 'backlog' | 'custom';
+
+export interface JiraCliStatus {
+  installed: boolean;
+  version?: string;
+  authenticated: boolean;
+  site?: string;
+  siteUrl?: string;
+  email?: string;
+  authType?: string;
+  platform: string;
+  rawStatus?: string;
+  error?: string;
+  checkedAt: string;
+}
+
+export interface JiraUser {
+  displayName: string;
+  email?: string;
+  avatarUrl?: string;
+}
+
+export interface JiraIssueItem {
+  key: string;
+  summary: string;
+  status: string;
+  statusCategory: JiraStatusCategory;
+  priority: string;
+  issueType: string;
+  projectKey: string;
+  projectName?: string;
+  assignee?: JiraUser | null;
+  reporter?: JiraUser | null;
+  labels: string[];
+  parentKey?: string;
+  parentSummary?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  url: string;
+}
+
+export interface JiraIssuesCounts {
+  total: number;
+  todo: number;
+  inProgress: number;
+  done: number;
+  highPriority: number;
+}
+
+export interface JiraIssuesResponse {
+  scope: JiraIssueScope;
+  jql: string;
+  site?: string;
+  siteUrl?: string;
+  items: JiraIssueItem[];
+  counts: JiraIssuesCounts;
+  projects: string[];
+  statuses: string[];
+  fetchedAt: string;
+}
+
+export interface JiraProjectItem {
+  id?: string;
+  key: string;
+  name: string;
+  projectTypeKey?: string;
+  avatarUrl?: string;
+  url: string;
+}
+
+export interface JiraProjectsResponse {
+  site?: string;
+  siteUrl?: string;
+  projects: JiraProjectItem[];
+  fetchedAt: string;
+}
+
+export interface JiraBoardItem {
+  id: number;
+  name: string;
+  type: 'scrum' | 'kanban' | 'simple' | string;
+  projectKey?: string;
+  projectName?: string;
+  url: string;
+}
+
+export interface JiraBoardsResponse {
+  site?: string;
+  siteUrl?: string;
+  boards: JiraBoardItem[];
+  fetchedAt: string;
+}
+
+export interface JiraSprintItem {
+  id: number;
+  name: string;
+  state: 'active' | 'future' | 'closed' | string;
+  startDate?: string;
+  endDate?: string;
+  goal?: string;
+}
+
+export interface JiraBoardItemsResponse {
+  board: JiraBoardItem;
+  sprints: JiraSprintItem[];
+  selectedSprintId?: number;
+  source: 'sprint' | 'project_jql';
+  jql?: string;
+  items: JiraIssueItem[];
+  counts: JiraIssuesCounts;
+  statuses: string[];
+  fetchedAt: string;
+}
+
+export interface JiraIssueComment {
+  id?: string;
+  author: string;
+  avatarUrl?: string;
+  body: string;
+  createdAt?: string;
+}
+
+export interface JiraIssueDetail extends JiraIssueItem {
+  description: string;
+  comments: JiraIssueComment[];
+  fetchedAt: string;
+}
+
 export { GRID, defaultLayout } from './layout';
 export { compareSemver, parseChangelogFile, entriesFromCurrentVersion, newerEntriesThan } from './changelog';
 export {
