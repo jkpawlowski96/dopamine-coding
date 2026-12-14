@@ -1435,6 +1435,23 @@ export function JiraBoard({ onOpenCountChange }: JiraBoardProps) {
     );
   };
 
+  const resolveIssueUrl = (item: JiraIssueItem): string => {
+    if (status?.siteUrl && (!item.url || item.url.includes('atl-paas.net') || item.url.includes('api.atlassian.com'))) {
+      return `${status.siteUrl}/browse/${encodeURIComponent(item.key)}`;
+    }
+    return item.url || (status?.siteUrl ? `${status.siteUrl}/browse/${encodeURIComponent(item.key)}` : '');
+  };
+
+  const resolveBoardUrl = (board: JiraBoardItem): string => {
+    const pk = board.projectKey || activeSpace;
+    if (status?.siteUrl && (!board.url || board.url.includes('atl-paas.net') || board.url.includes('api.atlassian.com'))) {
+      return pk
+        ? `${status.siteUrl}/jira/software/c/projects/${encodeURIComponent(pk)}/boards/${board.id}`
+        : `${status.siteUrl}/secure/RapidBoard.jspa?rapidView=${board.id}`;
+    }
+    return board.url;
+  };
+
   const renderIssueRows = (items: JiraIssueItem[]) =>
     items.map((item) => {
       const prio = priorityMeta(item.priority);
@@ -1483,9 +1500,9 @@ export function JiraBoard({ onOpenCountChange }: JiraBoardProps) {
           </td>
           <td className="jira-cell-updated">{relativeTime(item.updatedAt, lang)}</td>
           <td className="jira-col-action" onClick={(e) => e.stopPropagation()}>
-            {item.url && (
+            {resolveIssueUrl(item) && (
               <a
-                href={item.url}
+                href={resolveIssueUrl(item)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="jira-ext-btn"
@@ -1616,9 +1633,9 @@ export function JiraBoard({ onOpenCountChange }: JiraBoardProps) {
                         <span title={item.issueType}>{issueTypeEmoji(item.issueType, isHacker)}</span>{' '}
                         {item.key}
                       </span>
-                      {item.url && (
+                      {resolveIssueUrl(item) && (
                         <a
-                          href={item.url}
+                          href={resolveIssueUrl(item)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="jira-card-ext"
@@ -2292,9 +2309,9 @@ export function JiraBoard({ onOpenCountChange }: JiraBoardProps) {
                           </select>
                         </label>
                       )}
-                      {selectedBoard.url && (
+                      {resolveBoardUrl(selectedBoard) && (
                         <a
-                          href={selectedBoard.url}
+                          href={resolveBoardUrl(selectedBoard)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="jira-btn secondary"
@@ -2568,9 +2585,9 @@ export function JiraBoard({ onOpenCountChange }: JiraBoardProps) {
             )}
 
             <div className="jira-modal-actions">
-              {previewBase.url && (
+              {resolveIssueUrl(previewBase) && (
                 <a
-                  href={previewBase.url}
+                  href={resolveIssueUrl(previewBase)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="jira-btn primary"
@@ -2582,8 +2599,12 @@ export function JiraBoard({ onOpenCountChange }: JiraBoardProps) {
               <button type="button" className="jira-btn secondary" onClick={() => copyText(previewBase.key)}>
                 {copy.copyKey}
               </button>
-              {previewBase.url && (
-                <button type="button" className="jira-btn secondary" onClick={() => copyText(previewBase.url)}>
+              {resolveIssueUrl(previewBase) && (
+                <button
+                  type="button"
+                  className="jira-btn secondary"
+                  onClick={() => copyText(resolveIssueUrl(previewBase))}
+                >
                   {copy.copyLink}
                 </button>
               )}

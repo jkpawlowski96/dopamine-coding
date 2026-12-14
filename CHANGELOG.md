@@ -6,6 +6,14 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.11.1 — 2026-12-14
+### Fix Jira Redirect Links (Ignore Internal Atlassian PaaS Shard Hosts)
+
+- **Proper Jira Cloud browser URLs (`server/src/jira.ts`):** rejects internal Atlassian REST API shard hostnames (`*.atl-paas.net`, `api.atlassian.com`, `*.atlassian.io`) and always prioritizes `status.siteUrl` from `acli jira auth status` when building issue, board, and project URLs.
+- **Cache-safe UI URL resolution (`web/src/JiraBoard.tsx`):** added `resolveIssueUrl` and `resolveBoardUrl` safeguards so even previously cached items redirect cleanly to `https://<site>.atlassian.net`.
+
+---
+
 ## v0.11.0 — 2026-12-14
 ### Read-Only Jira CLI (acli) Cockpit, Spaces Bar & Guided GitHub/Jira CLI Setup
 

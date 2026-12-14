@@ -1,7 +1,35 @@
 {
-  "latest": "0.11.0",
+  "latest": "0.11.1",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.11.1",
+      "date": "2026-12-14",
+      "title": {
+        "en": "Fix Jira Redirect Links (Ignore Internal Atlassian PaaS Shard Hosts)",
+        "pl": "Poprawka linków przekierowujących do Jiry (ignorowanie wewnętrznych hostów atl-paas.net)",
+        "es": "Corrección de enlaces de redirección a Jira (ignorar hosts internos atl-paas.net)"
+      },
+      "summary": {
+        "en": "Fixes Jira issue and board redirect URLs that previously pointed to internal Atlassian REST shard hosts (`*.atl-paas.net`) instead of the user's real Jira Cloud site (`https://<site>.atlassian.net`).",
+        "pl": "Naprawiono linki przekierowujące do zadań i boardów Jira, które mogły wskazywać na wewnętrzne shardy API Atlassiana (`*.atl-paas.net`) zamiast właściwej domeny Jira Cloud (`https://<site>.atlassian.net`).",
+        "es": "Corrige los enlaces de redirección a tareas y tableros de Jira que apuntaban a hosts internos de API (`*.atl-paas.net`) en lugar del sitio real de Jira Cloud (`https://<site>.atlassian.net`)."
+      },
+      "highlights": {
+        "en": [
+          "Reject internal Atlassian API shard hosts (`*.atl-paas.net`, `api.atlassian.com`, `*.atlassian.io`) in `server/src/jira.ts` and always prefer `status.siteUrl` from `acli jira auth status`",
+          "Added frontend `resolveIssueUrl` and `resolveBoardUrl` safeguards so even previously cached items open directly on `https://<site>.atlassian.net`"
+        ],
+        "pl": [
+          "Odrzucanie wewnętrznych hostów API Atlassiana (`*.atl-paas.net`, `api.atlassian.com`, `*.atlassian.io`) w `server/src/jira.ts` i priorytet dla `status.siteUrl` z `acli jira auth status`",
+          "Dodatkowe zabezpieczenia `resolveIssueUrl` i `resolveBoardUrl` po stronie UI, dzięki którym nawet wcześniejsze pozycje z cache otwierają się na właściwej domenie Jira Cloud"
+        ],
+        "es": [
+          "Rechazo de hosts internos de API de Atlassian (`*.atl-paas.net`, `api.atlassian.com`, `*.atlassian.io`) en `server/src/jira.ts` dando prioridad a `status.siteUrl` de `acli jira auth status`",
+          "Protecciones `resolveIssueUrl` y `resolveBoardUrl` en el frontend para corregir incluso elementos previamente cacheados"
+        ]
+      }
+    },
     {
       "version": "0.11.0",
       "date": "2026-12-14",

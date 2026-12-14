@@ -68,10 +68,15 @@ function stripAnsi(text: string): string {
   return text.replace(/\u001b\[[0-9;]*m/g, '');
 }
 
+function isInternalAtlassianHost(host: string): boolean {
+  const h = host.trim().toLowerCase();
+  return h.endsWith('.atl-paas.net') || h === 'api.atlassian.com' || h.endsWith('.atlassian.io');
+}
+
 function normalizeSite(raw?: string): { site?: string; siteUrl?: string } {
   if (!raw) return {};
   const cleaned = raw.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
-  if (!cleaned || !cleaned.includes('.')) return {};
+  if (!cleaned || !cleaned.includes('.') || isInternalAtlassianHost(cleaned)) return {};
   return { site: cleaned, siteUrl: `https://${cleaned}` };
 }
 
@@ -351,8 +356,13 @@ function normalizeIssue(raw: unknown, fallbackSiteUrl?: string): JiraIssueItem |
   const labels = labelsRaw.filter((l): l is string => typeof l === 'string' && l.trim().length > 0);
 
   const selfUrl = asString(obj.self);
-  const derivedSite = extractSiteFromUrl(selfUrl).siteUrl ?? fallbackSiteUrl;
-  const directUrl = asString(obj.url) ?? (derivedSite ? `${derivedSite}/browse/${encodeURIComponent(key)}` : '');
+  const derivedSite = fallbackSiteUrl ?? extractSiteFromUrl(selfUrl).siteUrl;
+  const rawDirectUrl = asString(obj.url);
+  const safeDirectUrl =
+    rawDirectUrl && !isInternalAtlassianHost(extractSiteFromUrl(rawDirectUrl).site ?? '') && !rawDirectUrl.includes('atl-paas.net')
+      ? rawDirectUrl
+      : undefined;
+  const directUrl = safeDirectUrl ?? (derivedSite ? `${derivedSite}/browse/${encodeURIComponent(key)}` : '');
 
   return {
     key,
@@ -521,7 +531,7 @@ function normalizeProject(raw: unknown, fallbackSiteUrl?: string): JiraProjectIt
   const avatars = asRecord(obj.avatarUrls);
   const avatarUrl = asString(avatars?.['32x32']) ?? asString(avatars?.['48x48']) ?? asString(avatars?.['24x24']);
   const selfUrl = asString(obj.self);
-  const siteUrl = extractSiteFromUrl(selfUrl).siteUrl ?? fallbackSiteUrl;
+  const siteUrl = fallbackSiteUrl ?? extractSiteFromUrl(selfUrl).siteUrl;
   return {
     id: asString(obj.id) ?? (typeof obj.id === 'number' ? String(obj.id) : undefined),
     key: key.toUpperCase(),
@@ -616,7 +626,7 @@ function normalizeBoard(raw: unknown, fallbackSiteUrl?: string): JiraBoardItem |
   const projectName = asString(loc?.projectName) ?? asString(loc?.displayName) ?? asString(obj.projectName);
 
   const selfUrl = asString(obj.self);
-  const siteUrl = extractSiteFromUrl(selfUrl).siteUrl ?? fallbackSiteUrl;
+  const siteUrl = fallbackSiteUrl ?? extractSiteFromUrl(selfUrl).siteUrl;
 
   let url = '';
   if (siteUrl) {
