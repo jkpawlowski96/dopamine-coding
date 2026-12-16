@@ -26,6 +26,33 @@ export function displayTerminalTitle(session: Pick<AiTerminalSession, 'title' | 
   return session.sessionName?.trim() || session.title;
 }
 
+/** Zwraca zwięzły tytuł bez powtórzonego prefiksu providera (`Claude · `, `Antigravity · `, `Shell · `). */
+export function displayCompactTitle(session: Pick<AiTerminalSession, 'title' | 'sessionName' | 'cwd'>): string {
+  if (session.sessionName?.trim()) return session.sessionName.trim();
+  const stripped = session.title.replace(/^(?:Antigravity|Claude|Shell)\s*[·:\-—]\s*/i, '').trim();
+  return stripped || session.cwd.split('/').pop() || session.title;
+}
+
+export function formatCompactTokens(tokens?: number): string {
+  if (typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens <= 0) return '0';
+  if (tokens >= 1_000_000) {
+    const m = tokens / 1_000_000;
+    return `${m % 1 === 0 ? m.toFixed(0) : m.toFixed(1)}M`;
+  }
+  if (tokens >= 1_000) {
+    const k = tokens / 1_000;
+    return `${k >= 100 ? Math.round(k) : k >= 10 ? Math.round(k) : k.toFixed(1)}k`;
+  }
+  return String(Math.round(tokens));
+}
+
+export function contextSeverity(percent?: number): 'ok' | 'warn' | 'crit' {
+  const p = typeof percent === 'number' && Number.isFinite(percent) ? percent : 0;
+  if (p >= 85) return 'crit';
+  if (p >= 65) return 'warn';
+  return 'ok';
+}
+
 export function formatSessionCost(costUsd?: number, source?: 'exact' | 'estimated'): string {
   const val = typeof costUsd === 'number' && Number.isFinite(costUsd) ? Math.max(0, costUsd) : 0;
   const prefix = source === 'exact' ? '' : '~';
@@ -44,7 +71,8 @@ interface TerminalPaneProps {
   focused?: boolean;
   focusTick?: number;
   canHideSlot?: boolean;
-  draggingFrom?: { source: 'slot' | 'sidebar'; sessionId: string; fromSlot?: number; title: string } | null;
+  attentionEnabled?: boolean;
+  draggingFrom?: { source: 'slot' | 'sidebar' | 'history'; sessionId: string; fromSlot?: number; title: string } | null;
   onFocus?: () => void;
   onDragStartPane?: (slotIndex: number, session: AiTerminalSession) => void;
   onDragEndPane?: () => void;
@@ -53,6 +81,7 @@ interface TerminalPaneProps {
   onRestart: (id: string) => void;
   onPopOut: (id: string) => void;
   onRemove: (id: string) => void;
+  onCompact?: (id: string) => void;
   onClearSlot?: (slotIndex: number) => void;
 }
 
@@ -272,6 +301,7 @@ export function TerminalPane({
   focused = false,
   focusTick = 0,
   canHideSlot = false,
+  attentionEnabled = true,
   draggingFrom = null,
   onFocus,
   onDragStartPane,
@@ -281,6 +311,7 @@ export function TerminalPane({
   onRestart,
   onPopOut,
   onRemove,
+  onCompact,
   onClearSlot,
 }: TerminalPaneProps) {
   const { lang } = useLang();
@@ -820,8 +851,35 @@ export function TerminalPane({
       ? `${session.sessionName} (${session.title})`
       : session.title;
 
+  const ctxPct = isAi ? Math.min(100, Math.max(0, session.contextPercent ?? 0)) : null;
+  const ctxLim = isAi ? session.contextLimit ?? (session.provider === 'agy' ? 1_000_000 : 200_000) : null;
+  const ctxUsed = isAi ? session.contextUsed ?? 0 : null;
+  const ctxSev = ctxPct !== null ? contextSeverity(ctxPct) : 'ok';
+  const ctxTooltip =
+    isAi && ctxLim !== null && ctxUsed !== null && ctxPct !== null
+      ? lang === 'pl'
+        ? `Okno kontekstowe (${session.contextSource === 'exact' ? 'dokładne' : 'szacunkowe'}): ${formatCompactTokens(ctxUsed)} / ${formatCompactTokens(ctxLim)} (${ctxPct}%)${session.model ? ` · ${session.model}` : ''}${session.compactedCount ? ` · /compact ×${session.compactedCount}` : ''}`
+        : `Context window (${session.contextSource === 'exact' ? 'exact' : 'estimated'}): ${formatCompactTokens(ctxUsed)} / ${formatCompactTokens(ctxLim)} (${ctxPct}%)${session.model ? ` · ${session.model}` : ''}${session.compactedCount ? ` · /compact ×${session.compactedCount}` : ''}`
+      : undefined;
+
   const dropPrompt = (() => {
     if (!draggingFrom) return null;
+    if (draggingFrom.source === 'history') {
+      return lang === 'pl'
+        ? {
+            badge: `▶ Wznów sesję w slocie #${slotIndex + 1}`,
+            detail: `„${draggingFrom.title}”`,
+          }
+        : lang === 'es'
+          ? {
+              badge: `▶ Reanudar en espacio #${slotIndex + 1}`,
+              detail: `«${draggingFrom.title}»`,
+            }
+          : {
+              badge: `▶ Resume session in slot #${slotIndex + 1}`,
+              detail: `"${draggingFrom.title}"`,
+            };
+    }
     if (draggingFrom.source === 'slot') {
       return lang === 'pl'
         ? {
@@ -854,9 +912,14 @@ export function TerminalPane({
           };
   })();
 
+  const isNeedsAttention = Boolean(
+    attentionEnabled && isAi && session.status !== 'exited' && session.awaitingInput,
+  );
+  const attentionKind = session.awaitingKind === 'permission' ? 'permission' : 'prompt';
+
   return (
     <section
-      className={`term-pane ${layoutCols >= 3 ? 'compact-head' : ''} ${focused ? 'focused' : ''} ${isSelfDragging ? 'is-dragging' : ''} ${dragOver && canAcceptDrop ? 'is-drop-target' : ''}`}
+      className={`term-pane ${layoutCols >= 3 ? 'compact-head' : ''} ${focused ? 'focused' : ''} ${isNeedsAttention ? `needs-attention attention-${attentionKind}` : ''} ${isSelfDragging ? 'is-dragging' : ''} ${dragOver && canAcceptDrop ? 'is-drop-target' : ''}`}
       onMouseDown={() => {
         onFocus?.();
         termRef.current?.focus();
@@ -932,7 +995,15 @@ export function TerminalPane({
           <strong className="term-pane-title" title={titleTooltip}>
             {resolvedTitle}
           </strong>
-          <span className={`term-status-pill ${session.status}`}>{statusCopy}</span>
+          <span className={`term-status-pill ${session.status} ${isNeedsAttention ? 'attention' : ''}`}>
+            {isNeedsAttention && session.awaitingKind === 'permission'
+              ? lang === 'pl'
+                ? '🔐 Potwierdź'
+                : lang === 'es'
+                  ? '🔐 Confirmar'
+                  : '🔐 Confirm'
+              : statusCopy}
+          </span>
           <span
             className="term-metric-pill uptime"
             title={
@@ -950,6 +1021,38 @@ export function TerminalPane({
             >
               💰 {costText}
             </span>
+          )}
+          {ctxPct !== null && ctxLim !== null && ctxUsed !== null && (
+            <span
+              className={`term-ctx-pill ${ctxSev} ${session.contextSource === 'exact' ? 'exact' : ''}`}
+              title={ctxTooltip}
+            >
+              <span className="term-ctx-bar" aria-hidden>
+                <span className="term-ctx-fill" style={{ width: `${Math.max(4, ctxPct)}%` }} />
+              </span>
+              <span className="term-ctx-label">
+                {session.contextSource === 'exact' ? '' : '~'}
+                {formatCompactTokens(ctxUsed)}/{formatCompactTokens(ctxLim)}
+              </span>
+              <span className="term-ctx-pct">{ctxPct}%</span>
+            </span>
+          )}
+          {isAi && session.status !== 'exited' && ctxPct !== null && ctxPct >= 70 && onCompact && (
+            <button
+              type="button"
+              className={`ghost term-compact-btn ${ctxSev}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onCompact(session.id);
+              }}
+              title={
+                lang === 'pl'
+                  ? 'Wyślij /compact do tego terminala, aby zwolnić okno kontekstowe'
+                  : 'Send /compact to this terminal to free up context window'
+              }
+            >
+              ⚡ /compact
+            </button>
           )}
           {session.tmuxSession && (
             <span className="term-tmux-pill" title={`tmux attach -t ${session.tmuxSession}`}>

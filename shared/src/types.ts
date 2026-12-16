@@ -1021,6 +1021,40 @@ export interface AiTerminalSession {
   costSource?: 'exact' | 'estimated';
   /** Wykryta lub szacunkowa liczba przetworzonych tokenów w sesji AI. */
   tokensTotal?: number;
+  /** Aktualne zużycie okna kontekstowego (tokeny aktywne w bieżącej konwersacji; spada po `/compact`). */
+  contextUsed?: number;
+  /** Maksymalny rozmiar okna kontekstowego modelu (np. 200_000 lub 1_000_000). */
+  contextLimit?: number;
+  /** Procent zajętości okna kontekstowego (0–100). */
+  contextPercent?: number;
+  /** 'exact' gdy odczytane z CLI / logów sesji, 'estimated' gdy oszacowane z I/O. */
+  contextSource?: 'exact' | 'estimated';
+  /** Liczba wykrytych operacji `/compact` (lub auto-compact) w tej sesji. */
+  compactedCount?: number;
+  /** ID historycznej sesji CLI, z której wznowiono ten terminal (`--resume`). */
+  resumedFromId?: string;
+  /** Czy terminal AI (`claude` / `agy`) oczekuje na odpowiedź lub potwierdzenie użytkownika. */
+  awaitingInput?: boolean;
+  /** Rodzaj oczekiwanej interakcji (`permission` = pytanie o zgodę, `prompt` = gotowy na kolejną wiadomość). */
+  awaitingKind?: 'prompt' | 'permission';
+}
+
+export interface HistoricalAiSession {
+  id: string;
+  provider: 'claude' | 'agy';
+  title: string;
+  cwd: string;
+  repoName: string;
+  updatedAt: string;
+  model?: string;
+  contextUsed?: number;
+  contextLimit?: number;
+  messageCount?: number;
+}
+
+export interface HistoricalAiSessionsResponse {
+  sessions: HistoricalAiSession[];
+  fetchedAt: string;
 }
 
 export interface CreateAiTerminalRequest {
@@ -1030,6 +1064,8 @@ export interface CreateAiTerminalRequest {
   model?: string;
   prompt?: string;
   continueLast?: boolean;
+  /** ID konkretnej historycznej sesji do wznowienia (`claude --resume <id>` / `agy --resume <id>`). */
+  resumeSessionId?: string;
   /** Opcjonalna pełna komenda shellowa (np. z PR Fix Modal: `gh pr checkout 204 && agy -i '...'`). */
   command?: string;
   prRef?: string;

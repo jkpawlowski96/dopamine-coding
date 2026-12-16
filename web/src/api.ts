@@ -19,6 +19,7 @@ import type {
   GitHubCliStatus,
   GitHubMentionsResponse,
   GitHubReviewEvent,
+  HistoricalAiSessionsResponse,
   JiraBoardItemsResponse,
   JiraBoardsResponse,
   JiraCliStatus,
@@ -178,6 +179,11 @@ const httpApi = {
       ...(prompt?.trim() ? { prompt: prompt.trim() } : {}),
     }),
   terminals: () => req<AiTerminalsSnapshot>('GET', '/api/terminals'),
+  terminalHistory: (days = 7, limit = 80) =>
+    req<HistoricalAiSessionsResponse>(
+      'GET',
+      `/api/terminals/history?days=${encodeURIComponent(String(days))}&limit=${encodeURIComponent(String(limit))}`,
+    ),
   createTerminal: (payload: CreateAiTerminalRequest) =>
     req<AiTerminalSession>('POST', '/api/terminals', {
       theme:
@@ -190,6 +196,7 @@ const httpApi = {
     }),
   killTerminal: (id: string) => req<AiTerminalSession>('POST', `/api/terminals/${encodeURIComponent(id)}/kill`),
   restartTerminal: (id: string) => req<AiTerminalSession>('POST', `/api/terminals/${encodeURIComponent(id)}/restart`),
+  compactTerminal: (id: string) => req<{ ok: boolean }>('POST', `/api/terminals/${encodeURIComponent(id)}/compact`),
   popOutTerminal: (id: string, terminal?: TerminalApp) =>
     req<LaunchTerminalResponse>('POST', `/api/terminals/${encodeURIComponent(id)}/popout`, terminal ? { terminal } : {}),
   removeTerminal: (id: string) => req<{ ok: true }>('DELETE', `/api/terminals/${encodeURIComponent(id)}`),

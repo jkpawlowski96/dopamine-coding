@@ -24,6 +24,8 @@ import {
   GitHubMentionsResponse,
   GitHubReviewEvent,
   GitHubTeamInfo,
+  HistoricalAiSession,
+  HistoricalAiSessionsResponse,
   JiraBoardItem,
   JiraBoardItemsResponse,
   JiraBoardsResponse,
@@ -1961,30 +1963,48 @@ export const demoApi = {
     tmuxAvailable: true,
     ptyAvailable: true,
     discoveredRepos: [
-      { name: 'dopamine-coding', path: '~/workspace/dopamine-coding', slug: 'jkpawlowski96/dopamine-coding' },
-      { name: 'payments-api', path: '~/workspace/payments-api', slug: 'acme/payments-api' },
-      { name: 'web-checkout', path: '~/workspace/web-checkout', slug: 'acme/web-checkout' },
-      { name: 'core-sdk', path: '~/workspace/core-sdk', slug: 'acme/core-sdk' },
+      { name: 'storefront-web', path: '~/workspace/storefront-web', slug: 'shopstack/storefront-web' },
+      { name: 'catalog-search', path: '~/workspace/catalog-search', slug: 'shopstack/catalog-search' },
+      { name: 'cart-service', path: '~/workspace/cart-service', slug: 'shopstack/cart-service' },
+      { name: 'recs-engine', path: '~/workspace/recs-engine', slug: 'shopstack/recs-engine' },
+      { name: 'warehouse-sync', path: '~/workspace/warehouse-sync', slug: 'shopstack/warehouse-sync' },
+      { name: 'mobile-shop', path: '~/workspace/mobile-shop', slug: 'shopstack/mobile-shop' },
     ],
-    defaultCwd: '~/workspace/dopamine-coding',
+    defaultCwd: '~/workspace/storefront-web',
   }),
+  terminalHistory: async (days = 7, limit = 80): Promise<HistoricalAiSessionsResponse> => {
+    const cutoffMs = days > 0 ? Date.now() - days * 86_400_000 : 0;
+    const items = DEMO_HISTORICAL_SESSIONS.filter((h) => !cutoffMs || new Date(h.updatedAt).getTime() >= cutoffMs);
+    return {
+      sessions: clone(items.slice(0, limit)),
+      fetchedAt: new Date().toISOString(),
+    };
+  },
   createTerminal: async (payload: CreateAiTerminalRequest): Promise<AiTerminalSession> => {
     const now = new Date().toISOString();
     const id = `demo-term-${++demoTermSeq}`;
     const cwd = payload.cwd?.trim() || '~/workspace/dopamine-coding';
     const folder = cwd.split('/').pop() || 'workspace';
     const label = payload.provider === 'agy' ? 'Antigravity' : payload.provider === 'claude' ? 'Claude' : 'Shell';
+    const isAi = payload.provider !== 'shell';
+    const ctxLimit = payload.provider === 'agy' ? 1_000_000 : /1m/i.test(payload.model ?? '') ? 1_000_000 : 200_000;
+    const resumed = payload.resumeSessionId
+      ? DEMO_HISTORICAL_SESSIONS.find((h) => h.id === payload.resumeSessionId)
+      : undefined;
+    const ctxUsed = resumed?.contextUsed ?? (isAi ? 18_400 : undefined);
+    const ctxPct = isAi && ctxUsed !== undefined ? Math.min(100, Math.round((ctxUsed / ctxLimit) * 100)) : undefined;
     const sess: AiTerminalSession = {
       id,
-      title: payload.title?.trim() || (payload.prRef ? `${label} · ${payload.prRef}` : `${label} · ${folder}`),
+      title: payload.title?.trim() || resumed?.title || (payload.prRef ? `${label} · ${payload.prRef}` : `${label} · ${folder}`),
+      sessionName: resumed?.title,
       provider: payload.provider,
       cwd,
       command:
         payload.command?.trim() ||
         (payload.provider === 'shell'
           ? '/bin/zsh'
-          : `${payload.provider}${payload.prompt ? ` -i '${payload.prompt.slice(0, 60)}'` : ''}`),
-      model: payload.model,
+          : `${payload.provider}${payload.resumeSessionId ? ` --resume ${payload.resumeSessionId}` : ''}${payload.prompt ? ` -i '${payload.prompt.slice(0, 60)}'` : ''}`),
+      model: payload.model || resumed?.model,
       prRef: payload.prRef,
       prUrl: payload.prUrl,
       tmuxSession: payload.useTmux ? `dc-${id.slice(-6)}` : undefined,
@@ -1994,13 +2014,35 @@ export const demoApi = {
       rows: payload.rows ?? 34,
       createdAt: now,
       lastActivityAt: now,
-      ...(payload.provider !== 'shell'
-        ? { costUsd: 0.004, costSource: 'estimated' as const, tokensTotal: 1450 }
+      resumedFromId: payload.resumeSessionId,
+      ...(isAi
+        ? {
+            costUsd: resumed ? 0.08 : 0.004,
+            costSource: 'estimated' as const,
+            tokensTotal: resumed?.contextUsed ?? 1450,
+            contextUsed: ctxUsed,
+            contextLimit: ctxLimit,
+            contextPercent: ctxPct,
+            contextSource: resumed ? ('exact' as const) : ('estimated' as const),
+            compactedCount: 0,
+          }
         : {}),
     };
     demoTerminals = [sess, ...demoTerminals];
     emitDemoTerminals();
     return clone(sess);
+  },
+  compactTerminal: async (id: string): Promise<{ ok: boolean }> => {
+    const found = demoTerminals.find((s) => s.id === id);
+    if (!found || found.provider === 'shell') return { ok: false };
+    const lim = found.contextLimit ?? (found.provider === 'agy' ? 1_000_000 : 200_000);
+    found.contextUsed = Math.max(8_000, Math.round((found.contextUsed ?? 40_000) * 0.28));
+    found.contextPercent = Math.min(100, Math.round((found.contextUsed / lim) * 100));
+    found.contextSource = 'exact';
+    found.compactedCount = (found.compactedCount ?? 0) + 1;
+    found.lastActivityAt = new Date().toISOString();
+    emitDemoTerminals();
+    return { ok: true };
   },
   killTerminal: async (id: string): Promise<AiTerminalSession> => {
     const found = demoTerminals.find((s) => s.id === id);
@@ -2479,24 +2521,189 @@ let demoTermSeq = 1;
 let demoTerminals: AiTerminalSession[] = [
   {
     id: 'demo-term-1',
-    title: 'Antigravity · payments-api#418',
-    sessionName: 'Inspect retry backoff jitter',
+    title: 'Antigravity · catalog-search#418',
+    sessionName: 'Tune semantic vector search for sneakers',
     provider: 'agy',
-    cwd: '~/workspace/payments-api',
-    command: "agy -i 'Inspect retry backoff jitter and fix failing unit tests'",
+    cwd: '~/workspace/catalog-search',
+    command: "agy -i 'Tune semantic vector search ranking and fix facet filters'",
     model: 'gemini-4-neon-high',
-    prRef: 'acme/payments-api#418',
-    prUrl: 'https://github.com/acme/payments-api/pull/418',
+    prRef: 'shopstack/catalog-search#418',
+    prUrl: 'https://github.com/shopstack/catalog-search/pull/418',
     tmuxSession: 'dc-demo01',
     status: 'running',
     exitCode: null,
     cols: 116,
     rows: 34,
-    createdAt: new Date(Date.now() - 180_000).toISOString(),
+    createdAt: new Date(Date.now() - 210_000).toISOString(),
     lastActivityAt: new Date().toISOString(),
-    costUsd: 0.042,
+    costUsd: 0.048,
     costSource: 'exact',
-    tokensTotal: 14_800,
+    tokensTotal: 312_000,
+    contextUsed: 312_000,
+    contextLimit: 1_000_000,
+    contextPercent: 31,
+    contextSource: 'exact',
+    compactedCount: 0,
+  },
+  {
+    id: 'demo-term-2',
+    title: 'Claude · cart-service',
+    sessionName: 'Fix flash-sale inventory lock & cart hold',
+    provider: 'claude',
+    cwd: '~/workspace/cart-service',
+    command: 'claude --model claude-sonnet-5-5',
+    model: 'claude-sonnet-5-5',
+    status: 'idle',
+    exitCode: null,
+    cols: 116,
+    rows: 34,
+    createdAt: new Date(Date.now() - 1_420_000).toISOString(),
+    lastActivityAt: new Date(Date.now() - 35_000).toISOString(),
+    costUsd: 0.36,
+    costSource: 'exact',
+    tokensTotal: 174_000,
+    contextUsed: 174_000,
+    contextLimit: 200_000,
+    contextPercent: 87,
+    contextSource: 'exact',
+    compactedCount: 1,
+    awaitingInput: true,
+    awaitingKind: 'permission',
+  },
+  {
+    id: 'demo-term-3',
+    title: 'Antigravity · storefront-web',
+    sessionName: 'Add instant size-guide drawer & zoom',
+    provider: 'agy',
+    cwd: '~/workspace/storefront-web',
+    command: 'agy --model gemini-4-carbon-medium',
+    model: 'gemini-4-carbon-medium',
+    status: 'idle',
+    exitCode: null,
+    cols: 116,
+    rows: 34,
+    createdAt: new Date(Date.now() - 640_000).toISOString(),
+    lastActivityAt: new Date(Date.now() - 90_000).toISOString(),
+    costUsd: 0.09,
+    costSource: 'exact',
+    tokensTotal: 185_000,
+    contextUsed: 185_000,
+    contextLimit: 1_000_000,
+    contextPercent: 19,
+    contextSource: 'exact',
+    compactedCount: 0,
+  },
+  {
+    id: 'demo-term-4',
+    title: 'Claude · recs-engine',
+    sessionName: 'A/B test Complete-the-Look bundles',
+    provider: 'claude',
+    cwd: '~/workspace/recs-engine',
+    command: 'claude --model claude-opus-5-5[1m]',
+    model: 'claude-opus-5-5[1m]',
+    status: 'running',
+    exitCode: null,
+    cols: 116,
+    rows: 34,
+    createdAt: new Date(Date.now() - 880_000).toISOString(),
+    lastActivityAt: new Date().toISOString(),
+    costUsd: 0.62,
+    costSource: 'exact',
+    tokensTotal: 690_000,
+    contextUsed: 690_000,
+    contextLimit: 1_000_000,
+    contextPercent: 69,
+    contextSource: 'exact',
+    compactedCount: 0,
+  },
+  {
+    id: 'demo-term-5',
+    title: 'Shell · storefront-web',
+    sessionName: 'vite dev & playwright watch',
+    provider: 'shell',
+    cwd: '~/workspace/storefront-web',
+    command: '/bin/zsh',
+    status: 'running',
+    exitCode: null,
+    cols: 116,
+    rows: 34,
+    createdAt: new Date(Date.now() - 1_900_000).toISOString(),
+    lastActivityAt: new Date().toISOString(),
+  },
+];
+
+const DEMO_HISTORICAL_SESSIONS: HistoricalAiSession[] = [
+  {
+    id: 'hist-claude-cart-01',
+    provider: 'claude',
+    title: 'Prevent duplicate promo-code stacking in cart API',
+    cwd: '~/workspace/cart-service',
+    repoName: 'cart-service',
+    updatedAt: new Date(Date.now() - 24 * 60_000).toISOString(),
+    model: 'claude-sonnet-5-5',
+    contextUsed: 118_000,
+    contextLimit: 200_000,
+    messageCount: 19,
+  },
+  {
+    id: 'hist-agy-search-02',
+    provider: 'agy',
+    title: 'Boost in-stock items & typo tolerance in catalog search',
+    cwd: '~/workspace/catalog-search',
+    repoName: 'catalog-search',
+    updatedAt: new Date(Date.now() - 85 * 60_000).toISOString(),
+    model: 'gemini-4-neon-medium',
+    contextUsed: 245_000,
+    contextLimit: 1_000_000,
+    messageCount: 24,
+  },
+  {
+    id: 'hist-claude-store-03',
+    provider: 'claude',
+    title: 'Lazy-load product gallery WebP & fix CLS jump',
+    cwd: '~/workspace/storefront-web',
+    repoName: 'storefront-web',
+    updatedAt: new Date(Date.now() - 4 * 3600_000).toISOString(),
+    model: 'claude-opus-5-5[1m]',
+    contextUsed: 410_000,
+    contextLimit: 1_000_000,
+    messageCount: 31,
+  },
+  {
+    id: 'hist-agy-warehouse-04',
+    provider: 'agy',
+    title: 'Batch DHL & UPS parcel tracking webhook sync',
+    cwd: '~/workspace/warehouse-sync',
+    repoName: 'warehouse-sync',
+    updatedAt: new Date(Date.now() - 19 * 3600_000).toISOString(),
+    model: 'gemini-4-carbon-high',
+    contextUsed: 142_000,
+    contextLimit: 1_000_000,
+    messageCount: 14,
+  },
+  {
+    id: 'hist-agy-mobile-05',
+    provider: 'agy',
+    title: 'Optimize drop-alert push deep links on iOS & Android',
+    cwd: '~/workspace/mobile-shop',
+    repoName: 'mobile-shop',
+    updatedAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+    model: 'gemini-4-neon-high',
+    contextUsed: 290_000,
+    contextLimit: 1_000_000,
+    messageCount: 21,
+  },
+  {
+    id: 'hist-claude-recs-06',
+    provider: 'claude',
+    title: 'Cache trending streetwear recommendations in Redis',
+    cwd: '~/workspace/recs-engine',
+    repoName: 'recs-engine',
+    updatedAt: new Date(Date.now() - 12 * 86_400_000).toISOString(),
+    model: 'claude-sonnet-5-5',
+    contextUsed: 162_000,
+    contextLimit: 200_000,
+    messageCount: 27,
   },
 ];
 const demoTermListeners = new Set<() => void>();

@@ -1,11 +1,20 @@
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AiTerminalManager,
   buildTerminalArgv,
+  contextLimitForModel,
+  discoverHistoricalAiSessions,
+  isMeaningfulAiActivity,
   normalizeCliSessionName,
+  parseCliContextFromText,
   parseCliCostFromText,
   parseCliSessionNameFromRaw,
   parseCliSessionNameFromText,
+  readLatestClaudeContextUsage,
+  snapshotExistingCliSessionIds,
   stripAnsi,
 } from '../src/terminals.js';
 
@@ -130,4 +139,219 @@ describe('AiTerminalManager & POSIX PTY bridge', () => {
     mgr.remove(sess.id);
     mgr.dispose();
   }, 12_000);
+
+  it('resolves model context limits (200k vs 1M) and parses CLI context ratios, auto-compact warnings, and /compact', () => {
+    expect(contextLimitForModel('claude')).toBe(200_000);
+    expect(contextLimitForModel('claude', 'claude-sonnet-5-5[1m]')).toBe(1_000_000);
+    expect(contextLimitForModel('agy')).toBe(1_000_000);
+    expect(contextLimitForModel('agy', 'gemini-4-neon-high')).toBe(1_000_000);
+    expect(contextLimitForModel('agy', 'claude-sonnet-5-5-medium')).toBe(200_000);
+
+    const ratio = parseCliContextFromText('Status: 142k/200k tokens');
+    expect(ratio.contextUsed).toBe(142_000);
+    expect(ratio.contextLimit).toBe(200_000);
+    expect(ratio.contextPercent).toBe(71);
+
+    const oneM = parseCliContextFromText('Context: 310.5k / 1M ctx');
+    expect(oneM.contextUsed).toBe(310_500);
+    expect(oneM.contextLimit).toBe(1_000_000);
+    expect(oneM.contextPercent).toBe(31);
+
+    const autoCompactWarn = parseCliContextFromText('Context left until auto-compact: 14%');
+    expect(autoCompactWarn.contextPercent).toBe(86);
+
+    const compacted = parseCliContextFromText('Conversation compacted — summary saved');
+    expect(compacted.compacted).toBe(true);
+  });
+
+  it('builds --resume argv for historical Claude & Antigravity sessions and discovers sessions from disk', () => {
+    expect(buildTerminalArgv({ provider: 'claude', resumeSessionId: 'abc-12345' }).argv).toEqual([
+      'claude',
+      '--resume',
+      'abc-12345',
+    ]);
+    expect(buildTerminalArgv({ provider: 'agy', resumeSessionId: 'conv-999', model: 'gemini-4-neon-medium' }).argv).toEqual([
+      'agy',
+      '--resume',
+      'conv-999',
+    ]);
+
+    const root = mkdtempSync(path.join(tmpdir(), 'dc-hist-'));
+    try {
+      const claudeProj = path.join(root, 'claude', '-Users-dev-payments-api');
+      mkdirSync(claudeProj, { recursive: true });
+      writeFileSync(
+        path.join(claudeProj, 'sess-claude-001.jsonl'),
+        [
+          JSON.stringify({ type: 'user', cwd: '/Users/dev/payments-api', message: { content: 'Fix retry jitter bug' } }),
+          JSON.stringify({
+            type: 'assistant',
+            message: {
+              model: 'claude-sonnet-5-5',
+              usage: { input_tokens: 12000, cache_read_input_tokens: 130000, output_tokens: 2000 },
+            },
+          }),
+        ].join('\n'),
+      );
+
+      const agyDir = path.join(root, 'agy', 'conv-agy-002', '.system_generated', 'logs');
+      mkdirSync(agyDir, { recursive: true });
+      writeFileSync(
+        path.join(agyDir, 'transcript.jsonl'),
+        [
+          JSON.stringify({
+            step_index: 0,
+            source: 'USER_EXPLICIT',
+            type: 'USER_INPUT',
+            content: '<USER_REQUEST>\nRedesign terminal wheel sidebar\n</USER_REQUEST>\n<ADDITIONAL_METADATA>now</ADDITIONAL_METADATA>',
+          }),
+          JSON.stringify({
+            step_index: 1,
+            source: 'MODEL',
+            type: 'PLANNER_RESPONSE',
+            model: 'gemini-4-neon-medium',
+            input_tokens: 5000,
+            cache_read_tokens: 42000,
+            output_tokens: 1000,
+            tool_calls: [{ name: 'read_file', args: { Path: '/Users/dev/workspace/dopamine-coding/web/src/App.tsx' } }],
+          }),
+        ].join('\n'),
+      );
+
+      const res = discoverHistoricalAiSessions({
+        claudeProjectsDir: path.join(root, 'claude'),
+        agyBrainDirs: [path.join(root, 'agy')],
+      });
+      expect(res.sessions.length).toBe(2);
+      const claudeItem = res.sessions.find((s) => s.provider === 'claude');
+      const agyItem = res.sessions.find((s) => s.provider === 'agy');
+      expect(claudeItem?.title).toBe('Fix retry jitter bug');
+      expect(claudeItem?.contextUsed).toBe(144_000);
+      expect(claudeItem?.contextLimit).toBe(200_000);
+      expect(agyItem?.title).toBe('Redesign terminal wheel sidebar');
+      expect(agyItem?.repoName).toBe('dopamine-coding');
+      expect(agyItem?.model).toBe('gemini-4-neon-medium');
+      expect(agyItem?.contextUsed).toBe(48_000);
+      expect(agyItem?.contextLimit).toBe(1_000_000);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('isolates per-terminal context usage 1-to-1 and never steals pre-existing or sibling terminal sessions', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'dc-ctx-iso-'));
+    try {
+      const cwd = '/Users/dev/same-repo';
+      const projDir = path.join(root, '-Users-dev-same-repo');
+      mkdirSync(projDir, { recursive: true });
+
+      // Istniejąca wcześniej sesja (np. otwarta w osobnym oknie)
+      writeFileSync(
+        path.join(projDir, 'existing-000.jsonl'),
+        JSON.stringify({
+          type: 'assistant',
+          message: { model: 'claude-sonnet-5-5', usage: { input_tokens: 90000, output_tokens: 5000 } },
+        }) + '\n',
+      );
+
+      // Terminal A startuje: robi snapshot istniejących ID
+      const knownA = snapshotExistingCliSessionIds('claude', cwd, { claudeProjectsRoot: root });
+      expect(knownA.has('existing-000')).toBe(true);
+
+      // Dopóki Terminal A nie utworzy własnego pliku, NIE podkrada existing-000
+      expect(
+        readLatestClaudeContextUsage(cwd, {
+          knownIdsBeforeSpawn: knownA,
+          projectsRoot: root,
+        }),
+      ).toBeNull();
+
+      // Terminal A tworzy własną sesję sess-A (40k tokenów)
+      writeFileSync(
+        path.join(projDir, 'sess-A.jsonl'),
+        JSON.stringify({
+          type: 'assistant',
+          message: { model: 'claude-sonnet-5-5', usage: { input_tokens: 38000, output_tokens: 2000 } },
+        }) + '\n',
+      );
+      const usageA = readLatestClaudeContextUsage(cwd, {
+        knownIdsBeforeSpawn: knownA,
+        projectsRoot: root,
+      });
+      expect(usageA?.sessionId).toBe('sess-A');
+      expect(usageA?.contextUsed).toBe(40_000);
+
+      // Terminal B startuje w tym samym repo: snapshot obejmuje existing-000 i sess-A, a excludeIds ma sess-A
+      const knownB = snapshotExistingCliSessionIds('claude', cwd, { claudeProjectsRoot: root });
+      expect(
+        readLatestClaudeContextUsage(cwd, {
+          knownIdsBeforeSpawn: knownB,
+          excludeIds: new Set(['sess-A']),
+          projectsRoot: root,
+        }),
+      ).toBeNull();
+
+      // Terminal B tworzy własną sesję sess-B (120k tokenów) -> każdy widzi tylko SWOJE tokeny!
+      writeFileSync(
+        path.join(projDir, 'sess-B.jsonl'),
+        JSON.stringify({
+          type: 'assistant',
+          message: { model: 'claude-sonnet-5-5', usage: { input_tokens: 115000, output_tokens: 5000 } },
+        }) + '\n',
+      );
+      const usageB = readLatestClaudeContextUsage(cwd, {
+        knownIdsBeforeSpawn: knownB,
+        excludeIds: new Set(['sess-A']),
+        projectsRoot: root,
+      });
+      expect(usageB?.sessionId).toBe('sess-B');
+      expect(usageB?.contextUsed).toBe(120_000);
+
+      // Terminal A (zablokowany na sess-A) nadal widzi swoje 40k, NIE 120k z Terminala B!
+      const usageAAgain = readLatestClaudeContextUsage(cwd, {
+        boundSessionId: 'sess-A',
+        projectsRoot: root,
+      });
+      expect(usageAAgain?.contextUsed).toBe(40_000);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('ignores invisible ANSI cursor blinks, resize redraws, and idle TUI repaints so Claude never flashes Busy', () => {
+    const idleOpts = { isCurrentlyRunning: false, aiTurns: 1, sinceUserSubmitMs: 15_000, sinceResizeMs: 10_000 };
+    // Invisible cursor hide/show, synchronized output, OSC title heartbeat, box-drawing redraws
+    expect(isMeaningfulAiActivity('\x1b[?25l\x1b[?25h', idleOpts)).toBe(false);
+    expect(isMeaningfulAiActivity('\x1b[?2026h\x1b[?2026l', idleOpts)).toBe(false);
+    expect(isMeaningfulAiActivity('\x1b]0;✳ Claude Code\x07', idleOpts)).toBe(false);
+    expect(isMeaningfulAiActivity('─────────────\r\n❯ ', idleOpts)).toBe(false);
+    // Untouched fresh terminal (aiTurns = 0) never reports Busy even when printing welcome banner
+    expect(
+      isMeaningfulAiActivity('Claude Code v2.1 Welcome to repository!', {
+        isCurrentlyRunning: false,
+        aiTurns: 0,
+        sinceUserSubmitMs: 99_999,
+        sinceResizeMs: 10_000,
+      }),
+    ).toBe(false);
+    // Full-screen redraw right after layout resize (SIGWINCH) is ignored
+    expect(
+      isMeaningfulAiActivity('⠋ Thinking… full screen redraw after switching 1x1 to 2x2', {
+        isCurrentlyRunning: false,
+        aiTurns: 2,
+        sinceUserSubmitMs: 20_000,
+        sinceResizeMs: 250,
+      }),
+    ).toBe(false);
+    // Real AI work signals (explicit spinner or output right after Enter) wake it up immediately
+    expect(isMeaningfulAiActivity('⠋ Thinking…', idleOpts)).toBe(true);
+    expect(
+      isMeaningfulAiActivity('Checking server/src/terminals.ts', {
+        isCurrentlyRunning: false,
+        aiTurns: 1,
+        sinceUserSubmitMs: 800,
+        sinceResizeMs: 10_000,
+      }),
+    ).toBe(true);
+  });
 });

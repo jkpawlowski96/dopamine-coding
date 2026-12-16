@@ -5,12 +5,21 @@ import type {
   AiTerminalSession,
   AiTerminalsSnapshot,
   CreateAiTerminalRequest,
+  HistoricalAiSession,
 } from '@dr/shared';
 import { api, IS_DEMO, subscribeTerminals } from './api';
 import { toast } from './fx';
 import { ProviderIcon } from './icons';
 import { useLang } from './i18n';
-import { displayTerminalTitle, formatSessionCost, formatTerminalUptime, TerminalPane } from './TerminalPane';
+import {
+  contextSeverity,
+  displayCompactTitle,
+  displayTerminalTitle,
+  formatCompactTokens,
+  formatSessionCost,
+  formatTerminalUptime,
+  TerminalPane,
+} from './TerminalPane';
 import './terminals.css';
 
 export type TerminalLayoutId = '1x1' | '2x1' | '1x2' | '2x2' | '3x1' | '1x3';
@@ -39,8 +48,40 @@ const LS_LAST_CWD = 'dr.terminals.lastCwd';
 const LS_RECENT_CWDS = 'dr.terminals.recentCwds';
 const LS_GROUP_MODE = 'dr.terminals.groupMode';
 const LS_SIDEBAR_COLLAPSED = 'dr.terminals.sidebarCollapsed';
+const LS_LIST_MODE = 'dr.terminals.listMode';
+const LS_HISTORY_DAYS = 'dr.terminals.historyDays';
+const LS_ATTENTION_FX = 'dr.terminals.attentionFx';
+const LS_COLLAPSED_GROUPS = 'dr.terminals.collapsedGroups';
+const LS_SESSION_ORDER = 'dr.terminals.sessionOrder';
 
 type GroupMode = 'none' | 'type' | 'repo';
+type SidebarTab = 'active' | 'history';
+type ListMode = 'list' | 'wheel';
+
+function formatRelativeTime(iso: string, lang: string, nowMs: number): string {
+  const ts = new Date(iso).getTime();
+  if (!Number.isFinite(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
+  if (diffSec < 60) return lang === 'pl' ? 'teraz' : lang === 'es' ? 'ahora' : 'just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return lang === 'pl' ? `${mins}m temu` : lang === 'es' ? `hace ${mins}m` : `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return lang === 'pl' ? `${hrs}h temu` : lang === 'es' ? `hace ${hrs}h` : `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return lang === 'pl' ? 'wczoraj' : lang === 'es' ? 'ayer' : 'yesterday';
+  return lang === 'pl' ? `${days}d temu` : lang === 'es' ? `hace ${days}d` : `${days}d ago`;
+}
+
+function shortModelLabel(model?: string): string | null {
+  if (!model?.trim()) return null;
+  return model
+    .replace(/^claude-/i, '')
+    .replace(/^gemini-/i, 'g-')
+    .replace(/-medium$/i, ' M')
+    .replace(/-high$/i, ' H')
+    .replace(/-low$/i, ' L')
+    .replace(/-xhigh$/i, ' XH');
+}
 
 function readSavedLayout(): TerminalLayoutId {
   try {
@@ -109,10 +150,11 @@ function saveLastCwd(dir: string): string[] {
 }
 
 interface DragPayload {
-  source: 'slot' | 'sidebar';
+  source: 'slot' | 'sidebar' | 'history';
   sessionId: string;
   fromSlot?: number;
   title: string;
+  historySession?: HistoricalAiSession;
 }
 
 /** Miniaturowa graficzna ikona SVG prezentująca dokładnie siatkę wybranego widoku. */
@@ -183,6 +225,19 @@ export function AiTerminalsBoard({
   }, [focusedSlot]);
   const [dragging, setDragging] = useState<DragPayload | null>(null);
   const [dragOverEmptySlot, setDragOverEmptySlot] = useState<number | null>(null);
+  const [dragOverCard, setDragOverCard] = useState<{ id: string; pos: 'before' | 'after' } | null>(null);
+  const [sessionOrder, setSessionOrder] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(LS_SESSION_ORDER);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter((x): x is string => typeof x === 'string');
+      }
+    } catch {
+      /* ignore */
+    }
+    return [];
+  });
   const [filter, setFilter] = useState<'all' | AiTerminalProvider>('all');
   const [groupMode, setGroupMode] = useState<GroupMode>(() => {
     try {
@@ -200,7 +255,148 @@ export function AiTerminalsBoard({
       return false;
     }
   });
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('active');
+  const [listMode, setListMode] = useState<ListMode>(() => {
+    try {
+      const saved = localStorage.getItem(LS_LIST_MODE);
+      if (saved === 'wheel' || saved === 'list') return saved;
+    } catch {
+      /* ignore */
+    }
+    return 'list';
+  });
+  const [historySessions, setHistorySessions] = useState<HistoricalAiSession[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [historySearchOpen, setHistorySearchOpen] = useState(false);
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'agy' | 'claude'>('all');
+  const [historyDays, setHistoryDays] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem(LS_HISTORY_DAYS));
+      if (Number.isFinite(saved) && saved >= 0 && saved <= 3650) return Math.round(saved);
+    } catch {
+      /* ignore */
+    }
+    return 7;
+  });
+  const [customDaysInput, setCustomDaysInput] = useState('');
+  const [attentionFx, setAttentionFx] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(LS_ATTENTION_FX);
+      return saved === null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem(LS_COLLAPSED_GROUPS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed as Record<string, boolean>;
+      }
+    } catch {
+      /* ignore */
+    }
+    return {};
+  });
+  const [openDropdown, setOpenDropdown] = useState<'filter' | 'group' | 'days' | null>(null);
+
+  const toggleGroupCollapsed = (groupKey: string) => {
+    setCollapsedGroups((cur) => {
+      const next = { ...cur, [groupKey]: !cur[groupKey] };
+      try {
+        localStorage.setItem(LS_COLLAPSED_GROUPS, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+
+  const toggleAttentionFx = () => {
+    setAttentionFx((cur) => {
+      const next = !cur;
+      try {
+        localStorage.setItem(LS_ATTENTION_FX, next ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+  const controlsRowRef = useRef<HTMLDivElement>(null);
+  const sessionListRef = useRef<HTMLDivElement>(null);
+  const wheelPointerYRef = useRef<number | null>(null);
+  const wheelRafRef = useRef<number | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+
+  useEffect(() => {
+    if (!openDropdown) return;
+    const onDown = (e: MouseEvent) => {
+      if (!controlsRowRef.current?.contains(e.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenDropdown(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [openDropdown]);
+
+  const selectListMode = (mode: ListMode) => {
+    setListMode(mode);
+    try {
+      localStorage.setItem(LS_LIST_MODE, mode);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  // Płynne przewijanie „Kołowrotek / Karuzela” — każda pozycja kursora Y w obrębie listy płynnie mapuje się na scroll (lerp)
+  useEffect(() => {
+    if (listMode !== 'wheel') {
+      wheelPointerYRef.current = null;
+      if (wheelRafRef.current !== null) {
+        cancelAnimationFrame(wheelRafRef.current);
+        wheelRafRef.current = null;
+      }
+      return;
+    }
+
+    let running = true;
+    const step = () => {
+      if (!running) return;
+      const el = sessionListRef.current;
+      const normY = wheelPointerYRef.current;
+      if (el && normY !== null) {
+        const maxScroll = el.scrollHeight - el.clientHeight;
+        if (maxScroll > 2) {
+          const t = Math.max(0, Math.min(1, (normY - 0.06) / 0.88));
+          const target = t * maxScroll;
+          const diff = target - el.scrollTop;
+          if (Math.abs(diff) > 0.35) {
+            el.scrollTop += diff * 0.14;
+          }
+        }
+      }
+      wheelRafRef.current = requestAnimationFrame(step);
+    };
+    wheelRafRef.current = requestAnimationFrame(step);
+
+    return () => {
+      running = false;
+      if (wheelRafRef.current !== null) {
+        cancelAnimationFrame(wheelRafRef.current);
+        wheelRafRef.current = null;
+      }
+    };
+  }, [listMode]);
 
   const selectGroupMode = (mode: GroupMode) => {
     setGroupMode((cur) => {
@@ -337,8 +533,34 @@ export function AiTerminalsBoard({
       .catch((e) => setErr(e instanceof Error ? e.message : String(e)));
   }, [onActiveCountChange, layoutSpec.slots]);
 
+  const refreshHistory = useCallback(
+    (daysOverride?: number) => {
+      const d = daysOverride !== undefined ? daysOverride : historyDays;
+      setHistoryLoading(true);
+      api
+        .terminalHistory(d, 80)
+        .then((res) => setHistorySessions(res.sessions))
+        .catch(() => undefined)
+        .finally(() => setHistoryLoading(false));
+    },
+    [historyDays],
+  );
+
+  const selectHistoryDays = (days: number) => {
+    const clean = Math.max(0, Math.min(3650, Math.round(days)));
+    setHistoryDays(clean);
+    try {
+      localStorage.setItem(LS_HISTORY_DAYS, String(clean));
+    } catch {
+      /* ignore */
+    }
+    setOpenDropdown(null);
+    refreshHistory(clean);
+  };
+
   useEffect(() => {
     refresh();
+    refreshHistory();
     const unsub = subscribeTerminals(refresh);
     api
       .providers()
@@ -349,7 +571,7 @@ export function AiTerminalsBoard({
       })
       .catch(() => undefined);
     return unsub;
-  }, [refresh]);
+  }, [refresh, refreshHistory]);
 
   useEffect(() => {
     if (!focusSessionId) return;
@@ -372,7 +594,35 @@ export function AiTerminalsBoard({
     onFocusHandled?.();
   }, [focusSessionId, onFocusHandled, refresh, focusedSlot]);
 
-  const sessions = snap?.sessions ?? [];
+  const sessions = useMemo(() => {
+    const raw = snap?.sessions ?? [];
+    if (sessionOrder.length === 0) return raw;
+    const rank = new Map(sessionOrder.map((id, idx) => [id, idx]));
+    return [...raw].sort((a, b) => {
+      const ra = rank.get(a.id);
+      const rb = rank.get(b.id);
+      if (ra !== undefined && rb !== undefined) return ra - rb;
+      if (ra !== undefined) return 1; // nowe sesje pojawiają się na górze
+      if (rb !== undefined) return -1;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+  }, [snap?.sessions, sessionOrder]);
+
+  const reorderSession = (draggedId: string, targetId: string, pos: 'before' | 'after') => {
+    if (draggedId === targetId) return;
+    const currentIds = sessions.map((s) => s.id);
+    const without = currentIds.filter((id) => id !== draggedId);
+    const targetIdx = without.indexOf(targetId);
+    if (targetIdx < 0) return;
+    const insertIdx = pos === 'before' ? targetIdx : targetIdx + 1;
+    without.splice(insertIdx, 0, draggedId);
+    setSessionOrder(without);
+    try {
+      localStorage.setItem(LS_SESSION_ORDER, JSON.stringify(without));
+    } catch {
+      /* ignore */
+    }
+  };
   const sessionMap = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions]);
   const countsByType = useMemo(() => {
     let agy = 0;
@@ -526,11 +776,97 @@ export function AiTerminalsBoard({
     );
   };
 
+  const filteredHistory = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase();
+    return historySessions.filter((h) => {
+      if (historyFilter !== 'all' && h.provider !== historyFilter) return false;
+      if (!q) return true;
+      return (
+        h.title.toLowerCase().includes(q) ||
+        h.repoName.toLowerCase().includes(q) ||
+        h.cwd.toLowerCase().includes(q) ||
+        (h.model ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [historySessions, historyFilter, historyQuery]);
+
+  const groupedHistory = useMemo(() => {
+    if (groupMode === 'type') {
+      const order: ('agy' | 'claude')[] = ['agy', 'claude'];
+      return order
+        .map((prov) => ({
+          key: prov,
+          iconKind: prov as 'agy' | 'claude' | 'repo',
+          label: prov === 'agy' ? 'Antigravity CLI' : 'Claude CLI',
+          sub: undefined as string | undefined,
+          items: filteredHistory.filter((h) => h.provider === prov),
+        }))
+        .filter((g) => g.items.length > 0);
+    }
+    if (groupMode === 'repo') {
+      const byRepo = new Map<string, { label: string; cwd: string; items: HistoricalAiSession[] }>();
+      for (const h of filteredHistory) {
+        const key = h.cwd;
+        const label = h.repoName || h.cwd.split('/').pop() || h.cwd;
+        const cur = byRepo.get(key) ?? { label, cwd: h.cwd, items: [] };
+        cur.items.push(h);
+        byRepo.set(key, cur);
+      }
+      return [...byRepo.entries()]
+        .sort((a, b) => a[1].label.localeCompare(b[1].label))
+        .map(([cwd, data]) => ({
+          key: cwd,
+          iconKind: 'repo' as const,
+          label: data.label,
+          sub: data.cwd,
+          items: data.items,
+        }));
+    }
+    return [];
+  }, [filteredHistory, groupMode]);
+
+  const resumeHistoricalSession = async (h: HistoricalAiSession, targetSlot?: number | null) => {
+    await launchSession(
+      {
+        provider: h.provider,
+        cwd: h.cwd,
+        title: h.title,
+        resumeSessionId: h.id,
+        useTmux: false,
+      },
+      targetSlot,
+    );
+    setSidebarTab('active');
+  };
+
+  const handleCompact = async (id: string) => {
+    try {
+      const res = await api.compactTerminal(id);
+      if (res.ok) {
+        toast(
+          lang === 'pl'
+            ? '⚡ Wysłano /compact do terminala AI'
+            : lang === 'es'
+              ? '⚡ Enviado /compact al terminal IA'
+              : '⚡ Sent /compact to AI terminal',
+          'ok',
+        );
+      }
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), 'warn');
+    }
+  };
+
   const handleDropOnSlot = (targetSlotIndex: number) => {
     if (!dragging) return;
     const payload = dragging;
     setDragging(null);
     setDragOverEmptySlot(null);
+
+    if (payload.source === 'history' && payload.historySession) {
+      void resumeHistoricalSession(payload.historySession, targetSlotIndex);
+      return;
+    }
 
     setSlots((cur) => {
       const next = Array.from({ length: layoutSpec.slots }, (_, i) => cur[i] ?? null);
@@ -650,7 +986,7 @@ export function AiTerminalsBoard({
   const copy =
     lang === 'pl'
       ? {
-          title: 'AI Terminals',
+          title: 'Terminals',
           newBtn: '+ Nowa sesja',
           quickShellBtn: '+ Terminal',
           quickShellTitle: 'Otwórz zwykły terminal (zsh/bash) w bieżącym katalogu w 1 klik',
@@ -687,10 +1023,20 @@ export function AiTerminalsBoard({
           removeTip: 'Zamknij i usuń sesję z listy',
           clearExitedBtn: 'Wyczyść zakończone',
           toggleSideTitle: sidebarCollapsed ? 'Pokaż listę terminali' : 'Ukryj pasek boczny (więcej szerokości na okna)',
+          tabActive: 'Aktywne',
+          tabHistory: 'Historia',
+          modeListTip: 'Klasyczna lista z suwakiem',
+          modeWheelTip: 'Kołowrotek: płynne przewijanie ruchem kursora i rozwijanie kafelka pod myszką',
+          historySearchPh: 'Szukaj po temacie lub repo…',
+          historyEmpty: 'Brak zapisanych sesji Claude / Agy.',
+          resumeBtn: 'Wznów',
+          resumeTip: 'Wznów sesję (kliknij lub przeciągnij na slot)',
+          recentHistoryLabel: 'Ostatnie sesje do wznowienia:',
+          compactBtn: '/compact',
         }
       : lang === 'es'
         ? {
-            title: 'AI Terminals',
+            title: 'Terminals',
             newBtn: '+ Nueva sesión',
             quickShellBtn: '+ Terminal',
             quickShellTitle: 'Abrir un terminal normal (zsh/bash) en la carpeta actual en 1 clic',
@@ -727,9 +1073,19 @@ export function AiTerminalsBoard({
             removeTip: 'Cerrar y eliminar sesión',
             clearExitedBtn: 'Limpiar finalizados',
             toggleSideTitle: sidebarCollapsed ? 'Mostrar barra lateral' : 'Ocultar barra lateral (más ancho)',
+            tabActive: 'Activas',
+            tabHistory: 'Historial',
+            modeListTip: 'Lista clásica con barra de desplazamiento',
+            modeWheelTip: 'Rueda dinámica: desplazamiento suave con el cursor y expansión al pasar',
+            historySearchPh: 'Buscar por título o repo…',
+            historyEmpty: 'No hay sesiones guardadas de Claude / Agy.',
+            resumeBtn: 'Reanudar',
+            resumeTip: 'Reanudar sesión (clic o arrastra a un espacio)',
+            recentHistoryLabel: 'Sesiones recientes para reanudar:',
+            compactBtn: '/compact',
           }
         : {
-            title: 'AI Terminals',
+            title: 'Terminals',
             newBtn: '+ New Session',
             quickShellBtn: '+ Terminal',
             quickShellTitle: 'Launch a normal shell terminal (zsh/bash) in the current folder in 1 click',
@@ -766,6 +1122,16 @@ export function AiTerminalsBoard({
             removeTip: 'Close & delete session',
             clearExitedBtn: 'Clear exited',
             toggleSideTitle: sidebarCollapsed ? 'Show terminal sidebar' : 'Hide sidebar for wider multi-pane terminals',
+            tabActive: 'Active',
+            tabHistory: 'History',
+            modeListTip: 'Classic scrollable list',
+            modeWheelTip: 'Wheel mode: cursor-guided smooth scroll & hover-expand focus',
+            historySearchPh: 'Filter by topic or repo…',
+            historyEmpty: 'No recent Claude / Agy sessions found.',
+            resumeBtn: 'Resume',
+            resumeTip: 'Resume session (click or drag onto any pane)',
+            recentHistoryLabel: 'Resume recent AI session:',
+            compactBtn: '/compact',
           };
 
   const repoChoices = useMemo(() => {
@@ -795,22 +1161,65 @@ export function AiTerminalsBoard({
 
   const renderSessionCard = (s: AiTerminalSession) => {
     const assignedSlot = visibleSlots.indexOf(s.id);
-    const label = displayTerminalTitle(s);
+    const compactLabel = displayCompactTitle(s);
+    const fullLabel = displayTerminalTitle(s);
+    const repoName = s.cwd.split('/').pop() || s.cwd;
+    const isAi = s.provider === 'claude' || s.provider === 'agy';
+    const ctxPct = isAi ? Math.min(100, Math.max(0, s.contextPercent ?? 0)) : null;
+    const ctxLim = isAi ? s.contextLimit ?? (s.provider === 'agy' ? 1_000_000 : 200_000) : null;
+    const ctxUsed = isAi ? s.contextUsed ?? 0 : null;
+    const ctxSev = ctxPct !== null ? contextSeverity(ctxPct) : 'ok';
+    const modelShort = shortModelLabel(s.model);
     const labelTip = s.sessionName && s.sessionName !== s.title ? `${s.sessionName} · ${s.title}` : s.title;
+    const isNeedsAttention = Boolean(
+      attentionFx && isAi && s.status !== 'exited' && s.awaitingInput,
+    );
+    const attentionKind = s.awaitingKind === 'permission' ? 'permission' : 'prompt';
+
+    const isDraggingThis = dragging?.source === 'sidebar' && dragging.sessionId === s.id;
+    const dropPos = dragOverCard?.id === s.id ? dragOverCard.pos : null;
+
     return (
       <div
         key={s.id}
+        data-provider={s.provider}
         draggable
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', s.id);
-          setDragging({ source: 'sidebar', sessionId: s.id, title: label });
+          setDragging({ source: 'sidebar', sessionId: s.id, title: fullLabel });
+        }}
+        onDragOver={(e) => {
+          if (dragging?.source !== 'sidebar' || dragging.sessionId === s.id) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          const rect = e.currentTarget.getBoundingClientRect();
+          const pos: 'before' | 'after' = e.clientY - rect.top < rect.height / 2 ? 'before' : 'after';
+          if (dragOverCard?.id !== s.id || dragOverCard.pos !== pos) {
+            setDragOverCard({ id: s.id, pos });
+          }
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setDragOverCard((cur) => (cur?.id === s.id ? null : cur));
+          }
+        }}
+        onDrop={(e) => {
+          if (dragging?.source !== 'sidebar' || dragging.sessionId === s.id) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          const pos: 'before' | 'after' = e.clientY - rect.top < rect.height / 2 ? 'before' : 'after';
+          reorderSession(dragging.sessionId, s.id, pos);
+          setDragging(null);
+          setDragOverCard(null);
         }}
         onDragEnd={() => {
           setDragging(null);
           setDragOverEmptySlot(null);
+          setDragOverCard(null);
         }}
-        className={`term-session-item ${assignedSlot === 0 ? 'active-primary' : assignedSlot > 0 ? 'active-secondary' : ''}`}
+        className={`term-session-item compact-card state-${s.status} ${isAi ? 'is-ai' : 'is-shell'} ${assignedSlot === 0 ? 'active-primary' : assignedSlot > 0 ? 'active-secondary' : ''} ${ctxSev === 'crit' ? 'ctx-crit' : ''} ${isNeedsAttention ? `needs-attention attention-${attentionKind}` : ''} ${isDraggingThis ? 'is-reordering' : ''} ${dropPos === 'before' ? 'drop-before' : dropPos === 'after' ? 'drop-after' : ''}`}
         onClick={() => placeSessionInSlot(s.id)}
         role="button"
         tabIndex={0}
@@ -818,57 +1227,216 @@ export function AiTerminalsBoard({
           if (e.key === 'Enter') placeSessionInSlot(s.id);
         }}
       >
+        {/* Wiersz 1 (zawsze widoczny): pasek koloru providera + status + ikona + zwięzła nazwa + % kontekstu + slot */}
         <div className="term-item-top">
           <span className={`term-dot ${s.status}`} />
           {s.provider === 'shell' ? (
-            <span aria-hidden>💻</span>
+            <span className="term-item-emoji" aria-hidden>
+              💻
+            </span>
           ) : (
-            <ProviderIcon provider={s.provider} size={14} />
+            <ProviderIcon provider={s.provider} size={13} />
           )}
           <strong className="term-item-title" title={labelTip}>
-            {label}
+            {compactLabel}
           </strong>
-          {assignedSlot >= 0 ? (
-            <span className="term-slot-badge">#{assignedSlot + 1}</span>
-          ) : (
-            sessions.length > 1 && (
-              <button
-                type="button"
-                className="ghost term-split-mini"
-                title={copy.splitTip}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openInNextSlot(s);
-                }}
-              >
-                ◫
-              </button>
-            )
-          )}
-          <button
-            type="button"
-            className="ghost term-del-mini danger-ghost"
-            title={copy.removeTip}
-            aria-label={copy.removeTip}
-            onClick={(e) => {
-              e.stopPropagation();
-              void handleRemove(s.id);
-            }}
-          >
-            ✕
-          </button>
-        </div>
-        <div className="term-item-sub muted">
-          <span>📁 {s.cwd.split('/').pop() || s.cwd}</span>
-          <span className="term-item-metric">⏱ {formatTerminalUptime(s.createdAt, s.endedAt, nowMs)}</span>
-          {(s.provider === 'claude' || s.provider === 'agy') && (
-            <span className={`term-item-metric cost ${s.costSource === 'exact' ? 'exact' : ''}`}>
-              💰 {formatSessionCost(s.costUsd, s.costSource)}
+          {isAi && s.status === 'running' && (
+            <span
+              className="term-ai-state working"
+              title={lang === 'pl' ? 'AI aktywnie pracuje…' : lang === 'es' ? 'IA trabajando…' : 'AI is working…'}
+            >
+              <span className="term-work-dots" aria-hidden>
+                <i />
+                <i />
+                <i />
+              </span>
+              <span>{lang === 'pl' ? 'Pracuje' : lang === 'es' ? 'Activo' : 'Busy'}</span>
             </span>
           )}
-          {s.prRef && <span className="term-item-pr">{s.prRef}</span>}
+          {isAi && s.status === 'idle' && (
+            <span
+              className={`term-ai-state ${s.awaitingKind === 'permission' ? 'confirm' : 'ready'}`}
+              title={
+                s.awaitingKind === 'permission'
+                  ? lang === 'pl'
+                    ? 'AI czeka na potwierdzenie'
+                    : 'AI awaiting confirmation'
+                  : lang === 'pl'
+                    ? 'Gotowy — możesz wpisać polecenie'
+                    : lang === 'es'
+                      ? 'Listo — esperando input'
+                      : 'Ready — awaiting your input'
+              }
+            >
+              {s.awaitingKind === 'permission'
+                ? lang === 'pl'
+                  ? '🔐 Zgoda'
+                  : '🔐 Confirm'
+                : lang === 'pl'
+                  ? '❯ Input'
+                  : '❯ Input'}
+            </span>
+          )}
+          {s.status === 'exited' && (
+            <span className="term-ai-state exited" title={`Exited (${s.exitCode ?? 0})`}>
+              Off
+            </span>
+          )}
+          {ctxPct !== null && (
+            <span
+              className={`term-item-ctx-badge ${ctxSev}`}
+              title={`${formatCompactTokens(ctxUsed ?? 0)} / ${formatCompactTokens(ctxLim ?? 200_000)} (${ctxPct}%)`}
+            >
+              {ctxPct}%
+            </span>
+          )}
+          {assignedSlot >= 0 && <span className="term-slot-badge">#{assignedSlot + 1}</span>}
         </div>
-        <code className="term-item-cmd">{s.command}</code>
+
+        {/* Dynamicznie rozwijana sekcja szczegółów po najechaniu kursorem (hover / focus-within) */}
+        <div className="term-item-expand">
+          <div className="term-item-expand-inner">
+            <div className="term-item-sub muted">
+              {compactLabel.toLowerCase() !== repoName.toLowerCase() && <span title={s.cwd}>📁 {repoName}</span>}
+              {modelShort && <span className="term-item-model">{modelShort}</span>}
+              <span className="term-item-metric">⏱ {formatTerminalUptime(s.createdAt, s.endedAt, nowMs)}</span>
+              {isAi && (
+                <span className={`term-item-metric cost ${s.costSource === 'exact' ? 'exact' : ''}`}>
+                  💰 {formatSessionCost(s.costUsd, s.costSource)}
+                </span>
+              )}
+              {s.prRef && <span className="term-item-pr">{s.prRef}</span>}
+            </div>
+
+            <div className="term-item-expand-foot">
+              {isAi && ctxLim !== null && ctxUsed !== null && (
+                <span className={`term-item-ctx-detail ${ctxSev}`}>
+                  🧠 {s.contextSource === 'exact' ? '' : '~'}
+                  {formatCompactTokens(ctxUsed)}/{formatCompactTokens(ctxLim)}
+                  {s.compactedCount ? ` · ⚡×${s.compactedCount}` : ''}
+                </span>
+              )}
+              <div className="term-item-quick-acts">
+                {assignedSlot < 0 && sessions.length > 1 && (
+                  <button
+                    type="button"
+                    className="ghost term-split-mini"
+                    title={copy.splitTip}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openInNextSlot(s);
+                    }}
+                  >
+                    ◫
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ghost term-del-mini danger-ghost"
+                  title={copy.removeTip}
+                  aria-label={copy.removeTip}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleRemove(s.id);
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Ultracienki pasek postępu okna kontekstowego na dolnej krawędzi kafelka */}
+        {ctxPct !== null && (
+          <div className="term-card-ctx-track" aria-hidden>
+            <div className={`term-card-ctx-fill ${ctxSev}`} style={{ width: `${Math.max(3, ctxPct)}%` }} />
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderHistoryCard = (h: HistoricalAiSession) => {
+    const relTime = formatRelativeTime(h.updatedAt, lang, nowMs);
+    const ctxPct =
+      h.contextUsed && h.contextLimit ? Math.min(100, Math.round((h.contextUsed / h.contextLimit) * 100)) : null;
+    const ctxSev = ctxPct !== null ? contextSeverity(ctxPct) : 'ok';
+    const modelShort = shortModelLabel(h.model);
+
+    return (
+      <div
+        key={`${h.provider}:${h.id}`}
+        data-provider={h.provider}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.effectAllowed = 'copyMove';
+          e.dataTransfer.setData('text/plain', h.id);
+          setDragging({ source: 'history', sessionId: h.id, title: h.title, historySession: h });
+        }}
+        onDragEnd={() => {
+          setDragging(null);
+          setDragOverEmptySlot(null);
+        }}
+        className="term-session-item compact-card history-card"
+        title={copy.resumeTip}
+        onClick={() => void resumeHistoricalSession(h)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') void resumeHistoricalSession(h);
+        }}
+      >
+        <div className="term-hist-head">
+          <span className="term-hist-icon">
+            <ProviderIcon provider={h.provider} size={13} />
+          </span>
+          <strong className="term-hist-title" title={h.title}>
+            {h.title}
+          </strong>
+        </div>
+
+        <div className="term-hist-meta-row muted">
+          <span className="term-hist-repo" title={h.cwd}>
+            📁 {h.repoName}
+          </span>
+          <span className="term-hist-time">{relTime}</span>
+          {ctxPct !== null && <span className={`term-item-ctx-badge ${ctxSev}`}>{ctxPct}%</span>}
+        </div>
+
+        <div className="term-item-expand">
+          <div className="term-item-expand-inner">
+            <div className="term-item-sub muted">
+              {modelShort && <span className="term-item-model">{modelShort}</span>}
+              {h.messageCount && <span>💬 {h.messageCount}</span>}
+              {ctxPct !== null && h.contextUsed && h.contextLimit && (
+                <span className={`term-item-ctx-detail ${ctxSev}`}>
+                  🧠 {formatCompactTokens(h.contextUsed)}/{formatCompactTokens(h.contextLimit)}
+                </span>
+              )}
+            </div>
+            <div className="term-item-expand-foot">
+              <span className="muted term-hist-id">{h.id.slice(0, 8)}</span>
+              <button
+                type="button"
+                className="term-resume-btn"
+                disabled={creating}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void resumeHistoricalSession(h);
+                }}
+              >
+                ▶ {copy.resumeBtn}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {ctxPct !== null && (
+          <div className="term-card-ctx-track" aria-hidden>
+            <div className={`term-card-ctx-fill ${ctxSev}`} style={{ width: `${Math.max(3, ctxPct)}%` }} />
+          </div>
+        )}
       </div>
     );
   };
@@ -928,72 +1496,426 @@ export function AiTerminalsBoard({
           </button>
         </div>
 
-        <div className="term-filter-row">
-          {(['all', 'agy', 'claude', 'shell'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              className={`term-filter-chip ${filter === f ? 'on' : ''}`}
-              onClick={() => setFilter(f)}
-            >
-              {f === 'all' ? 'All' : f === 'agy' ? 'Agy' : f === 'claude' ? 'Claude' : 'Shell'}
-              <span className="term-filter-count">{countsByType[f]}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="term-group-bar">
-          <div className="term-group-pills">
+        {/* Przełącznik zakładek: Aktywne terminale | Historia sesji AI + przełącznik trybu listy (Lista / Kołowrotek) */}
+        <div className="term-side-tabs-row">
+          <div className="term-side-tabs" role="tablist">
             <button
               type="button"
-              className={`term-filter-chip term-group-toggle ${groupMode === 'type' ? 'on' : ''}`}
-              onClick={() => selectGroupMode('type')}
-              aria-pressed={groupMode === 'type'}
+              role="tab"
+              aria-selected={sidebarTab === 'active'}
+              className={`term-side-tab ${sidebarTab === 'active' ? 'on' : ''}`}
+              onClick={() => setSidebarTab('active')}
             >
-              ⊞ {copy.groupByTypeBtn}
+              ⚡ {copy.tabActive}
+              <span className="term-filter-count">{sessions.length}</span>
             </button>
             <button
               type="button"
-              className={`term-filter-chip term-group-toggle ${groupMode === 'repo' ? 'on' : ''}`}
-              onClick={() => selectGroupMode('repo')}
-              aria-pressed={groupMode === 'repo'}
+              role="tab"
+              aria-selected={sidebarTab === 'history'}
+              className={`term-side-tab ${sidebarTab === 'history' ? 'on' : ''}`}
+              onClick={() => {
+                setSidebarTab('history');
+                refreshHistory();
+              }}
             >
-              📁 {copy.groupByRepoBtn}
+              🕘 {copy.tabHistory}
+              <span className="term-filter-count">{historySessions.length}</span>
             </button>
           </div>
-          {exitedSessions.length > 0 && (
+
+          <div className="term-mode-switch" role="group" aria-label="List scroll mode">
             <button
               type="button"
-              className="ghost term-clear-exited"
-              onClick={() => void handleClearExited()}
+              className={`term-mode-btn ${listMode === 'list' ? 'on' : ''}`}
+              title={copy.modeListTip}
+              aria-pressed={listMode === 'list'}
+              onClick={() => selectListMode('list')}
             >
-              🧹 {copy.clearExitedBtn} ({exitedSessions.length})
+              ≡
             </button>
-          )}
+            <button
+              type="button"
+              className={`term-mode-btn ${listMode === 'wheel' ? 'on' : ''}`}
+              title={copy.modeWheelTip}
+              aria-pressed={listMode === 'wheel'}
+              onClick={() => selectListMode('wheel')}
+            >
+              🎡
+            </button>
+          </div>
         </div>
 
-        <div className="term-session-list">
-          {filteredSessions.length === 0 ? (
+        {/* Jedna zwarta linia z rozwijanym menu Filtrów i Grup zaraz pod Active / History */}
+        <div className="term-controls-row" ref={controlsRowRef}>
+          {/* Dropdown: Filtr providera */}
+          <div className="term-dropdown-wrap">
+            {(() => {
+              const curFilter = sidebarTab === 'active' ? filter : historyFilter;
+              const filterLabel =
+                curFilter === 'all'
+                  ? 'All'
+                  : curFilter === 'agy'
+                    ? 'Agy'
+                    : curFilter === 'claude'
+                      ? 'Claude'
+                      : 'Shell';
+              const filterCount =
+                sidebarTab === 'active'
+                  ? countsByType[filter]
+                  : historyFilter === 'all'
+                    ? historySessions.length
+                    : historySessions.filter((h) => h.provider === historyFilter).length;
+              return (
+                <>
+                  <button
+                    type="button"
+                    className={`term-dropdown-btn ${curFilter !== 'all' || openDropdown === 'filter' ? 'on' : ''}`}
+                    aria-expanded={openDropdown === 'filter'}
+                    onClick={() => setOpenDropdown((cur) => (cur === 'filter' ? null : 'filter'))}
+                  >
+                    <span>▽ {filterLabel}</span>
+                    <span className="term-filter-count">{filterCount}</span>
+                    <span className="term-dropdown-caret">▾</span>
+                  </button>
+                  {openDropdown === 'filter' && (
+                    <div className="term-dropdown-menu" role="menu">
+                      {(sidebarTab === 'active'
+                        ? (['all', 'agy', 'claude', 'shell'] as const)
+                        : (['all', 'agy', 'claude'] as const)
+                      ).map((f) => {
+                        const isSelected = curFilter === f;
+                        const cnt =
+                          sidebarTab === 'active'
+                            ? countsByType[f]
+                            : f === 'all'
+                              ? historySessions.length
+                              : historySessions.filter((h) => h.provider === f).length;
+                        return (
+                          <button
+                            key={f}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={isSelected}
+                            className={`term-dropdown-item ${isSelected ? 'on' : ''}`}
+                            onClick={() => {
+                              if (sidebarTab === 'active') setFilter(f);
+                              else setHistoryFilter(f as 'all' | 'agy' | 'claude');
+                              setOpenDropdown(null);
+                            }}
+                          >
+                            <span className="term-dropdown-item-left">
+                              {f === 'agy' || f === 'claude' ? (
+                                <ProviderIcon provider={f} size={12} />
+                              ) : f === 'shell' ? (
+                                <span aria-hidden>💻</span>
+                              ) : (
+                                <span aria-hidden>✦</span>
+                              )}
+                              <span>
+                                {f === 'all'
+                                  ? 'All'
+                                  : f === 'agy'
+                                    ? 'Antigravity'
+                                    : f === 'claude'
+                                      ? 'Claude'
+                                      : 'Shell'}
+                              </span>
+                            </span>
+                            <span className="term-filter-count">{cnt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
+          {/* Dropdown: Grupowanie */}
+          <div className="term-dropdown-wrap">
+            <button
+              type="button"
+              className={`term-dropdown-btn ${groupMode !== 'none' || openDropdown === 'group' ? 'on' : ''}`}
+              aria-expanded={openDropdown === 'group'}
+              onClick={() => setOpenDropdown((cur) => (cur === 'group' ? null : 'group'))}
+            >
+              <span>
+                {groupMode === 'repo'
+                  ? `📁 ${copy.groupByRepoBtn}`
+                  : groupMode === 'type'
+                    ? `⊞ ${copy.groupByTypeBtn}`
+                    : lang === 'pl'
+                      ? '⊞ Grupy'
+                      : lang === 'es'
+                        ? '⊞ Grupos'
+                        : '⊞ Group'}
+              </span>
+              <span className="term-dropdown-caret">▾</span>
+            </button>
+            {openDropdown === 'group' && (
+              <div className="term-dropdown-menu" role="menu">
+                {(
+                  [
+                    {
+                      id: 'none' as const,
+                      icon: '≡',
+                      label: lang === 'pl' ? 'Brak grupowania' : lang === 'es' ? 'Sin agrupar' : 'No grouping',
+                    },
+                    { id: 'repo' as const, icon: '📁', label: copy.groupByRepoBtn },
+                    { id: 'type' as const, icon: '⊞', label: copy.groupByTypeBtn },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={groupMode === opt.id}
+                    className={`term-dropdown-item ${groupMode === opt.id ? 'on' : ''}`}
+                    onClick={() => {
+                      setGroupMode(opt.id);
+                      try {
+                        localStorage.setItem(LS_GROUP_MODE, opt.id);
+                      } catch {
+                        /* ignore */
+                      }
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <span className="term-dropdown-item-left">
+                      <span aria-hidden>{opt.icon}</span>
+                      <span>{opt.label}</span>
+                    </span>
+                    {groupMode === opt.id && <span className="term-dropdown-check">✓</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Dropdown: Zakres czasu (dni wstecz) w Historii */}
+          {sidebarTab === 'history' && (
+            <div className="term-dropdown-wrap">
+              <button
+                type="button"
+                className={`term-dropdown-btn ${openDropdown === 'days' ? 'on' : ''}`}
+                aria-expanded={openDropdown === 'days'}
+                title={
+                  lang === 'pl'
+                    ? 'Zakres czasu historii (ile dni wstecz)'
+                    : lang === 'es'
+                      ? 'Rango de tiempo del historial (días)'
+                      : 'History time window (days back)'
+                }
+                onClick={() => {
+                  setCustomDaysInput(historyDays > 0 ? String(historyDays) : '');
+                  setOpenDropdown((cur) => (cur === 'days' ? null : 'days'));
+                }}
+              >
+                <span>📅 {historyDays === 0 ? '∞' : `${historyDays}d`}</span>
+                <span className="term-dropdown-caret">▾</span>
+              </button>
+              {openDropdown === 'days' && (
+                <div className="term-dropdown-menu term-days-menu" role="menu">
+                  {(
+                    [
+                      { d: 1, label: lang === 'pl' ? 'Ostatnie 24h (1d)' : lang === 'es' ? 'Últimas 24h (1d)' : 'Last 24h (1d)' },
+                      { d: 3, label: lang === 'pl' ? 'Ostatnie 3 dni' : lang === 'es' ? 'Últimos 3 días' : 'Last 3 days' },
+                      { d: 7, label: lang === 'pl' ? 'Ostatnie 7 dni' : lang === 'es' ? 'Últimos 7 días' : 'Last 7 days' },
+                      { d: 14, label: lang === 'pl' ? 'Ostatnie 14 dni' : lang === 'es' ? 'Últimos 14 días' : 'Last 14 days' },
+                      { d: 30, label: lang === 'pl' ? 'Ostatnie 30 dni' : lang === 'es' ? 'Últimos 30 días' : 'Last 30 days' },
+                      { d: 0, label: lang === 'pl' ? 'Cała historia (∞)' : lang === 'es' ? 'Todo el historial (∞)' : 'All time (∞)' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.d}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={historyDays === opt.d}
+                      className={`term-dropdown-item ${historyDays === opt.d ? 'on' : ''}`}
+                      onClick={() => selectHistoryDays(opt.d)}
+                    >
+                      <span>{opt.label}</span>
+                      {historyDays === opt.d && <span className="term-dropdown-check">✓</span>}
+                    </button>
+                  ))}
+                  <form
+                    className="term-days-custom"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const parsed = Number(customDaysInput);
+                      if (Number.isFinite(parsed) && parsed >= 1) {
+                        selectHistoryDays(parsed);
+                      }
+                    }}
+                  >
+                    <input
+                      type="number"
+                      min={1}
+                      max={3650}
+                      value={customDaysInput}
+                      onChange={(e) => setCustomDaysInput(e.target.value)}
+                      placeholder={lang === 'pl' ? 'Inna liczba dni…' : 'Custom days…'}
+                    />
+                    <button type="submit" className="term-days-apply">
+                      OK
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Prawa strona paska: akcje kontekstowe (Czyszczenie zakończonych w Active / Szukaj + Odśwież w History) */}
+          <div className="term-controls-right">
+            {sidebarTab === 'active' ? (
+              exitedSessions.length > 0 && (
+                <button
+                  type="button"
+                  className="ghost term-ctrl-icon-btn"
+                  title={`${copy.clearExitedBtn} (${exitedSessions.length})`}
+                  onClick={() => void handleClearExited()}
+                >
+                  🧹{exitedSessions.length}
+                </button>
+              )
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={`ghost term-ctrl-icon-btn ${historySearchOpen || historyQuery ? 'on' : ''}`}
+                  title={copy.historySearchPh}
+                  onClick={() => setHistorySearchOpen((cur) => !cur)}
+                >
+                  🔍
+                </button>
+                <button
+                  type="button"
+                  className="ghost term-ctrl-icon-btn"
+                  disabled={historyLoading}
+                  onClick={() => refreshHistory()}
+                  title={lang === 'pl' ? 'Odśwież historię sesji' : 'Refresh session history'}
+                >
+                  {historyLoading ? '…' : '↻'}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {sidebarTab === 'history' && (historySearchOpen || historyQuery.length > 0) && (
+          <div className="term-history-search-row">
+            <input
+              type="search"
+              autoFocus
+              className="term-history-search"
+              value={historyQuery}
+              onChange={(e) => setHistoryQuery(e.target.value)}
+              placeholder={copy.historySearchPh}
+            />
+          </div>
+        )}
+
+        <div
+          ref={sessionListRef}
+          className={`term-session-list ${listMode === 'wheel' ? 'wheel-mode' : ''}`}
+          onMouseMove={(e) => {
+            if (listMode !== 'wheel') return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            if (rect.height > 0) {
+              wheelPointerYRef.current = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+            }
+          }}
+          onWheel={() => {
+            if (listMode === 'wheel') wheelPointerYRef.current = null;
+          }}
+          onMouseLeave={() => {
+            wheelPointerYRef.current = null;
+          }}
+        >
+          {sidebarTab === 'history' ? (
+            filteredHistory.length === 0 ? (
+              <div className="term-list-empty muted">{copy.historyEmpty}</div>
+            ) : groupMode !== 'none' ? (
+              groupedHistory.map((grp) => {
+                const collapseKey = `history:${groupMode}:${grp.key}`;
+                const isCollapsed = Boolean(collapsedGroups[collapseKey]);
+                return (
+                  <div key={grp.key} className={`term-type-group ${isCollapsed ? 'collapsed' : ''}`}>
+                    <button
+                      type="button"
+                      className="term-type-group-head"
+                      title={grp.sub ? `${grp.sub} (${isCollapsed ? 'rozwiń' : 'zwiń'})` : undefined}
+                      aria-expanded={!isCollapsed}
+                      onClick={() => toggleGroupCollapsed(collapseKey)}
+                    >
+                      <span className="term-group-chevron" aria-hidden>
+                        {isCollapsed ? '▸' : '▾'}
+                      </span>
+                      {grp.iconKind === 'repo' ? (
+                        <span aria-hidden>📁</span>
+                      ) : (
+                        <ProviderIcon provider={grp.iconKind} size={13} />
+                      )}
+                      <span className="term-type-group-title">{grp.label}</span>
+                      <span className="term-type-group-cnt">{grp.items.length}</span>
+                    </button>
+                    {!isCollapsed && (
+                      <div className="term-type-group-items">{grp.items.map(renderHistoryCard)}</div>
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              filteredHistory.map(renderHistoryCard)
+            )
+          ) : filteredSessions.length === 0 ? (
             <div className="term-list-empty muted">
               {lang === 'pl' ? 'Brak otwartych sesji.' : 'No sessions yet.'}
             </div>
           ) : groupMode !== 'none' ? (
-            groupedSessions.map((grp) => (
-              <div key={grp.key} className="term-type-group">
-                <div className="term-type-group-head" title={grp.sub}>
-                  {grp.iconKind === 'repo' ? (
-                    <span aria-hidden>📁</span>
-                  ) : grp.iconKind === 'shell' ? (
-                    <span aria-hidden>💻</span>
-                  ) : (
-                    <ProviderIcon provider={grp.iconKind} size={13} />
+            groupedSessions.map((grp) => {
+              const collapseKey = `active:${groupMode}:${grp.key}`;
+              const isCollapsed = Boolean(collapsedGroups[collapseKey]);
+              const hasAttentionInside =
+                isCollapsed &&
+                attentionFx &&
+                grp.items.some(
+                  (s) =>
+                    (s.provider === 'claude' || s.provider === 'agy') &&
+                    s.status !== 'exited' &&
+                    s.awaitingInput,
+                );
+              return (
+                <div key={grp.key} className={`term-type-group ${isCollapsed ? 'collapsed' : ''}`}>
+                  <button
+                    type="button"
+                    className={`term-type-group-head ${hasAttentionInside ? 'has-attention' : ''}`}
+                    title={grp.sub ? `${grp.sub} (${isCollapsed ? 'rozwiń' : 'zwiń'})` : undefined}
+                    aria-expanded={!isCollapsed}
+                    onClick={() => toggleGroupCollapsed(collapseKey)}
+                  >
+                    <span className="term-group-chevron" aria-hidden>
+                      {isCollapsed ? '▸' : '▾'}
+                    </span>
+                    {grp.iconKind === 'repo' ? (
+                      <span aria-hidden>📁</span>
+                    ) : grp.iconKind === 'shell' ? (
+                      <span aria-hidden>💻</span>
+                    ) : (
+                      <ProviderIcon provider={grp.iconKind} size={13} />
+                    )}
+                    <span className="term-type-group-title">{grp.label}</span>
+                    {hasAttentionInside && <span className="term-attn-badge">⚡</span>}
+                    <span className="term-type-group-cnt">{grp.items.length}</span>
+                  </button>
+                  {!isCollapsed && (
+                    <div className="term-type-group-items">{grp.items.map(renderSessionCard)}</div>
                   )}
-                  <span className="term-type-group-title">{grp.label}</span>
-                  <span className="term-type-group-cnt">{grp.items.length}</span>
                 </div>
-                <div className="term-type-group-items">{grp.items.map(renderSessionCard)}</div>
-              </div>
-            ))
+              );
+            })
           ) : (
             filteredSessions.map(renderSessionCard)
           )}
@@ -1033,9 +1955,33 @@ export function AiTerminalsBoard({
               </button>
             ))}
           </div>
-          {hasAnySession && layoutSpec.slots > 1 && (
-            <span className="term-drag-tip muted">⋮⋮ {copy.dragHint}</span>
-          )}
+          <div className="term-toolbar-right">
+            <button
+              type="button"
+              className={`term-attn-toggle ${attentionFx ? 'on' : ''}`}
+              aria-pressed={attentionFx}
+              onClick={toggleAttentionFx}
+              title={
+                lang === 'pl'
+                  ? attentionFx
+                    ? 'Mruganie terminali AI oczekujących na interakcję: WŁĄCZONE (kliknij, aby wyłączyć)'
+                    : 'Mruganie terminali AI oczekujących na interakcję: WYŁĄCZONE (kliknij, aby włączyć)'
+                  : lang === 'es'
+                    ? attentionFx
+                      ? 'Alerta visual cuando IA espera interacción: ACTIVADA'
+                      : 'Alerta visual cuando IA espera interacción: DESACTIVADA'
+                    : attentionFx
+                      ? 'Interaction blink alert when AI awaits input: ON (click to disable)'
+                      : 'Interaction blink alert when AI awaits input: OFF (click to enable)'
+              }
+            >
+              {attentionFx ? '🔔' : '🔕'}{' '}
+              <span>{lang === 'pl' ? 'Alerty AI' : lang === 'es' ? 'Alertas IA' : 'AI Alerts'}</span>
+            </button>
+            {hasAnySession && layoutSpec.slots > 1 && (
+              <span className="term-drag-tip muted">⋮⋮ {copy.dragHint}</span>
+            )}
+          </div>
         </div>
 
         {!hasAnySession ? (
@@ -1134,6 +2080,7 @@ export function AiTerminalsBoard({
                     focused={focusedSlot === slotIndex}
                     focusTick={focusTick}
                     canHideSlot={layoutSpec.slots > 1}
+                    attentionEnabled={attentionFx}
                     draggingFrom={dragging}
                     onFocus={() => setFocusedSlot(slotIndex)}
                     onDragStartPane={(fromSlot, s) =>
@@ -1148,6 +2095,7 @@ export function AiTerminalsBoard({
                     onRestart={(id) => void handleRestart(id)}
                     onPopOut={(id) => void handlePopOut(id)}
                     onRemove={(id) => void handleRemove(id)}
+                    onCompact={(id) => void handleCompact(id)}
                     onClearSlot={(idx) => handleClearSlot(idx)}
                   />
                 );
@@ -1234,6 +2182,30 @@ export function AiTerminalsBoard({
                           ⚙️ {copy.newBtn}
                         </button>
                       </div>
+                      {historySessions.length > 0 && (
+                        <div className="term-empty-recent">
+                          <span className="term-empty-recent-lbl muted">🕘 {copy.recentHistoryLabel}</span>
+                          <div className="term-empty-recent-list">
+                            {historySessions.slice(0, 3).map((h) => (
+                              <button
+                                key={`${h.provider}:${h.id}`}
+                                type="button"
+                                className="term-empty-recent-item"
+                                disabled={creating}
+                                title={`${h.title} (${h.cwd})`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void resumeHistoricalSession(h, slotIndex);
+                                }}
+                              >
+                                <ProviderIcon provider={h.provider} size={12} />
+                                <span className="term-empty-recent-title">{h.title}</span>
+                                <span className="muted term-empty-recent-meta">{h.repoName}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </>
                   )}
                 </div>

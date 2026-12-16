@@ -6,6 +6,16 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.12.0 — 2026-12-16
+### AI Terminal Context Gauges (200k/1M), Carousel Mode, Session History Resume & 3-Vibe Alerts
+
+- **Per-terminal 1-to-1 Context Window Gauge (`server/src/terminals.ts`, `web/src/TerminalPane.tsx`):** tracks live context usage across both **Claude Code (`200k` / `1M`)** and **Antigravity CLI (`1M`)** by binding each terminal exclusively to its own session JSONL/transcript log and parsing PTY status & `/compact` output — complete with threshold colors (`<65%` ok, `65–84%` amber, `≥85%` pulsing red) and a 1-click **`⚡ /compact`** action (`POST /api/terminals/:id/compact`).
+- **Redesigned Terminals sidebar (`web/src/AiTerminalsBoard.tsx`, `web/src/terminals.css`):** deduplicated compact cards with provider accent stripes and bottom context bars, single-row **Filter / Group / Days** dropdown menus, **collapsible Repo & Type groups**, **drag-to-reorder** persistence, and a toggle between classic expanded **List (`≡`)** and cursor-scrubbed hover-expand **Carousel (`🎡`)**.
+- **Historical AI sessions & `--resume` (`GET /api/terminals/history`):** new **`⚡ Active | 🕘 History`** sidebar tabs scanning local `~/.claude/projects` and `~/.gemini/antigravity-cli/brain` sessions (default 7 days, configurable presets + custom days) with 1-click resume, drag-and-drop directly onto any grid slot, and quick-resume chips in empty slots.
+- **Accurate live AI activity & 3-vibe 5-second interaction alerts:** clear **`••• Busy`** vs **`❯ Input`** / **`🔐 Confirm`** status pills (filtering out invisible ANSI cursor blinks and layout-resize `SIGWINCH` redraws) plus a toggleable **`🔔 AI Alerts`** 5-second visual alert on both sidebar card and pane border tailored to **Dopamine** (neon pulse), **Zen** (calm breathing halo), and **Hacker** (CRT phosphor strobe).
+
+---
+
 ## v0.11.1 — 2026-12-14
 ### Fix Jira Redirect Links (Ignore Internal Atlassian PaaS Shard Hosts)
 

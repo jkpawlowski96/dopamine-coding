@@ -479,15 +479,26 @@ const CreateAiTerminalSchema = z.object({
   model: z.string().max(120).optional(),
   prompt: z.string().max(8000).optional(),
   continueLast: z.boolean().optional(),
+  resumeSessionId: z.string().max(200).optional(),
   command: z.string().max(8000).optional(),
   prRef: z.string().max(160).optional(),
   prUrl: z.string().max(500).optional(),
   cols: z.number().int().min(20).max(400).optional(),
   rows: z.number().int().min(6).max(200).optional(),
   useTmux: z.boolean().optional(),
+  theme: z.enum(['dark', 'light']).optional(),
 });
 
 app.get('/api/terminals', async () => terminals.snapshot());
+
+app.get<{ Querystring: { limit?: string; days?: string } }>('/api/terminals/history', async (req) => {
+  const limit = req.query.limit !== undefined ? Number(req.query.limit) : 80;
+  const days = req.query.days !== undefined ? Number(req.query.days) : 7;
+  return terminals.history({
+    limit: Number.isFinite(limit) ? limit : 80,
+    days: Number.isFinite(days) ? days : 7,
+  });
+});
 
 app.get('/api/terminals/events', (req, reply) => {
   reply.hijack();
@@ -530,6 +541,13 @@ app.post<{ Params: { id: string } }>('/api/terminals/:id/restart', async (req) =
   } catch (e) {
     throw new HttpError(404, e instanceof Error ? e.message : String(e));
   }
+});
+
+app.post<{ Params: { id: string } }>('/api/terminals/:id/compact', async (req) => {
+  const sess = terminals.get(req.params.id);
+  if (!sess) throw new HttpError(404, 'No such terminal session');
+  const sent = terminals.compact(req.params.id);
+  return { ok: sent };
 });
 
 app.post<{ Params: { id: string } }>('/api/terminals/:id/popout', async (req) => {

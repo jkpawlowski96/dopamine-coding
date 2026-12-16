@@ -1,7 +1,41 @@
 {
-  "latest": "0.11.1",
+  "latest": "0.12.0",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.12.0",
+      "date": "2026-12-16",
+      "title": {
+        "en": "AI Terminal Context Gauges (200k/1M), Carousel Mode, Session History Resume & 3-Vibe Alerts",
+        "pl": "Licznik kontekstu AI (200k/1M), karuzela terminali, wznawianie historii i alerty 3 motywów",
+        "es": "Medidor de contexto IA (200k/1M), modo carrusel, historial reanudable y alertas por tema"
+      },
+      "summary": {
+        "en": "Major upgrade to the live Terminals workspace for Claude Code and Antigravity CLI: real-time 1-to-1 context window gauges (supporting 200k & 1M models) with 1-click `/compact`, a redesigned compact sidebar with List vs cursor-scrubbed Carousel (`🎡`) modes, collapsible Repo/Type groups, drag-to-reorder, a History tab (`--resume`) with configurable day windows, and 3-vibe interaction alert effects.",
+        "pl": "Duża rozbudowa zakładki Terminals dla Claude Code i Antigravity CLI: dokładny licznik okna kontekstowego 1-do-1 (dla modeli 200k i 1M) z szybkim `/compact`, przeprojektowany pasek boczny z trybem Listy i płynnej Karuzeli (`🎡`), zwijanymi grupami Wg repo/typu, zmianą kolejności drag & drop, zakładką Historii (`--resume`) z zakresem dni oraz efektami alertów interakcji dopasowanymi do 3 motywów.",
+        "es": "Gran actualización del espacio Terminals para Claude Code y Antigravity CLI: medidor de ventana de contexto 1-a-1 en vivo (200k y 1M) con `/compact` en 1 clic, barra lateral rediseñada con modos Lista y Carrusel (`🎡`), grupos plegables por repo/tipo, reordenar arrastrando, pestaña Historial (`--resume`) con rango de días y alertas visuales adaptadas a los 3 temas."
+      },
+      "highlights": {
+        "en": [
+          "Per-terminal 1-to-1 Context Window Gauge for Claude Code (`200k`/`1M`) and Antigravity CLI (`1M`) — reads exact token usage from isolated session JSONL/transcript logs & PTY status output, with threshold colors and 1-click `⚡ /compact` in the pane header",
+          "Redesigned Terminals sidebar: single-row dropdown controls for Filters, Grouping (`Repo` / `Type` with collapsible headers) & History time range (`7d` default + custom days), drag-to-reorder cards, and a toggle between expanded List (`≡`) and hover-scrubbed Carousel (`🎡`)",
+          "History tab (`⚡ Active | 🕘 History`): discovers recent local Claude Code & Antigravity CLI sessions on disk, supports 1-click `--resume`, drag-and-drop directly into any grid slot, and quick-resume chips in empty slots",
+          "Live AI activity & 3-vibe interaction alerts: clear `••• Busy` vs `❯ Input` / `🔐 Confirm` status pills (immune to ANSI cursor blinks and layout resize redraws) plus a 5-second visual alert on both card and pane border tailored to Dopamine (neon pulse), Zen (calm breathing halo), and Hacker (CRT phosphor strobe)"
+        ],
+        "pl": [
+          "Licznik okna kontekstowego 1-do-1 per terminal dla Claude Code (`200k`/`1M`) i Antigravity CLI (`1M`) — odczyt dokładnych tokenów z izolowanych plików sesji JSONL/transcript i wyjścia PTY, kolory progowe oraz szybki przycisk `⚡ /compact` w nagłówku okna",
+          "Przeprojektowany pasek boczny Terminals: jedna zwarta linia rozwijanych menu (Filtry, Grupy `Wg repo`/`Wg typu` ze zwijaniem, zakres dni w Historii), zmiana kolejności kart przez przeciąganie oraz przełącznik Listy (`≡`) i płynnej Karuzeli (`🎡`)",
+          "Zakładka Historii (`⚡ Aktywne | 🕘 Historia`): wykrywa lokalne sesje Claude Code i Antigravity CLI (domyślnie 7 dni, konfigurowalne), wznawia 1 klikiem (`--resume`) lub przez drag & drop prosto na dowolny slot siatki",
+          "Czytelny stan pracy AI i alerty w 3 motywach: pigułki `••• Pracuje` vs `❯ Input` / `🔐 Zgoda` (odporne na miganie kursora ANSI i zmianę układu siatki) oraz 5-sekundowe mruganie karty i ramki okna dopasowane do motywu Dopamine, Zen i Hacker"
+        ],
+        "es": [
+          "Medidor de ventana de contexto 1-a-1 por terminal para Claude Code (`200k`/`1M`) y Antigravity CLI (`1M`) con lectura exacta de logs JSONL/transcript y PTY, colores de umbral y botón `⚡ /compact` en la cabecera",
+          "Barra lateral rediseñada: controles desplegables en una línea para Filtros, Grupos plegables (`Repo` / `Tipo`) y rango de días del historial, reordenación arrastrando y selector entre Lista (`≡`) y Carrusel (`🎡`)",
+          "Pestaña Historial (`⚡ Activas | 🕘 Historial`): detecta sesiones locales de Claude Code y Antigravity CLI, reanuda con `--resume` en 1 clic o arrastrando directo a cualquier espacio de la cuadrícula",
+          "Estado de actividad IA en vivo y alertas para los 3 temas: etiquetas `••• Activo` vs `❯ Input` / `🔐 Confirmar` (sin falsos positivos al redimensionar) y alerta visual de 5s adaptada a Dopamine, Zen y Hacker"
+        ]
+      }
+    },
     {
       "version": "0.11.1",
       "date": "2026-12-14",
