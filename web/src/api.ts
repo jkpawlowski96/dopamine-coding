@@ -14,6 +14,8 @@ import type {
   AirflowSpeechState,
   AppUpdateStatus,
   AppVersionInfo,
+  BookmarkPriority,
+  CreateBookmarkRequest,
   CustomComment,
   CreateAiTerminalRequest,
   GitHubCliStatus,
@@ -35,10 +37,12 @@ import type {
   PrDetailPreview,
   ProvidersResponse,
   PublishPreview,
+  ReviewBookmark,
   ReviewPrsResponse,
   ReviewTone,
   RewriteCommentRequest,
   Session,
+  SessionBookmarksResponse,
   SessionSummary,
   TerminalApp,
   UiLang,
@@ -306,4 +310,39 @@ export async function uploadTerminalFile(id: string, file: Blob, name: string): 
 /** Escape a path for pasting into a shell / Claude Code (backslash-escapes special chars like iTerm). */
 export function quotePathForTerminal(p: string): string {
   return p.replace(/([^\w@%+=:,./-])/g, '\\$1');
+}
+
+export async function fetchSessionBookmarks(
+  sessionId: string,
+  opts?: { priority?: BookmarkPriority; onlyUnresolved?: boolean },
+): Promise<SessionBookmarksResponse> {
+  const params = new URLSearchParams();
+  if (opts?.priority) params.set('priority', opts.priority);
+  if (opts?.onlyUnresolved) params.set('unresolved', '1');
+  const qs = params.toString();
+  return req<SessionBookmarksResponse>(
+    'GET',
+    `/api/sessions/${encodeURIComponent(sessionId)}/bookmarks${qs ? `?${qs}` : ''}`,
+  );
+}
+
+export async function createSessionBookmark(
+  sessionId: string,
+  payload: CreateBookmarkRequest,
+): Promise<ReviewBookmark> {
+  return req<ReviewBookmark>('POST', `/api/sessions/${encodeURIComponent(sessionId)}/bookmarks`, payload);
+}
+
+export async function toggleSessionBookmark(sessionId: string, bookmarkId: string): Promise<ReviewBookmark> {
+  return req<ReviewBookmark>(
+    'PATCH',
+    `/api/sessions/${encodeURIComponent(sessionId)}/bookmarks/${encodeURIComponent(bookmarkId)}/toggle`,
+  );
+}
+
+export async function deleteSessionBookmark(sessionId: string, bookmarkId: string): Promise<{ ok: boolean }> {
+  return req<{ ok: boolean }>(
+    'DELETE',
+    `/api/sessions/${encodeURIComponent(sessionId)}/bookmarks/${encodeURIComponent(bookmarkId)}`,
+  );
 }
