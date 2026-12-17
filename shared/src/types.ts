@@ -1327,6 +1327,43 @@ export interface JiraIssueDetail extends JiraIssueItem {
   fetchedAt: string;
 }
 
+/* ===== Review Focus Bookmarks ===== */
+
+export type BookmarkPriority = 'low' | 'normal' | 'high';
+
+export interface ReviewBookmark {
+  id: string;
+  sessionId: string;
+  file: string;
+  line: number;
+  side: Side;
+  note: string;
+  priority: BookmarkPriority;
+  resolved: boolean;
+  createdAt: string;
+}
+
+export interface CreateBookmarkRequest {
+  file: string;
+  line: number;
+  side?: Side;
+  note: string;
+  priority?: BookmarkPriority;
+}
+
+export interface BookmarkSummary {
+  total: number;
+  unresolved: number;
+  highPriority: number;
+  filesCovered: number;
+}
+
+export interface SessionBookmarksResponse {
+  sessionId: string;
+  items: ReviewBookmark[];
+  summary: BookmarkSummary;
+}
+
 export { GRID, defaultLayout } from './layout';
 export { compareSemver, parseChangelogFile, entriesFromCurrentVersion, newerEntriesThan } from './changelog';
 export {
