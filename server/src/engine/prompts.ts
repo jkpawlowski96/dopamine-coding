@@ -414,19 +414,21 @@ export function draftCommentsPrompt(pr: PrInfo, seeds: CommentSeed[], foldedNote
     })
     .join('\n\n');
   const general = foldedNotes.length ? `\nGeneral / out-of-diff notes:\n${foldedNotes.map((n) => `- ${n}`).join('\n')}` : '';
-  return `You are turning a reviewer's selected flags and rough notes into polished, constructive GitHub Pull Request review comments ready to post via GitHub API or paste inline.
+  return `You are a senior staff engineer synthesizing a reviewer's rough notes, intuition, and flagged items into crisp, publication-ready GitHub Pull Request review comments.
 ${langInstruction(lang)}
 
-RULES:
-1. Return one polished inline comment per input item below, preserving its EXACT path, line, and side.
-2. Keep each comment concise, collaborative, and concrete (1-3 sentences). Explain the risk and a clear fix.
-3. When a small, unambiguous single-line or few-line code fix is obvious from the snippet, include a GitHub \`\`\`suggestion\\n...\\n\`\`\` block.
-4. Write a crisp, helpful overall review "summary" (3-5 sentences or short structured bullet highlights) that clearly states the overall impression and key blockers/takeaways so the PR author knows immediately what matters most.
-5. Do NOT invent new issues that the reviewer did not select.
+CRITICAL RULES:
+1. NEVER copy the reviewer's rough notes or shorthand verbatim! Treat every human note strictly as INSPIRATION & INTENT: understand what bothered the reviewer, inspect the code snippet around that line, and craft an original, clear, constructive technical comment explaining the concrete impact and recommended fix.
+2. Return one polished inline comment per input item below, preserving its EXACT path, line, and side.
+3. Keep each comment concise, collaborative, and grounded in the actual code (1–3 sentences). When a small, unambiguous code fix is clear from the snippet, include a GitHub \`\`\`suggestion\\n...\\n\`\`\` block.
+4. Preserve any explicit \`@username\` mentions from the reviewer's notes, while rewriting the surrounding prose into professional, actionable feedback.
+5. Write a crisp, helpful overall review "summary" (3–5 sentences or short structured bullet highlights) reflecting the key risks and takeaways from the reviewer's notes.
+6. Write strictly as a human senior engineer reviewing on GitHub — NEVER mention any review tool, app, chapters, stages, "Blueprint", "Sabotage", "Early Exit", "reels", or internal workflow metadata.
+7. Stay grounded in the reviewer's selected areas — do not invent unrelated nitpicks.
 
 PR: ${pr.title} (${pr.url})
 
-Selected inline items:
+Reviewer inspiration & flagged items (DO NOT copy raw phrasing verbatim — synthesize into polished code review comments):
 ${items || '(none)'}${general}`;
 }
 
@@ -449,7 +451,8 @@ RULES:
 2. Reflect the intended review verdict (${req.recommendedEvent ?? 'COMMENT'}) clearly and naturally.
 3. Summarize the core takeaway + up to 3–5 concise bullet points for the most important issues (if any), and keep it scannable in Markdown.
 4. Preserve any @mentions from the reviewer's draft or prompt.
-5. Do NOT invent issues that aren't in the draft or inline list.
+5. Write strictly as a human engineer on GitHub — NEVER mention any review tool, chapters, stages, "Blueprint", "Sabotage", "Early Exit", or internal metadata.
+6. Do NOT invent issues that aren't in the draft or inline list.
 
 PR: ${pr.title} (${pr.url})
 Current overall draft:
@@ -479,4 +482,61 @@ Location: ${req.path ?? '(general)'} ${rangeLabel} (${req.side ?? 'RIGHT'})${cod
 
 Current comment draft:
 ${req.currentBody}`;
+}
+
+/**
+ * Generates high-level layered review cards BEFORE raw code review:
+ *  - Blueprint (system design map, architectural trade-off duel, blast radius / request filmstrip)
+ *  - Sabotage / Break It! (red-team attack / edge-case / concurrency / missing validation cards)
+ * Each card carries hidden `sourceRefs` (exact diff file+line anchors) so the UI can support
+ * "Flip for proof" and "Early Exit → per-line GitHub comments".
+ */
+export function stageDecksPrompt(
+  pr: PrInfo,
+  files: FileDiff[],
+  prMap: PrMap | undefined,
+  lang?: UiLang,
+  tone?: ReviewTone,
+): string {
+  const diffPreview = files
+    .slice(0, 12)
+    .map((f) => {
+      const sampleLines = f.hunks
+        .flatMap((h) => h.lines)
+        .filter((l) => l.kind !== 'ctx')
+        .slice(0, 22)
+        .map((l) => `  ${l.side}:${l.no} ${l.kind === 'add' ? '+' : '-'} ${l.text}`)
+        .join('\n');
+      return `FILE ${f.file} (${f.status})\n${sampleLines}`;
+    })
+    .join('\n\n');
+
+  const mapText = prMap
+    ? `\nPR MAP:\nSummary: ${prMap.summary}\nModules: ${prMap.modules.map((m) => `${m.name} (${m.files.join(', ')}) — ${m.role}`).join('; ')}\nDecisions: ${prMap.designDecisions.join('; ')}\nDependencies: ${prMap.dependencies.map((d) => `${d.from} -> ${d.to} (${d.note})`).join('; ')}\n`
+    : '';
+
+  return `You are designing a fun, high-signal, layered dopamine code review deck BEFORE the reviewer reads raw code diffs.
+${langInstruction(lang, tone)}
+
+GOAL:
+Generate 5–6 punchy visual stage cards split into TWO acts:
+1. "blueprint" (3 cards — full high-level abstraction of the PR from responsibilities to runtime dynamics, NO raw code walls!):
+   - Card 1 MUST use style "blueprint": static System Design diagram (3–6 nodes across client/api/logic/storage/shared with edges) answering "who is responsible for what and where does this PR plug in?".
+   - Card 2 MUST use style "filmstrip": live Runtime Scenario / Dynamics (3–5 frames showing an end-to-end user action or request flowing through the system step-by-step: actor, action, state/side-effect, and any subtle bottleneck or gap).
+   - Card 3 should use style "duel" (architectural trade-off 1v1: what author chose vs realistic alternative) OR "blast_radius" (concentric impact rings).
+2. "sabotage" (2–3 cards): Red-team / Break It! cards where the reviewer puts on a hacker / chaos-monkey hat.
+   - Use style "exploit" (concrete bad input / race condition / missing guard -> target -> impact) or "filmstrip" (highlighting a "boom" UX/error gap).
+   - ONLY report real, concrete issues actually visible in the diff below (security, validation, race conditions, error handling, state bugs).
+
+CRITICAL ANCHORING RULES:
+- Every card MUST include 1–3 exact "sourceRefs" ({ file, line, side: "R"|"L", reason }) pointing to REAL changed lines from the diff below. These power "Flip for proof" and "Early Exit → per-line GitHub comments".
+- Include 1–2 concrete "suggestions" with exact anchors on sabotage cards (and optional design suggestions on blueprint cards).
+- Set "componentLabel" on each card (short module/component name, e.g. "ReviewBookmarkStore", "Bookmark API Routes", "BookmarkPill UI") so later Code Verdict reels can anchor back to approved components.
+
+PR: #${pr.number} ${pr.title}
+Description:
+${(pr.body || '(none)').slice(0, 1800)}
+${mapText}
+DIFF EXCERPT (with exact side:line numbers):
+${diffPreview}`;
 }

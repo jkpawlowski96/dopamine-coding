@@ -33,6 +33,9 @@ export interface AgyCall<T> {
 export interface AgyResult<T> {
   data: T;
   costUsd: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
 }
 
 function parseJsonEnvelope(raw: string): any {
@@ -155,7 +158,17 @@ export async function callAgy<T>(call: AgyCall<T>): Promise<AgyResult<T>> {
   if (!parsed.success) {
     throw new Error(`AI answer does not match the schema: ${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
   }
-  return { data: parsed.data, costUsd: Number(envelope.total_cost_usd ?? 0) };
+  const u = envelope.usage ?? {};
+  const inputTokens = Number(u.input_tokens ?? 0);
+  const outputTokens = Number(u.output_tokens ?? 0);
+  const cacheReadTokens = Number(u.cache_read_tokens ?? u.cache_read_input_tokens ?? 0);
+  return {
+    data: parsed.data,
+    costUsd: Number(envelope.total_cost_usd ?? 0),
+    inputTokens,
+    outputTokens,
+    cacheReadTokens,
+  };
 }
 
 function classifyAgyModel(id: string): { group: string; emoji: string } {

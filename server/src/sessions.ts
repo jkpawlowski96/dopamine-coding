@@ -9,7 +9,7 @@ import type { RawReel } from './engine/schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './engine/types.js';
 import { DATA_DIR, ensureWorktree, fetchDiff, fetchPrInfo } from './github.js';
 import { glanceReel } from './glance.js';
-import { INTRO_CAPS, introReel } from './intro.js';
+import { INTRO_CAPS, introReel, stageReel } from './intro.js';
 import { pickWarmStart, planBatches } from './planner.js';
 import { buildGhApiCommand, buildPreview, snippetAt } from './publish.js';
 import { buildReels } from './reels.js';
@@ -103,11 +103,59 @@ export class SessionManager {
     return st;
   }
 
+  private syncApprovedRefs(s: Session): void {
+    const stageReels = s.reels.filter((r) => r.kind === 'stage');
+    const codeReels = s.reels.filter((r) => r.kind !== 'intro' && r.kind !== 'stage');
+    if (!codeReels.length) return;
+
+    const flaggedByFile = new Map<string, { label: string; note?: string }>();
+    const approvedByFile = new Map<string, { label: string; note?: string }>();
+
+    for (const sr of stageReels) {
+      const dec = s.decisions[sr.id];
+      const files = new Set<string>();
+      for (const ref of sr.sourceRefs ?? []) files.add(ref.file);
+      for (const sug of sr.suggestions) if (sug.anchor?.file) files.add(sug.anchor.file);
+      const label = sr.componentLabel || sr.story?.headline || sr.title;
+      const note = sr.story?.headline;
+
+      if (sr.stage === 'sabotage' && dec?.verdict === 'bad') {
+        for (const f of files) flaggedByFile.set(f, { label, note });
+      } else if (sr.stage === 'blueprint' && dec?.verdict === 'ok') {
+        for (const f of files) approvedByFile.set(f, { label, note });
+      }
+    }
+
+    const blueprintAnyApproved = stageReels.some((r) => r.stage === 'blueprint' && s.decisions[r.id]?.verdict === 'ok');
+
+    for (const cr of codeReels) {
+      cr.stage = 'code';
+      const files = [...new Set(cr.segments.map((seg) => seg.file))];
+      const flagged = files.map((f) => flaggedByFile.get(f)).find(Boolean);
+      if (flagged) {
+        cr.approvedRef = { label: flagged.label, stage: 'sabotage', status: 'flagged', note: flagged.note };
+        continue;
+      }
+      const explicitApproved = files.map((f) => approvedByFile.get(f)).find(Boolean);
+      if (explicitApproved) {
+        cr.approvedRef = { label: explicitApproved.label, stage: 'blueprint', status: 'approved', note: explicitApproved.note };
+        continue;
+      }
+      const mod = s.prMap?.modules.find((m) => m.files.some((mf) => files.includes(mf)));
+      if (mod && blueprintAnyApproved) {
+        cr.approvedRef = { label: mod.name, stage: 'blueprint', status: 'approved', note: mod.role };
+      } else if (mod && !cr.approvedRef) {
+        cr.approvedRef = { label: mod.name, stage: 'blueprint', status: 'approved', note: mod.role };
+      }
+    }
+  }
+
   private touch(st: State): void {
     const s = st.stored.session;
+    this.syncApprovedRefs(s);
     s.coverage = computeCoverage(st.files, s.reels, s.decisions, s.options);
-    // intro to osobny tor: nie blokuje kolejnej rundy kodu; przeczytane w całości = opis PR zaliczony
-    const cur = s.reels.filter((r) => r.round === s.currentRound && r.kind !== 'intro');
+    // intro oraz karty warstwowe to osobne tory: nie blokują kolejnej rundy kodu
+    const cur = s.reels.filter((r) => r.round === s.currentRound && r.kind !== 'intro' && r.kind !== 'stage');
     const intro = s.reels.filter((r) => r.kind === 'intro');
     s.introExpanding = intro.some((r) => r.pending);
     s.introMaxSlides = INTRO_CAPS.MAX_TOTAL;
@@ -182,6 +230,16 @@ export class SessionManager {
       tone: s.options.tone,
       prMap: s.prMap,
       introFeedback: s.introFeedback,
+      onUsage: (delta) => {
+        s.aiUsage ??= { costUsd: 0, calls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0 };
+        s.aiUsage.calls += 1;
+        s.aiUsage.costUsd += Number.isFinite(delta.costUsd) ? delta.costUsd : 0;
+        s.aiUsage.inputTokens += delta.inputTokens ?? 0;
+        s.aiUsage.outputTokens += delta.outputTokens ?? 0;
+        s.aiUsage.cacheReadTokens += delta.cacheReadTokens ?? 0;
+        this.store.save(st.stored);
+        this.events.emit(s.id);
+      },
     };
   }
 
@@ -222,6 +280,10 @@ export class SessionManager {
       s.status = 'ready';
       s.introPending = true;
       side.push(this.introPass(st, tok));
+    }
+    if (s.options.intro && this.engine.stageDecks) {
+      s.stagesPending = true;
+      side.push(this.stagePass(st, tok));
     }
     if (s.fast) side.push(this.quickPass(st, tok));
 
@@ -331,6 +393,27 @@ export class SessionManager {
     }
     if (this.alive(st, tok)) {
       st.stored.session.introPending = false;
+      this.touch(st);
+    }
+  }
+
+  /** Generuje karty warstwowe wysokiego poziomu: Blueprint (system design) i Sabotaż (red-team / edge cases). */
+  private async stagePass(st: State, tok: RunToken): Promise<void> {
+    if (!this.engine.stageDecks) return;
+    try {
+      const rawCards = await this.engine.stageDecks(this.ctx(st));
+      if (!this.alive(st, tok)) return;
+      const s = st.stored.session;
+      const built = rawCards.slice(0, 8).map((card) => stageReel(card, `r1-st${s.reelSeq++}`, st.files));
+      if (built.length) {
+        s.reels.push(...built);
+        s.status = 'ready';
+      }
+    } catch {
+      // karty warstwowe są dodatkiem — rolki z kodu i tak się wygenerują
+    }
+    if (this.alive(st, tok)) {
+      st.stored.session.stagesPending = false;
       this.touch(st);
     }
   }
@@ -516,7 +599,85 @@ export class SessionManager {
     st.onFast = undefined;
     s.generatingRound = null;
     s.introPending = false;
+    s.stagesPending = false;
     if (s.status === 'preparing' && s.reels.length > 0) s.status = 'ready';
+    s.statusDetail = undefined;
+    this.touch(st);
+    return s;
+  }
+
+  /**
+   * Early Exit:
+   * - mode 'veto' (default): reviewer rejects PR on a high-level stage (Pitch / Blueprint / Sabotage)
+   *   and maps findings to per-line comments.
+   * - mode 'leave_notes': reviewer leaves at ANY moment during review to post current notes so far
+   *   without approving (blocks APPROVE verdict, preserves any ticked suggestions/comments on current reel).
+   */
+  earlyExit(
+    id: string,
+    reelId: string,
+    opts?: {
+      reason?: string;
+      mode?: 'veto' | 'leave_notes';
+      chosenSuggestionIds?: string[];
+      customComments?: Decision['customComments'];
+    },
+  ): Session {
+    const st = this.mustGet(id);
+    const s = st.stored.session;
+    const reel = s.reels.find((r) => r.id === reelId);
+    if (!reel) throw new HttpError(404, 'No such reel');
+
+    const mode = opts?.mode ?? 'veto';
+    const existing = s.decisions[reelId];
+    const draftComments = opts?.customComments ?? existing?.customComments ?? s.draftComments?.[reelId] ?? [];
+
+    if (mode === 'veto') {
+      const chosenSuggestionIds = opts?.chosenSuggestionIds?.length
+        ? opts.chosenSuggestionIds
+        : existing?.chosenSuggestionIds?.length
+          ? existing.chosenSuggestionIds
+          : reel.suggestions.map((sug) => sug.id);
+      s.decisions[reelId] = {
+        reelId,
+        verdict: 'bad',
+        chosenSuggestionIds,
+        customComments: draftComments,
+        decidedAt: new Date().toISOString(),
+      };
+      if (s.draftComments?.[reelId]) delete s.draftComments[reelId];
+    } else {
+      // leave_notes: preserve any ticked suggestions or custom comments on current reel without forcing 'bad'
+      const ticked = opts?.chosenSuggestionIds ?? existing?.chosenSuggestionIds ?? [];
+      if (existing || ticked.length > 0 || draftComments.length > 0) {
+        s.decisions[reelId] = {
+          reelId,
+          verdict: existing?.verdict ?? 'ok',
+          chosenSuggestionIds: ticked,
+          customComments: draftComments,
+          decidedAt: existing?.decidedAt ?? new Date().toISOString(),
+        };
+        if (s.draftComments?.[reelId]) delete s.draftComments[reelId];
+      }
+    }
+
+    s.earlyExit = {
+      stage: reel.stage ?? (reel.kind === 'intro' ? 'pitch' : 'code'),
+      reelId,
+      headline: reel.story?.headline ?? reel.title,
+      ...(opts?.reason?.trim() ? { reason: opts.reason.trim() } : {}),
+      mode,
+      preventApprove: true,
+      exitedAt: new Date().toISOString(),
+    };
+
+    st.bgToken += 1;
+    st.onFast?.();
+    st.onFast = undefined;
+    s.generatingRound = null;
+    s.introPending = false;
+    s.stagesPending = false;
+    s.status = 'ready';
     s.statusDetail = undefined;
     this.touch(st);
     return s;
@@ -767,6 +928,7 @@ export class SessionManager {
       inline: inline.length ? inline : base.inline,
       folded: base.folded,
       recommendation: base.recommendation,
+      quality: base.quality,
     };
     preview.ghCommand = buildGhApiCommand(s, preview, base.recommendation?.event);
     return preview;

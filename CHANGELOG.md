@@ -6,6 +6,20 @@ All notable changes to **Dopamine Coding** are tracked here and in [`changelog.j
 
 ---
 
+## v0.13.0 — 2026-12-17
+### 4-Chapter Layered Code Review, SVG System Design Diagrams, Sabotage & PR Quality Scorecard
+
+- **4-Chapter Layered Review (`🎬 Pitch → 🏗️ System Design → 🕵️ Sabotage → 🔬 Code`):** replaces flat diff scrolling with a progressive 4-chapter review flow, 4-segment header progress bar (`web/src/ProgressBar.tsx`), rich Chapter Complete panels (`web/src/ReelFeed.tsx`), and anchored Code Verdict badges (`✅ Approved Design` / `🔥 Flagged in Sabotage`).
+- **Collision-free SVG System Design Diagrams & Interactive Visual Cards (`web/src/VisualStageCards.tsx`, `shared/src/catalog.ts`):** adds 5 new visual slide styles (`blueprint`, `filmstrip`, `duel`, `exploit`, `blast_radius`) featuring a true SVG architecture canvas with dedicated overhead bus lanes so arrows never cross node boxes, runtime dynamics scenarios, trade-off duels, and Sabotage cards with **`🔍 Flip for code proof`**.
+- **Cinematic Pitch Intro Slides (`web/src/ReelCard.tsx`, `web/src/fx.css`):** interactive cursor spotlight sheen, drifting aurora orbs, style eyebrow pills, hero emoji halo, kinetic headline sheen, and frosted glass micro-interactions across all intro slide types.
+- **Universal Comments, Optional Veto Reason, `Leave & Post` & Zero Tool Jargon (`server/src/sessions.ts`, `server/src/publish.ts`, `server/src/engine/prompts.ts`):**
+  - Comment generally or per clicked diagram/flow element on every reel, with ticked suggestions preserved even when clicking `OK`.
+  - Clicking `Veto` / `Blocker` / `Stop & Post` prompts for an optional explanation (skippable so AI drafts it); `📝 Leave & Post` lets you exit at any moment and post current notes while blocking `Approve`.
+  - Human notes are treated strictly as inspiration (never copied verbatim), and all GitHub review text is completely free of internal tool jargon.
+- **Live AI Cost Counter & Full-Width Summary with Sticky PR Quality Scorecard (`web/src/SessionView.tsx`, `web/src/Summary.tsx`):** real-time `💰` cost & token badge in the session header, disabled accidental mouse-wheel reel switching, and a full-width 2-column Summary featuring a sticky **PR Quality Scorecard** (`A–F` across Architecture, Security, Accuracy, Reliability & Style), Key Risks, and Review Inspiration panel.
+
+---
+
 ## v0.12.0 — 2026-12-16
 ### AI Terminal Context Gauges (200k/1M), Carousel Mode, Session History Resume & 3-Vibe Alerts
 

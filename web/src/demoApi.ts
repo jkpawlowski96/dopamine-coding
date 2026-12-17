@@ -147,13 +147,163 @@ function recompute(s: Session): Session {
   return s;
 }
 
+function buildDemoStageReels(): Reel[] {
+  return [
+    {
+      id: 'demo-st-bp-1',
+      round: 1,
+      kind: 'stage',
+      stage: 'blueprint',
+      componentLabel: 'GitHub CLI & Cache Layer',
+      title: '🏗️ Responsibilities: Where retry & PR cache plug in',
+      intro: { what: 'Maps how the new retry wrapper and 60s metadata cache sit between GitHub CLI calls and session prep.' },
+      segments: [],
+      coversLineIds: [],
+      story: {
+        style: 'blueprint',
+        emoji: '🏗️',
+        headline: 'Responsibilities: Where retry & PR cache plug in',
+        body: 'Click any module to trace data flow before inspecting raw diff lines.',
+        blueprint: {
+          nodes: [
+            { id: 'sessions', label: 'SessionManager', layer: 'api', status: 'existing', role: 'Requests PR info & diff when starting a review' },
+            { id: 'github', label: 'github.ts', layer: 'logic', status: 'modified', role: 'Adds 60s in-memory TTL cache for PR metadata' },
+            { id: 'retry', label: 'retry.ts', layer: 'logic', status: 'new', role: 'Exponential backoff for transient gh CLI errors' },
+            { id: 'gh', label: 'GitHub CLI (gh)', layer: 'storage', status: 'existing', role: 'Executes remote GitHub API queries' },
+          ],
+          edges: [
+            { from: 'sessions', to: 'github', label: 'fetchPrInfo()' },
+            { from: 'github', to: 'retry', label: 'withRetry()' },
+            { from: 'retry', to: 'gh', label: 'execFile' },
+            { from: 'sessions', to: 'gh', label: 'fallback diff' },
+          ],
+        },
+      },
+      sourceRefs: [
+        {
+          file: 'server/src/github.ts',
+          line: 22,
+          side: 'R',
+          reason: 'Wraps gh CLI invocation with retry helper',
+          snippet: [
+            { no: 21, kind: 'ctx', text: 'async function sh(cmd: string, args: string[], cwd?: string): Promise<string> {' },
+            { no: 22, kind: 'add', text: '  const { stdout } = await withRetry(() => run(cmd, args, { cwd, maxBuffer: 256 * 1024 * 1024 }), {' },
+            { no: 23, kind: 'add', text: '    attempts: 3, baseMs: 400,' },
+            { no: 24, kind: 'add', text: '  });' },
+          ],
+        },
+      ],
+      suggestions: [
+        {
+          id: 'demo-st-bp-1-s0',
+          title: 'Bound PR cache size with LRU / max entries',
+          detail: 'An unbounded Map can grow indefinitely on long-running local servers.',
+          severity: 'minor',
+          anchor: { file: 'server/src/github.ts', line: 13, side: 'R' },
+        },
+      ],
+    },
+    {
+      id: 'demo-st-bp-2',
+      round: 1,
+      kind: 'stage',
+      stage: 'blueprint',
+      componentLabel: 'Runtime Request Dynamics',
+      title: '🎬 How It Runs: Retry + Cache Lifecycle',
+      intro: { what: 'Step-by-step runtime flow when a PR URL is opened and GitHub returns a transient 502.' },
+      segments: [],
+      coversLineIds: [],
+      story: {
+        style: 'filmstrip',
+        emoji: '🎬',
+        headline: 'How It Runs: Retry + Cache Lifecycle',
+        body: 'Trace how cache hits bypass CLI execution while transient failures back off cleanly.',
+        filmstrip: {
+          frames: [
+            { step: '1', actor: 'fetchPrInfo', action: 'Checks prCache Map (60s TTL)', status: 'ok', detail: 'Instant hit returns cached PrInfo' },
+            { step: '2', actor: 'withRetry', action: 'Executes gh pr view (attempt 1)', status: 'warn', detail: 'Transient 502 / ECONNRESET caught' },
+            { step: '3', actor: 'Backoff', action: 'Waits 400ms → 800ms (max 4s)', status: 'ok', detail: 'Exponential delay before retry' },
+            { step: '4', actor: 'prCache', action: 'Stores fresh metadata for 60s', status: 'ok', detail: 'Subsequent calls avoid rate limits' },
+          ],
+        },
+      },
+      sourceRefs: [
+        {
+          file: 'server/src/retry.ts',
+          line: 25,
+          side: 'R',
+          reason: 'Exponential backoff retry loop',
+        },
+      ],
+      suggestions: [],
+    },
+    {
+      id: 'demo-st-sab-1',
+      round: 1,
+      kind: 'stage',
+      stage: 'sabotage',
+      componentLabel: 'Retry Backoff & Jitter',
+      title: '🧨 Thundering Herd: No Jitter on Concurrent Retries',
+      intro: { what: 'Fixed 2^i backoff without random jitter causes simultaneous retries to collide under rate limits.' },
+      segments: [],
+      coversLineIds: [],
+      story: {
+        style: 'exploit',
+        emoji: '🧨',
+        headline: 'Thundering Herd: Fixed Backoff Without Jitter',
+        body: 'When multiple background pollers hit a GitHub 503 simultaneously, deterministic delays retry at the exact same millisecond.',
+        exploit: {
+          attack: '5 concurrent gh calls hit HTTP 503 at t=0ms',
+          target: 'server/src/retry.ts:28',
+          impact: 'All 5 callers wake at 400ms and 800ms in lockstep, amplifying rate-limit errors.',
+          severity: 'major',
+          mitigation: 'Add full/equal jitter (e.g. delay * (0.5 + Math.random() * 0.5)) to spread retries.',
+        },
+      },
+      sourceRefs: [
+        {
+          file: 'server/src/retry.ts',
+          line: 28,
+          side: 'R',
+          reason: 'Deterministic exponential delay without jitter',
+          snippet: [
+            { no: 26, kind: 'add', text: '      lastErr = err;' },
+            { no: 27, kind: 'add', text: '      if (i === attempts - 1 || !shouldRetry(err)) throw err;' },
+            { no: 28, kind: 'add', text: '      const delay = Math.min(maxMs, baseMs * 2 ** i);' },
+            { no: 29, kind: 'add', text: '      await new Promise((r) => setTimeout(r, delay));' },
+          ],
+        },
+      ],
+      suggestions: [
+        {
+          id: 'demo-st-sab-1-s0',
+          title: 'Add jitter to exponential backoff delay',
+          detail: 'Randomize the retry wait (e.g. 50–100% of delay) to prevent synchronized retry storms.',
+          severity: 'major',
+          anchor: { file: 'server/src/retry.ts', line: 28, side: 'R' },
+        },
+      ],
+    },
+  ];
+}
+
 function buildSession(
   id: string,
   opts: { skipTests: boolean; intro: boolean; provider?: AiProvider; model?: string; lang: UiLang; tone?: ReviewTone },
 ): Session {
   const tone: ReviewTone = opts.tone ?? 'corporate';
   const pack = getDemoPack(opts.lang, tone);
-  const reels: Reel[] = [...(opts.intro ? clone(pack.intro) : []), ...clone(pack.round1)];
+  const stageReels = opts.intro ? buildDemoStageReels() : [];
+  const codeReels = clone(pack.round1).map((r) => ({
+    ...r,
+    stage: 'code' as const,
+    approvedRef: {
+      label: r.segments[0]?.file.includes('retry') ? 'Retry Backoff & Jitter' : 'GitHub CLI & Cache Layer',
+      stage: (r.segments[0]?.file.includes('retry') ? 'sabotage' : 'blueprint') as 'blueprint' | 'sabotage',
+      status: (r.segments[0]?.file.includes('retry') ? 'flagged' : 'approved') as 'approved' | 'flagged',
+    },
+  }));
+  const reels: Reel[] = [...(opts.intro ? clone(pack.intro) : []), ...stageReels, ...codeReels];
   const session: Session = {
     id,
     pr: clone(DEMO_PR),
@@ -177,6 +327,13 @@ function buildSession(
     introExpanding: false,
     introMaxSlides: 18,
     introDone: false,
+    aiUsage: {
+      costUsd: 0.042,
+      calls: 6,
+      inputTokens: 18400,
+      outputTokens: 3900,
+      cacheReadTokens: 11200,
+    },
     generation: 0,
     reelSeq: 100,
     decisions: {},
@@ -417,7 +574,28 @@ function buildDemoPreview(s: Session, polished = false, overrideLang?: UiLang): 
     summaryLines.push('', '### Additional notes');
     for (const f of folded) summaryLines.push(`- **${f.file}**: ${f.body}`);
   }
-  return { body: summaryLines.join('\n'), inline, folded, recommendation };
+  const quality = {
+    overallScore: severities.blocker > 0 ? 64 : severities.major > 0 ? 79 : 92,
+    overallGrade: (severities.blocker > 0 ? 'C' : severities.major > 0 ? 'B' : 'A') as 'A' | 'B' | 'C' | 'D' | 'F',
+    categories: [
+      { id: 'architecture' as const, label: 'Architecture', score: 92, grade: 'A' as const, note: 'Clean retry & cache separation' },
+      { id: 'security' as const, label: 'Security', score: 94, grade: 'A' as const, note: 'No unsafe shell interpolation' },
+      { id: 'accuracy' as const, label: 'Accuracy & Logic', score: severities.major > 0 ? 78 : 90, grade: (severities.major > 0 ? 'B' : 'A') as 'A' | 'B', note: 'Solid error matching & TTL logic' },
+      { id: 'reliability' as const, label: 'Reliability', score: 74, grade: 'C' as const, note: 'Add backoff jitter & cache cap' },
+      { id: 'style' as const, label: 'Style & Clarity', score: 95, grade: 'A' as const, note: 'Concise, readable TypeScript' },
+    ],
+    risks: [
+      { level: 'med' as const, title: 'Fixed retry backoff without jitter', detail: 'Concurrent 503 retries wake in lockstep under rate limits.' },
+      { level: 'low' as const, title: 'Unbounded in-memory PR metadata cache', detail: 'Consider capping Map size on long-running processes.' },
+    ],
+    reviewerTakeaways: [
+      '✅ Approved design: GitHub CLI & Cache Layer',
+      '🔥 Sabotage flag (major): Thundering Herd without jitter',
+      ...highlights.slice(0, 3),
+    ],
+  };
+
+  return { body: summaryLines.join('\n'), inline, folded, recommendation, quality };
 }
 
 const now = Date.now();
@@ -2110,7 +2288,62 @@ export const demoApi = {
     const s = must(id);
     s.generatingRound = null;
     s.introPending = false;
+    s.stagesPending = false;
     s.statusDetail = undefined;
+    recompute(s);
+    emit(id);
+    return clone(s);
+  },
+  earlyExit: async (
+    id: string,
+    reelId: string,
+    opts?: {
+      reason?: string;
+      mode?: 'veto' | 'leave_notes';
+      chosenSuggestionIds?: string[];
+      customComments?: CustomComment[];
+    },
+  ) => {
+    const s = must(id);
+    const reel = s.reels.find((r) => r.id === reelId);
+    const mode = opts?.mode ?? 'veto';
+    if (reel) {
+      if (mode === 'veto') {
+        s.decisions[reelId] = {
+          reelId,
+          verdict: 'bad',
+          chosenSuggestionIds: opts?.chosenSuggestionIds?.length
+            ? opts.chosenSuggestionIds
+            : reel.suggestions.map((x) => x.id),
+          customComments: opts?.customComments ?? s.draftComments?.[reelId] ?? [],
+          decidedAt: new Date().toISOString(),
+        };
+      } else {
+        const ticked = opts?.chosenSuggestionIds ?? s.decisions[reelId]?.chosenSuggestionIds ?? [];
+        const comments = opts?.customComments ?? s.decisions[reelId]?.customComments ?? s.draftComments?.[reelId] ?? [];
+        if (s.decisions[reelId] || ticked.length > 0 || comments.length > 0) {
+          s.decisions[reelId] = {
+            reelId,
+            verdict: s.decisions[reelId]?.verdict ?? 'ok',
+            chosenSuggestionIds: ticked,
+            customComments: comments,
+            decidedAt: new Date().toISOString(),
+          };
+        }
+      }
+      s.earlyExit = {
+        stage: reel.stage ?? (reel.kind === 'intro' ? 'pitch' : 'code'),
+        reelId,
+        headline: reel.story?.headline ?? reel.title,
+        ...(opts?.reason?.trim() ? { reason: opts.reason.trim() } : {}),
+        mode,
+        preventApprove: true,
+        exitedAt: new Date().toISOString(),
+      };
+    }
+    s.generatingRound = null;
+    s.introPending = false;
+    s.stagesPending = false;
     recompute(s);
     emit(id);
     return clone(s);

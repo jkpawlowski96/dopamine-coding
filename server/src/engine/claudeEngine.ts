@@ -14,8 +14,9 @@ import {
   quickPrompt,
   regeneratePrompt,
   rewriteCommentPrompt,
+  stageDecksPrompt,
 } from './prompts.js';
-import { DraftCommentsSchema, IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, RewriteCommentSchema, type DraftComments, type IntroSlide, type RawReel, type RewriteCommentResult } from './schemas.js';
+import { DraftCommentsSchema, IntroSlidesSchema, PrMapSchema, ReelsResponseSchema, RewriteCommentSchema, StageDeckSchema, type DraftComments, type IntroSlide, type RawReel, type RawStageReel, type RewriteCommentResult } from './schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
 import type { Piece } from '../render.js';
 import { dcEnv } from '../env.js';
@@ -47,6 +48,12 @@ export class ClaudeCliEngine implements ReviewEngine {
           effort: mode === 'fast' ? 'low' : undefined,
         });
         this.totalCostUsd += r.costUsd;
+        ctx.onUsage?.({
+          costUsd: r.costUsd,
+          inputTokens: r.inputTokens,
+          outputTokens: r.outputTokens,
+          cacheReadTokens: r.cacheReadTokens,
+        });
         if (dcEnv('DEBUG')) console.warn(`[ai ${mode}] ok in ${Date.now() - t0}ms, $${r.costUsd.toFixed(4)}`);
         return r.data;
       } catch (e) {
@@ -70,6 +77,10 @@ export class ClaudeCliEngine implements ReviewEngine {
 
   async introSlides(ctx: EngineContext): Promise<IntroSlide[]> {
     return (await this.call(ctx, introPrompt(ctx.pr, ctx.files, ctx.lang, ctx.tone), IntroSlidesSchema, 'fast')).slides;
+  }
+
+  async stageDecks(ctx: EngineContext): Promise<RawStageReel[]> {
+    return (await this.call(ctx, stageDecksPrompt(ctx.pr, ctx.files, ctx.prMap, ctx.lang, ctx.tone), StageDeckSchema, 'fast')).cards;
   }
 
   async expandIntroSlide(ctx: EngineContext, target: Reel, existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]> {

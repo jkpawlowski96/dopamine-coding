@@ -1,5 +1,6 @@
-import type { Reel, StorySlide, StoryStyle } from '@dr/shared';
-import type { IntroSlide } from './engine/schemas.js';
+import type { FileDiff, Reel, StorySlide, StoryStyle } from '@dr/shared';
+import type { IntroSlide, RawStageReel } from './engine/schemas.js';
+import { snippetAt } from './publish.js';
 
 /** Rozsądne limity slajdów intro (AI samo dobiera liczbę w ramach przedziału). */
 export const INTRO_CAPS = {
@@ -52,6 +53,78 @@ export function normalizeSlide(sl: IntroSlide): StorySlide {
       ...(m.detail?.trim() ? { detail: clip(m.detail.trim(), 110) } : {}),
     }));
 
+  const blueprint =
+    sl.blueprint && sl.blueprint.nodes.length >= 2
+      ? {
+          nodes: sl.blueprint.nodes.slice(0, 7).map((n) => ({
+            id: clip(n.id.trim(), 24),
+            label: clip(n.label.trim(), 34),
+            layer: n.layer,
+            status: n.status,
+            role: clip(n.role.trim(), 110),
+          })),
+          edges: sl.blueprint.edges.slice(0, 8).map((e) => ({
+            from: clip(e.from.trim(), 24),
+            to: clip(e.to.trim(), 24),
+            ...(e.label?.trim() ? { label: clip(e.label.trim(), 28) } : {}),
+          })),
+        }
+      : undefined;
+
+  const duel =
+    sl.duel && sl.duel.chosen?.title?.trim() && sl.duel.alternative?.title?.trim()
+      ? {
+          chosen: {
+            title: clip(sl.duel.chosen.title.trim(), 48),
+            pros: (sl.duel.chosen.pros ?? []).map((p) => clip(p.trim(), 80)).filter(Boolean).slice(0, 3),
+            cons: (sl.duel.chosen.cons ?? []).map((c) => clip(c.trim(), 80)).filter(Boolean).slice(0, 3),
+          },
+          alternative: {
+            title: clip(sl.duel.alternative.title.trim(), 48),
+            pros: (sl.duel.alternative.pros ?? []).map((p) => clip(p.trim(), 80)).filter(Boolean).slice(0, 3),
+            cons: (sl.duel.alternative.cons ?? []).map((c) => clip(c.trim(), 80)).filter(Boolean).slice(0, 3),
+          },
+          ...(sl.duel.verdict?.trim() ? { verdict: clip(sl.duel.verdict.trim(), 140) } : {}),
+        }
+      : undefined;
+
+  const exploit =
+    sl.exploit && sl.exploit.attack?.trim() && sl.exploit.impact?.trim()
+      ? {
+          attack: clip(sl.exploit.attack.trim(), 130),
+          target: clip(sl.exploit.target?.trim() || 'Target handler', 64),
+          impact: clip(sl.exploit.impact.trim(), 140),
+          severity: sl.exploit.severity,
+          ...(sl.exploit.mitigation?.trim() ? { mitigation: clip(sl.exploit.mitigation.trim(), 140) } : {}),
+        }
+      : undefined;
+
+  const filmstrip =
+    sl.filmstrip && sl.filmstrip.frames.length >= 2
+      ? {
+          frames: sl.filmstrip.frames.slice(0, 5).map((f, i) => ({
+            step: clip(f.step?.trim() || `${i + 1}`, 12),
+            actor: clip(f.actor.trim(), 28),
+            action: clip(f.action.trim(), 70),
+            status: f.status,
+            ...(f.detail?.trim() ? { detail: clip(f.detail.trim(), 110) } : {}),
+          })),
+        }
+      : undefined;
+
+  const blastRadius =
+    sl.blastRadius && sl.blastRadius.center?.trim()
+      ? {
+          center: clip(sl.blastRadius.center.trim(), 48),
+          direct: (sl.blastRadius.direct ?? [])
+            .slice(0, 4)
+            .map((d) => ({ name: clip(d.name.trim(), 36), note: clip(d.note.trim(), 80) })),
+          ripple: (sl.blastRadius.ripple ?? [])
+            .slice(0, 4)
+            .map((r) => ({ name: clip(r.name.trim(), 36), note: clip(r.note.trim(), 80) })),
+        }
+      : undefined;
+
   const has: Record<string, boolean> = {
     statement: !!sl.body?.trim(),
     quote: !!sl.body?.trim(),
@@ -63,6 +136,11 @@ export function normalizeSlide(sl: IntroSlide): StorySlide {
     risks: risks.length >= 1,
     scope: inScope.length >= 1 && outOfScope.length >= 1,
     timeline: milestones.length >= 2,
+    blueprint: !!blueprint,
+    duel: !!duel,
+    exploit: !!exploit,
+    filmstrip: !!filmstrip,
+    blast_radius: !!blastRadius,
   };
   const style: StoryStyle = has[sl.style] ? sl.style : 'statement';
   const body = clip(
@@ -83,6 +161,11 @@ export function normalizeSlide(sl: IntroSlide): StorySlide {
     ...(style === 'risks' ? { risks } : {}),
     ...(style === 'scope' ? { inScope, outOfScope } : {}),
     ...(style === 'timeline' ? { milestones } : {}),
+    ...(style === 'blueprint' && blueprint ? { blueprint } : {}),
+    ...(style === 'duel' && duel ? { duel } : {}),
+    ...(style === 'exploit' && exploit ? { exploit } : {}),
+    ...(style === 'filmstrip' && filmstrip ? { filmstrip } : {}),
+    ...(style === 'blast_radius' && blastRadius ? { blastRadius } : {}),
   };
 }
 
@@ -92,6 +175,7 @@ export function introReel(sl: IntroSlide, id: string, opts: { parentIntroId?: st
     id,
     round: 1,
     kind: 'intro',
+    stage: 'pitch',
     title: `${story.emoji} ${story.headline}`,
     intro: { what: story.body },
     segments: [],
@@ -99,5 +183,41 @@ export function introReel(sl: IntroSlide, id: string, opts: { parentIntroId?: st
     coversLineIds: [],
     story,
     ...(opts.parentIntroId ? { parentIntroId: opts.parentIntroId } : {}),
+  };
+}
+
+/** Buduje kartę warstwową (Blueprint lub Sabotaż) z ukrytymi kotwicami w diffie (Flip-for-Proof + Early Exit). */
+export function stageReel(raw: RawStageReel, id: string, files: FileDiff[]): Reel {
+  const story = normalizeSlide(raw.slide);
+  const sourceRefs = (raw.sourceRefs ?? []).slice(0, 4).map((ref) => ({
+    file: ref.file,
+    line: ref.line,
+    side: ref.side ?? 'R',
+    ...(ref.reason ? { reason: clip(ref.reason, 120) } : {}),
+    snippet: snippetAt(files, ref.file, ref.line, ref.side ?? 'R'),
+  }));
+  const suggestions = (raw.suggestions ?? []).slice(0, 3).map((s, idx) => ({
+    id: `${id}-s${idx}`,
+    title: clip(s.title, 90),
+    detail: clip(s.detail, 220),
+    severity: s.severity,
+    anchor:
+      s.anchor ??
+      (sourceRefs[0] ? { file: sourceRefs[0].file, line: sourceRefs[0].line, side: sourceRefs[0].side } : undefined),
+  }));
+
+  return {
+    id,
+    round: 1,
+    kind: 'stage',
+    stage: raw.stage,
+    ...(raw.componentLabel ? { componentLabel: clip(raw.componentLabel, 48) } : {}),
+    title: `${story.emoji} ${story.headline}`,
+    intro: { what: story.body },
+    segments: [],
+    suggestions,
+    coversLineIds: [],
+    story,
+    sourceRefs,
   };
 }

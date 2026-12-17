@@ -761,7 +761,7 @@ const EN: Messages = {
   codeProgress: (rev, done, total, round, working) =>
     `${rev}% code reviewed · ${done}/${total} reels · round ${round}${working ? ' · ✨ AI working…' : ''}`,
 
-  kindLabel: { intro: 'intro', hunk: 'fragment', cross: 'cross', context: 'with context', decision: 'decision' },
+  kindLabel: { intro: 'intro', stage: 'chapter', hunk: 'fragment', cross: 'cross', context: 'with context', decision: 'decision' },
   reelStyleLabel: {
     spotlight: 'Spotlight',
     bug_hunt: 'Bug Hunt',
@@ -962,13 +962,13 @@ const EN: Messages = {
   hubShowcaseHeading: 'Everything inside the cockpit',
   hubShowcaseSub: 'Live desktop previews — click any module to jump straight into the real tool.',
   hubCardReviewBadge: 'Module 01 · Desktop Code Review',
-  hubCardReviewTitle: '12×8 Desktop Code Reels, Multi-Line @mentions & Smart Report & Send',
+  hubCardReviewTitle: '4-Chapter Layered Code Review, SVG System Design & Quality Scorecard',
   hubCardReviewDesc:
-    'Paste any GitHub PR and let your local AI build visual intro slides plus bite-sized 12×8 code reels with edge-case widgets, click-or-drag multi-line inline comments, GitHub @mentions, and AI-rewritten GitHub reviews.',
+    'Review PRs the way humans actually think: cinematic Pitch slides, collision-free SVG System Design & runtime scenario diagrams, Red-Team Sabotage with Flip-for-Proof, anchored Code Verdict, live AI cost counter, and a PR Quality Scorecard.',
   hubCardReviewPoints: [
-    'Click any line or drag across lines (L8–L10) to add inline notes with GitHub @mention autocomplete',
-    'Smart Report & Send: Approve / Comment / Request Changes reasoning + per-comment AI Refresh & Prompt',
-    '100% diff coverage guarantee, Corporate 👔 or Sarcastic 🌶️ tone, 1-click Pending Draft or Submit',
+    '4 Chapters (Pitch → System Design SVG → Sabotage → Code) with optional Veto reasons & Leave & Post (no Approve)',
+    'Comment anywhere — general or per-element on diagrams/flows — AI synthesizes rough notes into clean GitHub comments',
+    'Full-width Summary with sticky PR Quality Scorecard (A–F across 5 categories), Key Risks & live AI usage badge',
   ],
   hubCardReviewCta: 'Launch Code Review',
   hubCardBoardBadge: 'Module 03 · GitHub PR Boards',
@@ -1481,7 +1481,7 @@ const PL: Messages = {
   codeProgress: (rev, done, total, round, working) =>
     `${rev}% kodu sprawdzone · ${done}/${total} rolek · runda ${round}${working ? ' · ✨ AI pracuje…' : ''}`,
 
-  kindLabel: { intro: 'intro', hunk: 'fragment', cross: 'krzyżowa', context: 'z kontekstem', decision: 'decyzja' },
+  kindLabel: { intro: 'intro', stage: 'warstwa', hunk: 'fragment', cross: 'krzyżowa', context: 'z kontekstem', decision: 'decyzja' },
   reelStyleLabel: {
     spotlight: 'Spotlight',
     bug_hunt: 'Polowanie na buga',
@@ -1682,13 +1682,13 @@ const PL: Messages = {
   hubShowcaseHeading: 'Wszystko, co masz w kokpicie',
   hubShowcaseSub: 'Realne podglądy desktopowe — kliknij wybrany moduł, żeby od razu przejść do prawdziwego narzędzia.',
   hubCardReviewBadge: 'Moduł 01 · Desktopowe Code Review',
-  hubCardReviewTitle: 'Rolki 12×8, komentarze wieloliniowe z @wzmiankami i Report & Send',
+  hubCardReviewTitle: '4-rozdziałowe Warstwowe Review, Diagramy SVG i PR Quality Scorecard',
   hubCardReviewDesc:
-    'Wklej link do PR-a — lokalne AI przygotuje slajdy intro i czytelne rolki kodu 12×8 z widgetami ryzyk, zaznaczaniem wielu linii, autouzupełnianiem @ludzi z GitHuba oraz przebudową komentarzy przez AI.',
+    'Przeglądaj PR-y tak, jak działa ludzki mózg: kinowe slajdy Pitch, diagramy System Design SVG i scenariusze dynamiki, Sabotage z Flip-for-Proof, kod zakotwiczony w zatwierdzonej architekturze, licznik kosztu AI i PR Quality Scorecard.',
   hubCardReviewPoints: [
-    'Kliknij dowolną linię lub przeciągnij zakres (L8–L10), by dodać komentarz z @wzmiankami GitHub',
-    'Mądry Report & Send: wnioskowanie Approve / Comment / Request Changes + Refresh AI i AI Prompt na komentarzach',
-    '100% pokrycia diffu, tryb Corporate 👔 lub Sarcastic 🌶️ oraz Pending Draft lub Submit w 1 klik',
+    '4 rozdziały (Pitch → System Design SVG → Sabotage → Code) z opcjonalnym powodem Veto i Leave & Post (bez Approve)',
+    'Komentarze ogólne i per kliknięty element diagramu — AI inspiruje się notatkami i pisze czyste komentarze na GitHuba',
+    'Pełnoszerokościowe Summary z bocznym panelem jakości PR (oceny A–F w 5 kategoriach), ryzykami i kosztem AI',
   ],
   hubCardReviewCta: 'Przejdź do Code Review',
   hubCardBoardBadge: 'Moduł 03 · Boardy GitHub PR',
@@ -2201,7 +2201,7 @@ const ES: Messages = {
   codeProgress: (rev, done, total, round, working) =>
     `${rev}% código revisado · ${done}/${total} reels · ronda ${round}${working ? ' · ✨ IA trabajando…' : ''}`,
 
-  kindLabel: { intro: 'intro', hunk: 'fragmento', cross: 'cruzado', context: 'con contexto', decision: 'decisión' },
+  kindLabel: { intro: 'intro', stage: 'capa', hunk: 'fragmento', cross: 'cruzado', context: 'con contexto', decision: 'decisión' },
   reelStyleLabel: {
     spotlight: 'Enfoque',
     bug_hunt: 'Caza de bugs',
@@ -2402,13 +2402,13 @@ const ES: Messages = {
   hubShowcaseHeading: 'Todo lo que incluye la cabina',
   hubShowcaseSub: 'Vistas previas de escritorio — haz clic en cualquier módulo para entrar al instante.',
   hubCardReviewBadge: 'Módulo 01 · Code Review de Escritorio',
-  hubCardReviewTitle: 'Reels 12×8 de Escritorio, @menciones Multilínea y Report & Send',
+  hubCardReviewTitle: 'Code Review en 4 Capítulos, Diagramas SVG y PR Quality Scorecard',
   hubCardReviewDesc:
-    'Pega cualquier enlace de PR y deja que tu IA local cree diapositivas intro y reels 12×8 con widgets de riesgos, comentarios multilínea con @menciones de GitHub y reescritura IA lista para publicar.',
+    'Revisa PRs por capas: diapositivas Pitch cinematográficas, diagramas SVG de System Design y flujos en vivo, Sabotage con Flip-for-Proof, código anclado a la arquitectura aprobada, contador de coste IA y PR Quality Scorecard.',
   hubCardReviewPoints: [
-    'Haz clic en una línea o arrastra varias (L8–L10) para comentar con autocompletado de @menciones',
-    'Report & Send inteligente: veredicto Approve / Comment / Request Changes + Refresh IA y AI Prompt',
-    '100% de cobertura del diff, tono Corporate 👔 o Sarcastic 🌶️ y envío Pending Draft o Submit en 1 clic',
+    '4 capítulos (Pitch → System Design SVG → Sabotage → Code) con motivo opcional en Veto y Leave & Post (sin Approve)',
+    'Comenta en general o por elemento del diagrama — la IA sintetiza tus notas en comentarios limpios para GitHub',
+    'Summary a pantalla completa con panel lateral de calidad PR (notas A–F en 5 categorías), riesgos y uso de IA',
   ],
   hubCardReviewCta: 'Abrir Code Review',
   hubCardBoardBadge: 'Módulo 03 · Tableros GitHub PR',
@@ -2838,7 +2838,7 @@ const SARCASTIC_UI: Record<UiLang, Partial<Messages>> = {
     descProgress: (r, t) => `📖 PR lore ${r}/${t}`,
     codeProgress: (rev, done, total, round, working) =>
       `${rev}% roasted · ${done}/${total} reels · round ${round}${working ? ' · 😈 cooking venom…' : ''}`,
-    kindLabel: { intro: 'lore', hunk: 'suspect', cross: 'plot twist', context: 'receipts', decision: 'life choice' },
+    kindLabel: { intro: 'lore', stage: 'boss stage', hunk: 'suspect', cross: 'plot twist', context: 'receipts', decision: 'life choice' },
     linkName: { calls: 'drags into', data: 'leaks to', depends: 'prays on', conflict: 'fights with', relates: 'suspiciously close', tests: 'allegedly tested' },
     explainingSimpler: 'Dumbing it down nicely…',
     explainingSimplerSub: 'Grabbing crayons and surrounding code so it actually makes sense.',
@@ -2942,7 +2942,7 @@ const SARCASTIC_UI: Record<UiLang, Partial<Messages>> = {
     descProgress: (r, t) => `📖 Bajka PR ${r}/${t}`,
     codeProgress: (rev, done, total, round, working) =>
       `${rev}% zgrillowane · ${done}/${total} rolek · runda ${round}${working ? ' · 😈 gotuję jad…' : ''}`,
-    kindLabel: { intro: 'bajka', hunk: 'podejrzany', cross: 'zwrot akcji', context: 'kwity', decision: 'życiówka' },
+    kindLabel: { intro: 'bajka', stage: 'etap bossa', hunk: 'podejrzany', cross: 'zwrot akcji', context: 'kwity', decision: 'życiówka' },
     linkName: { calls: 'wciąga w to', data: 'cieknie do', depends: 'modli się do', conflict: 'gryzie się z', relates: 'podejrzanie blisko', tests: 'niby testowane' },
     explainingSimpler: 'Tłumaczę jak pięciolatkowi…',
     explainingSimplerSub: 'Wyciągam kredki i okoliczny kod, żeby to wreszcie miało sens.',
@@ -3046,7 +3046,7 @@ const SARCASTIC_UI: Record<UiLang, Partial<Messages>> = {
     descProgress: (r, t) => `📖 Cuento ${r}/${t}`,
     codeProgress: (rev, done, total, round, working) =>
       `${rev}% asado · ${done}/${total} reels · ronda ${round}${working ? ' · 😈 cocinando veneno…' : ''}`,
-    kindLabel: { intro: 'cuento', hunk: 'sospechoso', cross: 'giro', context: 'pruebas', decision: 'dilema' },
+    kindLabel: { intro: 'cuento', stage: 'jefe', hunk: 'sospechoso', cross: 'giro', context: 'pruebas', decision: 'dilema' },
     linkName: { calls: 'arrastra a', data: 'filtra a', depends: 'reza a', conflict: 'pelea con', relates: 'sospechoso', tests: 'supuesto test' },
     explainingSimpler: 'Explicando con manzanas…',
     explainingSimplerSub: 'Sacando crayones y código cercano para que tenga sentido.',
@@ -3172,10 +3172,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const t = useMemo<Messages>(
-    () => (tone === 'sarcastic' ? { ...DICT[lang], ...SARCASTIC_UI[lang] } : DICT[lang]),
-    [lang, tone],
-  );
+  // Keep UI buttons, tabs, and badges clean & readable even in sarcastic mode (sarcastic tone applies to AI commentary, not cringy UI chrome).
+  const t = useMemo<Messages>(() => DICT[lang], [lang]);
 
   return <Ctx.Provider value={{ lang, setLang, tone, setUiTone, isSarcastic: tone === 'sarcastic', t }}>{children}</Ctx.Provider>;
 }

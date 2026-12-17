@@ -5,7 +5,7 @@ import type { Piece } from '../render.js';
 import { dcEnv } from '../env.js';
 import { agyBin, listAgyModels } from './agyCli.js';
 import { claudeBin } from './claudeCli.js';
-import type { DraftComments, IntroSlide, RawReel, RewriteCommentResult } from './schemas.js';
+import type { DraftComments, IntroSlide, RawReel, RawStageReel, RewriteCommentResult } from './schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, RegenerateMode, ReviewEngine } from './types.js';
 
 export const CLAUDE_MODELS: AiModelOption[] = [
@@ -108,6 +108,11 @@ export class RouterEngine implements ReviewEngine {
 
   introSlides(ctx: EngineContext): Promise<IntroSlide[]> {
     return this.pick(ctx).introSlides(ctx);
+  }
+
+  async stageDecks(ctx: EngineContext): Promise<RawStageReel[]> {
+    const eng = this.pick(ctx);
+    return eng.stageDecks ? eng.stageDecks(ctx) : [];
   }
 
   expandIntroSlide(ctx: EngineContext, target: Reel, existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]> {

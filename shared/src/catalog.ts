@@ -78,6 +78,36 @@ export const STORY_SLIDE_CATALOG: readonly StorySlideSpec[] = [
     aiWhen: 'rollout sequence, migration order, or test/verification steps',
     aiFields: 'milestones (2-4 items: { tag e.g. "Step 1", label max 8 words, detail? max 14 words }) + caption body',
   },
+  {
+    id: 'blueprint',
+    emoji: '🏗️',
+    aiWhen: 'system architecture map showing layers, modules, and how data/dependencies flow',
+    aiFields: 'blueprint: { nodes (3-6: { id, label, layer: "client"|"api"|"logic"|"storage"|"shared", status: "new"|"modified"|"existing", role }), edges (2-6: { from, to, label? }) } + caption body',
+  },
+  {
+    id: 'duel',
+    emoji: '⚔️',
+    aiWhen: 'architectural trade-off 1v1: chosen approach vs realistic alternative',
+    aiFields: 'duel: { chosen: { title, pros (1-3), cons (1-3) }, alternative: { title, pros (1-3), cons (1-3) }, verdict? } + caption body',
+  },
+  {
+    id: 'exploit',
+    emoji: '🧨',
+    aiWhen: 'sabotage / red-team / edge-case failure scenario showing bad input -> impact',
+    aiFields: 'exploit: { attack, target, impact, severity: "blocker"|"major"|"minor", mitigation? } + caption body',
+  },
+  {
+    id: 'filmstrip',
+    emoji: '🎬',
+    aiWhen: 'step-by-step request lifecycle or user interaction storyboard highlighting gaps',
+    aiFields: 'filmstrip: { frames (3-5: { step, actor, action, status: "ok"|"warn"|"boom", detail? }) } + caption body',
+  },
+  {
+    id: 'blast_radius',
+    emoji: '📡',
+    aiWhen: 'concentric blast radius showing core change, direct dependents, and ripple effects',
+    aiFields: 'blastRadius: { center, direct (1-4: { name, note }), ripple (1-4: { name, note }) } + caption body',
+  },
 ] as const;
 
 export const AI_STORY_STYLES = STORY_SLIDE_CATALOG.map((s) => s.id) as [AiStoryStyle, ...AiStoryStyle[]];

@@ -213,6 +213,16 @@ const httpApi = {
   ) => req<Session>('POST', '/api/sessions', { url, skipTests, intro, provider, model: model || undefined, lang, tone }),
   faster: (id: string) => req<Session>('POST', `/api/sessions/${id}/faster`),
   stopGenerating: (id: string) => req<Session>('POST', `/api/sessions/${id}/stop-generating`),
+  earlyExit: (
+    id: string,
+    reelId: string,
+    opts?: {
+      reason?: string;
+      mode?: 'veto' | 'leave_notes';
+      chosenSuggestionIds?: string[];
+      customComments?: CustomComment[];
+    },
+  ) => req<Session>('POST', `/api/sessions/${id}/early-exit`, { reelId, ...opts }),
   unsure: (id: string, reelId: string) => req<Session>('POST', `/api/sessions/${id}/reels/${reelId}/unsure`),
   get: (id: string) => req<Session>('GET', `/api/sessions/${id}`),
   remove: (id: string) => req<{ ok: true }>('DELETE', `/api/sessions/${id}`),

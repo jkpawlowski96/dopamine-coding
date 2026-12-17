@@ -92,15 +92,15 @@ export function Summary({
       for (const seg of r.segments) if (seg.file) files.add(seg.file);
       const d = session.decisions[r.id];
       if (d) {
+        for (const sid of d.chosenSuggestionIds) {
+          const s = r.suggestions.find((x) => x.id === sid);
+          if (s) {
+            severities[s.severity] += 1;
+            aiFlags += 1;
+          }
+        }
         if (d.verdict === 'bad') {
           badReels += 1;
-          for (const sid of d.chosenSuggestionIds) {
-            const s = r.suggestions.find((x) => x.id === sid);
-            if (s) {
-              severities[s.severity] += 1;
-              aiFlags += 1;
-            }
-          }
         } else {
           okReels += 1;
         }
@@ -120,11 +120,12 @@ export function Summary({
     }
 
     const totalComments = inlineList.length + (preview?.folded.length ?? 0);
+    const preventApprove = !!session.earlyExit?.preventApprove;
     const recommended: GitHubReviewEvent =
       preview?.recommendation?.event ??
       (severities.blocker > 0 || severities.major > 0 || badReels > 0
         ? 'REQUEST_CHANGES'
-        : totalComments > 0
+        : totalComments > 0 || preventApprove
           ? 'COMMENT'
           : 'APPROVE');
 
@@ -308,13 +309,15 @@ export function Summary({
     }
   };
 
-  const verdictOptions: { id: GitHubReviewEvent; icon: string; title: string; subtitle: string; cls: string }[] = [
+  const preventApprove = !!session.earlyExit?.preventApprove;
+  const verdictOptions: { id: GitHubReviewEvent; icon: string; title: string; subtitle: string; cls: string; disabled?: boolean }[] = [
     {
       id: 'APPROVE',
       icon: '✅',
       title: 'Approve',
-      subtitle: 'Clean & ready to merge',
+      subtitle: preventApprove ? 'Disabled on partial / early-exit review' : 'Clean & ready to merge',
       cls: 'v-approve',
+      disabled: preventApprove,
     },
     {
       id: 'COMMENT',
@@ -491,8 +494,10 @@ export function Summary({
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
-                className={`verdict-card ${opt.cls} ${isSelected ? 'selected' : ''}`}
+                disabled={opt.disabled}
+                className={`verdict-card ${opt.cls} ${isSelected ? 'selected' : ''} ${opt.disabled ? 'disabled' : ''}`}
                 onClick={() => {
+                  if (opt.disabled) return;
                   setSelectedVerdict(opt.id);
                   setVerdictTouched(true);
                 }}
@@ -509,9 +514,10 @@ export function Summary({
         </div>
       </section>
 
-      {/* Wiadomość przewodnia review (Overall Review Comment) z AI Refresh + AI Prompt + @mentions */}
+      {/* Dwukolumnowy workspace: po lewej propozycje komentarzy (Overall + Inline), po prawej przyklejony panel jakości PR, ryzyk i inspiracji */}
       {preview && (
-        <section className="draft-section">
+        <div className="summary-workspace">
+          <section className="draft-section">
           <div className="draft-card overall-card">
             <div className="draft-card-head">
               <div className="draft-loc">
@@ -582,7 +588,9 @@ export function Summary({
             <h3 className="draft-subhead">
               💬 {t.inlineCardsHeading} ({inlineList.length})
             </h3>
-            <span className="muted">Type @ in any comment to mention GitHub collaborators.</span>
+            <span className="muted">
+              AI synthesizes your review notes into polished comments (never copies rough notes verbatim). Type @ to mention.
+            </span>
           </div>
 
           {inlineList.length === 0 && <p className="muted">{t.noInlineYet}</p>}
@@ -692,7 +700,88 @@ export function Summary({
               </div>
             );
           })}
-        </section>
+          </section>
+
+          {/* Prawy przyklejony panel inspiracji: Ocena jakości PR w kategoriach, ryzyka i notatki z review */}
+          {preview.quality && (
+            <aside className="summary-inspo-panel" aria-label="PR Quality Scorecard & Inspiration">
+              <div className="inspo-card">
+                <div className="inspo-head">
+                  <div>
+                    <h3>🏆 PR Quality Scorecard</h3>
+                    <span className="muted">Live assessment from your review</span>
+                  </div>
+                  <div className={`quality-grade-badge grade-${preview.quality.overallGrade.toLowerCase()}`}>
+                    <strong>{preview.quality.overallGrade}</strong>
+                    <span>{preview.quality.overallScore}/100</span>
+                  </div>
+                </div>
+
+                <div className="quality-bars">
+                  {preview.quality.categories.map((cat) => {
+                    const icon =
+                      cat.id === 'architecture'
+                        ? '🏗️'
+                        : cat.id === 'security'
+                          ? '🛡️'
+                          : cat.id === 'accuracy'
+                            ? '🎯'
+                            : cat.id === 'reliability'
+                              ? '⚡'
+                              : '🎨';
+                    return (
+                      <div key={cat.id} className="q-row">
+                        <div className="q-row-top">
+                          <span className="q-label">
+                            {icon} {cat.label}
+                          </span>
+                          <span className={`q-grade grade-${cat.grade.toLowerCase()}`}>
+                            {cat.grade} · {cat.score}
+                          </span>
+                        </div>
+                        <div className="q-track">
+                          <div className={`q-fill grade-${cat.grade.toLowerCase()}`} style={{ width: `${cat.score}%` }} />
+                        </div>
+                        <div className="q-note">{cat.note}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="inspo-card">
+                <h4>🚨 Key Risks ({preview.quality.risks.length})</h4>
+                {preview.quality.risks.length === 0 ? (
+                  <p className="muted inspo-empty">No high-severity risks flagged in this PR.</p>
+                ) : (
+                  <ul className="inspo-risk-list">
+                    {preview.quality.risks.map((rk, i) => (
+                      <li key={i} className={`inspo-risk lvl-${rk.level}`}>
+                        <span className="ir-dot">{rk.level === 'high' ? '🔴' : rk.level === 'med' ? '🟠' : '🟡'}</span>
+                        <div>
+                          <strong>{rk.title}</strong>
+                          <p>{rk.detail}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {preview.quality.reviewerTakeaways.length > 0 && (
+                <div className="inspo-card">
+                  <h4>💡 Your Review Inspiration</h4>
+                  <p className="muted inspo-sub">Reference your chapter decisions &amp; rough notes while polishing comments:</p>
+                  <ul className="inspo-notes-list">
+                    {preview.quality.reviewerTakeaways.map((note, i) => (
+                      <li key={i}>{note}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </aside>
+          )}
+        </div>
       )}
 
       {/* Jasny i czytelny wybór sposobu wysyłki na GitHub (Direct 1-Click vs Terminal gh api) */}

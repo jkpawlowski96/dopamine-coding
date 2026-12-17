@@ -138,38 +138,114 @@ export type RawLightNote = z.infer<typeof LightNoteSchema>;
 export type RawLightLink = z.infer<typeof LightLinkSchema>;
 export type RawReelWidget = z.infer<typeof ReelWidgetSchema>;
 
+const BlueprintNodeSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  layer: z.enum(['client', 'api', 'logic', 'storage', 'shared']),
+  status: z.enum(['new', 'modified', 'existing']),
+  role: z.string(),
+});
+
+const BlueprintDiagramSchema = z.object({
+  nodes: z.array(BlueprintNodeSchema),
+  edges: z.array(z.object({ from: z.string(), to: z.string(), label: z.string().optional() })),
+});
+
+const DuelSideSchema = z.object({
+  title: z.string(),
+  pros: z.array(z.string()),
+  cons: z.array(z.string()),
+});
+
+const DuelSchema = z.object({
+  chosen: DuelSideSchema,
+  alternative: DuelSideSchema,
+  verdict: z.string().optional(),
+});
+
+const ExploitSchema = z.object({
+  attack: z.string(),
+  target: z.string(),
+  impact: z.string(),
+  severity: z.enum(['blocker', 'major', 'minor']),
+  mitigation: z.string().optional(),
+});
+
+const FilmstripSchema = z.object({
+  frames: z.array(
+    z.object({
+      step: z.string(),
+      actor: z.string(),
+      action: z.string(),
+      status: z.enum(['ok', 'warn', 'boom']),
+      detail: z.string().optional(),
+    }),
+  ),
+});
+
+const BlastRadiusSchema = z.object({
+  center: z.string(),
+  direct: z.array(z.object({ name: z.string(), note: z.string() })),
+  ripple: z.array(z.object({ name: z.string(), note: z.string() })),
+});
+
+const IntroSlideObjectSchema = z.object({
+  style: z.enum(AI_STORY_STYLES),
+  emoji: z.string().describe('one fitting emoji'),
+  headline: z.string().describe('max 8 words, catchy but factual'),
+  body: z.string().describe('statement/quote/question: 2-4 short sentences, max 60 words; other styles: one short caption sentence'),
+  highlight: z.string().optional().describe('1-3 words taken from body to emphasise'),
+  points: z.array(z.string()).optional().describe('list: 2-5 points, max 12 words each'),
+  stats: z.array(z.object({ value: z.string(), label: z.string() })).optional().describe('stat: 1-3 numbers from the description, label max 6 words'),
+  before: z.string().optional().describe('compare: how it was, one sentence'),
+  after: z.string().optional().describe('compare: how it is with this PR, one sentence'),
+  steps: z.array(z.object({ emoji: z.string().optional(), label: z.string() })).optional().describe('flow: 2-6 steps, label max 5 words'),
+  risks: z
+    .array(z.object({ level: z.enum(['high', 'med', 'low']), label: z.string(), detail: z.string().optional() }))
+    .optional()
+    .describe('risks: 2-4 caveats/flags/migrations from PR description'),
+  inScope: z.array(z.string()).optional().describe('scope: 1-4 short items included in this PR'),
+  outOfScope: z.array(z.string()).optional().describe('scope: 1-4 short items explicitly out of scope'),
+  milestones: z
+    .array(z.object({ tag: z.string(), label: z.string(), detail: z.string().optional() }))
+    .optional()
+    .describe('timeline: 2-4 rollout/migration/test phases'),
+  blueprint: BlueprintDiagramSchema.optional().describe('blueprint: 3-6 layered architecture nodes and edges'),
+  duel: DuelSchema.optional().describe('duel: 1v1 architectural trade-off comparison'),
+  exploit: ExploitSchema.optional().describe('exploit: sabotage / red-team / edge-case scenario'),
+  filmstrip: FilmstripSchema.optional().describe('filmstrip: 3-5 request/UX storyboard frames'),
+  blastRadius: BlastRadiusSchema.optional().describe('blast_radius: center change + direct + ripple modules'),
+});
+
 export const IntroSlidesSchema = z.object({
   suggestedCount: z
     .number()
     .int()
     .optional()
     .describe('how many slides you decided fit best for this request within the given min..max range'),
-  slides: z.array(
-    z.object({
-      style: z.enum(AI_STORY_STYLES),
-      emoji: z.string().describe('one fitting emoji'),
-      headline: z.string().describe('max 8 words, catchy but factual'),
-      body: z.string().describe('statement/quote/question: 2-4 short sentences, max 60 words; other styles: one short caption sentence'),
-      highlight: z.string().optional().describe('1-3 words taken from body to emphasise'),
-      points: z.array(z.string()).optional().describe('list: 2-5 points, max 12 words each'),
-      stats: z.array(z.object({ value: z.string(), label: z.string() })).optional().describe('stat: 1-3 numbers from the description, label max 6 words'),
-      before: z.string().optional().describe('compare: how it was, one sentence'),
-      after: z.string().optional().describe('compare: how it is with this PR, one sentence'),
-      steps: z.array(z.object({ emoji: z.string().optional(), label: z.string() })).optional().describe('flow: 2-6 steps, label max 5 words'),
-      risks: z
-        .array(z.object({ level: z.enum(['high', 'med', 'low']), label: z.string(), detail: z.string().optional() }))
-        .optional()
-        .describe('risks: 2-4 caveats/flags/migrations from PR description'),
-      inScope: z.array(z.string()).optional().describe('scope: 1-4 short items included in this PR'),
-      outOfScope: z.array(z.string()).optional().describe('scope: 1-4 short items explicitly out of scope'),
-      milestones: z
-        .array(z.object({ tag: z.string(), label: z.string(), detail: z.string().optional() }))
-        .optional()
-        .describe('timeline: 2-4 rollout/migration/test phases'),
-    }),
-  ),
+  slides: z.array(IntroSlideObjectSchema),
 });
-export type IntroSlide = z.infer<typeof IntroSlidesSchema>['slides'][number];
+export type IntroSlide = z.infer<typeof IntroSlideObjectSchema>;
+
+export const StageSourceRefSchema = z.object({
+  file: z.string(),
+  line: z.number().int(),
+  side: z.enum(['L', 'R']).optional(),
+  reason: z.string().optional(),
+});
+
+export const RawStageReelSchema = z.object({
+  stage: z.enum(['blueprint', 'sabotage']),
+  componentLabel: z.string().optional().describe('system component / module name anchored by this card'),
+  slide: IntroSlideObjectSchema,
+  suggestions: z.array(SuggestionSchema).optional().describe('0-3 actionable review findings for this stage card'),
+  sourceRefs: z.array(StageSourceRefSchema).optional().describe('1-3 exact diff anchors backing this card for Flip-for-Proof and Early Exit'),
+});
+
+export const StageDeckSchema = z.object({
+  cards: z.array(RawStageReelSchema),
+});
+export type RawStageReel = z.infer<typeof RawStageReelSchema>;
 
 export const DraftCommentsSchema = z.object({
   summary: z.string().describe('concise overall PR review body (2-4 sentences, polite and clear)'),

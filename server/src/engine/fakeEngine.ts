@@ -1,6 +1,6 @@
 import type { PrMap, Reel, RewriteCommentRequest } from '@dr/shared';
 import type { Piece } from '../render.js';
-import type { DraftComments, IntroSlide, RawReel, RewriteCommentResult } from './schemas.js';
+import type { DraftComments, IntroSlide, RawReel, RawStageReel, RewriteCommentResult } from './schemas.js';
 import type { CommentSeed, DecisionNote, EngineContext, ReviewEngine } from './types.js';
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -184,5 +184,271 @@ export class FakeEngine implements ReviewEngine {
     return {
       body: `[fake rewritten${hint}] ${req.currentBody}`,
     };
+  }
+
+  async stageDecks(ctx: EngineContext): Promise<RawStageReel[]> {
+    await delay(140);
+    const files = ctx.files;
+    const firstChanged = (predicate?: (f: string, line: string) => boolean) => {
+      for (const f of files) {
+        for (const h of f.hunks) {
+          for (const l of h.lines) {
+            if (l.kind === 'add' && (!predicate || predicate(f.file, l.text))) {
+              return { file: f.file, line: l.no, side: l.side as 'L' | 'R', text: l.text.trim() };
+            }
+          }
+        }
+      }
+      const f0 = files[0];
+      const l0 = f0?.hunks[0]?.lines.find((l) => l.kind !== 'ctx') ?? f0?.hunks[0]?.lines[0];
+      return f0 && l0 ? { file: f0.file, line: l0.no, side: l0.side as 'L' | 'R', text: l0.text.trim() } : null;
+    };
+
+    const webFiles = files.filter((f) => f.file.startsWith('web/'));
+    const serverFiles = files.filter((f) => f.file.startsWith('server/src/'));
+    const sharedFiles = files.filter((f) => f.file.startsWith('shared/'));
+
+    const nodes: NonNullable<IntroSlide['blueprint']>['nodes'] = [];
+    const edges: NonNullable<IntroSlide['blueprint']>['edges'] = [];
+
+    if (webFiles.length) {
+      nodes.push({
+        id: 'web',
+        label: webFiles[0].file.split('/').pop() ?? 'Web UI',
+        layer: 'client',
+        status: webFiles.some((f) => f.status === 'added') ? 'new' : 'modified',
+        role: `Frontend entry (${webFiles.length} file${webFiles.length === 1 ? '' : 's'}) triggering API calls and rendering UI state.`,
+      });
+    }
+    if (serverFiles.length) {
+      nodes.push({
+        id: 'api',
+        label: 'HTTP Routes',
+        layer: 'api',
+        status: 'modified',
+        role: 'Exposes new REST endpoints and bridges HTTP payloads to domain logic.',
+      });
+      nodes.push({
+        id: 'logic',
+        label: serverFiles.find((f) => !f.file.endsWith('index.ts'))?.file.split('/').pop() ?? 'Domain Store',
+        layer: 'logic',
+        status: serverFiles.some((f) => f.status === 'added') ? 'new' : 'modified',
+        role: 'Core business logic, filtering, and persistence boundary.',
+      });
+    }
+    if (sharedFiles.length) {
+      nodes.push({
+        id: 'shared',
+        label: 'Shared Contract',
+        layer: 'shared',
+        status: 'modified',
+        role: 'TypeScript interfaces shared across web and server.',
+      });
+    }
+    if (nodes.length < 2) {
+      nodes.push(
+        { id: 'entry', label: files[0]?.file.split('/').pop() ?? 'Module A', layer: 'logic', status: 'modified', role: 'Primary modified module.' },
+        { id: 'target', label: files[1]?.file.split('/').pop() ?? 'Downstream', layer: 'storage', status: 'existing', role: 'Consumes the updated contract.' },
+      );
+      edges.push({ from: 'entry', to: 'target', label: 'updates' });
+    } else {
+      if (webFiles.length && serverFiles.length) edges.push({ from: 'web', to: 'api', label: 'HTTP JSON' });
+      if (serverFiles.length) edges.push({ from: 'api', to: 'logic', label: 'delegates' });
+      if (sharedFiles.length && serverFiles.length) edges.push({ from: 'shared', to: 'api', label: 'types' });
+      if (sharedFiles.length && webFiles.length) edges.push({ from: 'shared', to: 'web', label: 'types' });
+    }
+
+    const primaryRef = firstChanged();
+    const cards: RawStageReel[] = [
+      {
+        stage: 'blueprint',
+        componentLabel: ctx.prMap?.modules[0]?.name ?? 'System Architecture',
+        slide: {
+          style: 'blueprint',
+          emoji: '🏗️',
+          headline: 'Responsibilities: Where this PR plugs into the system',
+          body: 'Static module boundaries and data dependencies — click any box to trace its connections.',
+          blueprint: { nodes, edges },
+        },
+        sourceRefs: primaryRef ? [{ file: primaryRef.file, line: primaryRef.line, side: primaryRef.side, reason: 'Primary architectural entry point' }] : [],
+        suggestions: primaryRef
+          ? [
+              {
+                title: 'Re-evaluate module boundary & persistence strategy',
+                detail: 'Consider whether this feature should live in a dedicated store or inside the existing session state.',
+                severity: 'major',
+                anchor: { file: primaryRef.file, line: primaryRef.line, side: primaryRef.side },
+              },
+            ]
+          : [],
+      },
+      {
+        stage: 'blueprint',
+        componentLabel: 'Runtime Scenario & Dynamics',
+        slide: {
+          style: 'filmstrip',
+          emoji: '🎬',
+          headline: 'How It Runs: End-to-End Request & State Flow',
+          body: 'Step-by-step runtime dynamics showing how a user action travels from UI through API to persistence.',
+          filmstrip: {
+            frames: [
+              {
+                step: '1',
+                actor: webFiles[0]?.file.split('/').pop() ?? 'Client UI',
+                action: 'User triggers action & dispatches HTTP request',
+                status: 'ok',
+                detail: 'Calls typed helper in web/src/api.ts',
+              },
+              {
+                step: '2',
+                actor: 'Fastify API',
+                action: 'Receives payload & checks session existence',
+                status: 'warn',
+                detail: 'Validates session ID via need(), forwards body to store',
+              },
+              {
+                step: '3',
+                actor: serverFiles.find((f) => !f.file.endsWith('index.ts'))?.file.split('/').pop() ?? 'Domain Store',
+                action: 'Reads JSON, mutates collection & writes back',
+                status: 'ok',
+                detail: 'Persists per-session file on disk & computes summary',
+              },
+              {
+                step: '4',
+                actor: 'Client UI',
+                action: 'Reloads list & updates badge counter',
+                status: 'ok',
+                detail: 'Re-fetches session state after mutation completes',
+              },
+            ],
+          },
+        },
+        sourceRefs: primaryRef ? [{ file: primaryRef.file, line: primaryRef.line, side: primaryRef.side, reason: 'Runtime request flow anchor' }] : [],
+      },
+      {
+        stage: 'blueprint',
+        componentLabel: 'Persistence & Trade-offs',
+        slide: {
+          style: 'duel',
+          emoji: '⚔️',
+          headline: 'Architecture Duel: Dedicated Store vs Embedded State',
+          body: 'Author introduced an isolated store instead of extending the core session schema.',
+          duel: {
+            chosen: {
+              title: 'Dedicated per-session JSON files',
+              pros: ['Zero risk of bloating core session payload', 'Simple CRUD lifecycle'],
+              cons: ['Separate file I/O & sync surface', 'Needs explicit path sanitization'],
+            },
+            alternative: {
+              title: 'Embedded inside Session object',
+              pros: ['Atomic save with session state', 'Automatic SSE broadcast'],
+              cons: ['Couples UI feature to core session schema'],
+            },
+            verdict: 'Clean isolation, provided file paths and concurrent writes are hardened.',
+          },
+        },
+        sourceRefs: primaryRef ? [{ file: primaryRef.file, line: primaryRef.line, side: primaryRef.side, reason: 'Design trade-off anchor' }] : [],
+      },
+    ];
+
+    // Sabotage #1: detect path.join / filesystem path interpolation
+    const pathRef = firstChanged((_f, line) => /path\.join\s*\(.*sessionId|join\s*\(.*id/i.test(line));
+    if (pathRef) {
+      cards.push({
+        stage: 'sabotage',
+        componentLabel: 'Filesystem Boundary',
+        slide: {
+          style: 'exploit',
+          emoji: '🧨',
+          headline: 'Path Traversal via Unsanitized ID',
+          body: 'If a caller passes "../" in sessionId, path.join resolves outside the intended directory.',
+          exploit: {
+            attack: 'GET /api/sessions/..%2F..%2Fsecrets/bookmarks',
+            target: `${pathRef.file}:${pathRef.line}`,
+            impact: 'Reads or overwrites arbitrary .json files outside the bookmarks directory.',
+            severity: 'blocker',
+            mitigation: 'Sanitize ID with basename/allowlist regex or verify resolved path stays inside this.dir.',
+          },
+        },
+        sourceRefs: [{ file: pathRef.file, line: pathRef.line, side: pathRef.side, reason: 'Unsanitized ID passed directly to path.join' }],
+        suggestions: [
+          {
+            title: 'Prevent path traversal when building file path',
+            detail: 'Validate sessionId against /^[a-zA-Z0-9_-]+$/ or check path.resolve stays within this.dir.',
+            severity: 'blocker',
+            anchor: { file: pathRef.file, line: pathRef.line, side: pathRef.side },
+          },
+        ],
+      });
+    }
+
+    // Sabotage #2: detect unvalidated req.body cast
+    const castRef = firstChanged((_f, line) => /req\.body\s+as\s+/i.test(line));
+    if (castRef) {
+      cards.push({
+        stage: 'sabotage',
+        componentLabel: 'HTTP Input Validation',
+        slide: {
+          style: 'exploit',
+          emoji: '🤡',
+          headline: 'Unvalidated POST Body Cast',
+          body: 'The route casts req.body directly instead of validating with Zod like sibling endpoints.',
+          exploit: {
+            attack: 'POST /bookmarks with { "file": "", "line": -999, "note": 123 }',
+            target: `${castRef.file}:${castRef.line}`,
+            impact: 'Throws unhandled TypeError on .trim() or persists corrupt negative line numbers.',
+            severity: 'major',
+            mitigation: 'Parse req.body with a strict Zod schema (non-empty file, positive int line, enum priority).',
+          },
+        },
+        sourceRefs: [{ file: castRef.file, line: castRef.line, side: castRef.side, reason: 'Unsafe type assertion on untrusted req.body' }],
+        suggestions: [
+          {
+            title: 'Validate POST payload with Zod schema',
+            detail: 'Replace `req.body as ...` with a Zod schema checking file, positive line, note, and priority.',
+            severity: 'major',
+            anchor: { file: castRef.file, line: castRef.line, side: castRef.side },
+          },
+        ],
+      });
+    }
+
+    // Sabotage #3: fallback chaos card if neither pattern matched (or for UX error handling)
+    const uiErrRef = firstChanged((f, line) => f.startsWith('web/') && /await\s+(delete|toggle)/i.test(line));
+    if (uiErrRef || cards.filter((c) => c.stage === 'sabotage').length === 0) {
+      const ref = uiErrRef ?? primaryRef;
+      cards.push({
+        stage: 'sabotage',
+        componentLabel: uiErrRef ? 'UI Error Handling' : 'Edge-Case Resilience',
+        slide: {
+          style: 'filmstrip',
+          emoji: '🎬',
+          headline: uiErrRef ? 'User Storyboard: What if DELETE fails?' : 'Request Storyboard: Happy Path vs Failure',
+          body: uiErrRef
+            ? 'Clicking Delete or Resolve fires an async call without try/catch or error feedback.'
+            : 'Tracing a request end-to-end reveals an unhandled error path.',
+          filmstrip: {
+            frames: [
+              { step: '1', actor: 'Reviewer', action: 'Clicks Delete / Resolve', status: 'ok' },
+              { step: '2', actor: 'API', action: 'Returns 500 or network drop', status: 'warn', detail: 'Transient backend failure' },
+              { step: '3', actor: 'UI', action: 'Unhandled promise rejection', status: 'boom', detail: 'No toast, no rollback, silent failure' },
+            ],
+          },
+        },
+        sourceRefs: ref ? [{ file: ref.file, line: ref.line, side: ref.side, reason: 'Missing try/catch and user error feedback' }] : [],
+        suggestions: ref
+          ? [
+              {
+                title: 'Handle async errors in UI action handlers',
+                detail: 'Wrap toggle/delete calls in try/catch and surface an inline error or toast to the user.',
+                severity: 'minor',
+                anchor: { file: ref.file, line: ref.line, side: ref.side },
+              },
+            ]
+          : [],
+      });
+    }
+
+    return cards;
   }
 }

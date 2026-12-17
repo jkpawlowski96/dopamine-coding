@@ -31,7 +31,8 @@ export interface FileDiff {
   hunks: Hunk[];
 }
 
-export type ReelKind = 'intro' | 'hunk' | 'cross' | 'context' | 'decision';
+export type ReelKind = 'intro' | 'stage' | 'hunk' | 'cross' | 'context' | 'decision';
+export type ReviewStage = 'pitch' | 'blueprint' | 'sabotage' | 'code';
 export type Severity = 'info' | 'minor' | 'major' | 'blocker';
 
 export interface Segment {
@@ -104,7 +105,12 @@ export type StoryStyle =
   | 'question'
   | 'risks'
   | 'scope'
-  | 'timeline';
+  | 'timeline'
+  | 'blueprint'
+  | 'duel'
+  | 'exploit'
+  | 'filmstrip'
+  | 'blast_radius';
 
 export type AiStoryStyle = Exclude<StoryStyle, 'glance'>;
 
@@ -146,7 +152,87 @@ export interface ReelWidget {
   alternative?: string;
 }
 
-/** Slajd-czytanka (rolki intro): porcja kontekstu z opisu PR, bez oceniania. Styl decyduje o wyglądzie. */
+export interface BlueprintNode {
+  id: string;
+  label: string;
+  layer: 'client' | 'api' | 'logic' | 'storage' | 'shared';
+  status: 'new' | 'modified' | 'existing';
+  role: string;
+}
+
+export interface BlueprintEdge {
+  from: string;
+  to: string;
+  label?: string;
+}
+
+export interface BlueprintDiagramData {
+  nodes: BlueprintNode[];
+  edges: BlueprintEdge[];
+}
+
+export interface DuelSideData {
+  title: string;
+  pros: string[];
+  cons: string[];
+}
+
+export interface DuelData {
+  chosen: DuelSideData;
+  alternative: DuelSideData;
+  verdict?: string;
+}
+
+export interface ExploitData {
+  attack: string;
+  target: string;
+  impact: string;
+  severity: 'blocker' | 'major' | 'minor';
+  mitigation?: string;
+}
+
+export interface FilmstripFrame {
+  step: string;
+  actor: string;
+  action: string;
+  status: 'ok' | 'warn' | 'boom';
+  detail?: string;
+}
+
+export interface BlastRadiusData {
+  center: string;
+  direct: { name: string; note: string }[];
+  ripple: { name: string; note: string }[];
+}
+
+export interface StageSourceRef {
+  file: string;
+  line: number;
+  side: Side;
+  reason?: string;
+  snippet?: InlineCommentSnippetLine[];
+}
+
+export interface ApprovedComponentRef {
+  label: string;
+  stage: 'blueprint' | 'sabotage';
+  status: 'approved' | 'flagged';
+  note?: string;
+}
+
+export interface EarlyExitInfo {
+  stage: ReviewStage;
+  reelId: string;
+  headline: string;
+  reason?: string;
+  /** 'veto' = rejected high-level stage; 'leave_notes' = left mid-review to post current notes (no Approve) */
+  mode?: 'veto' | 'leave_notes';
+  /** blocks APPROVE verdict when exiting before full review */
+  preventApprove?: boolean;
+  exitedAt: string;
+}
+
+/** Slajd-czytanka (rolki intro oraz karty warstwowe Blueprint / Sabotaż). Styl decyduje o wyglądzie. */
 export interface StorySlide {
   style?: StoryStyle;
   emoji: string;
@@ -168,6 +254,16 @@ export interface StorySlide {
   outOfScope?: string[];
   /** timeline: 2–4 kroki wdrożenia / migracji / planu testów */
   milestones?: { tag: string; label: string; detail?: string }[];
+  /** blueprint: interaktywna mapa warstw i zależności */
+  blueprint?: BlueprintDiagramData;
+  /** duel: pojedynek decyzji architektonicznych 1v1 */
+  duel?: DuelData;
+  /** exploit: scenariusz sabotażu / ataku / chaos monkey */
+  exploit?: ExploitData;
+  /** filmstrip: komiksowy pasek klatek przepływu lub UX */
+  filmstrip?: { frames: FilmstripFrame[] };
+  /** blast_radius: koncentryczne kręgi wpływu zmiany */
+  blastRadius?: BlastRadiusData;
   /** 1–3 słowa z treści do wyróżnienia */
   highlight?: string;
   /** krótkie chipy z faktami (np. statystyki zmian) */
@@ -207,6 +303,14 @@ export interface Reel {
   expanded?: boolean;
   /** opcjonalne ID slajdu intro, który wywołał to pogłębienie */
   parentIntroId?: string;
+  /** warstwa / akt review: pitch (intro) → blueprint → sabotage → code */
+  stage?: ReviewStage;
+  /** nazwa klocka systemu, do którego nawiązuje ta karta (Blueprint → Code) */
+  componentLabel?: string;
+  /** ukryte kotwice w diffie dla kart wysokopoziomowych (Flip for proof + Early Exit → komentarze per-linia) */
+  sourceRefs?: StageSourceRef[];
+  /** nawiązanie na rolce z kodem do wcześniej zatwierdzonego/oflagowanego elementu z Blueprint/Sabotaż */
+  approvedRef?: ApprovedComponentRef;
 }
 
 export interface CustomComment {
@@ -301,6 +405,14 @@ export interface IntroFeedbackItem {
   decidedAt: string;
 }
 
+export interface SessionAiUsage {
+  costUsd: number;
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+}
+
 export interface Session {
   id: string;
   pr: PrInfo;
@@ -325,6 +437,12 @@ export interface Session {
   introMaxSlides?: number;
   /** opis PR „zaliczony": wszystkie slajdy intro przeczytane (Got it) */
   introDone?: boolean;
+  /** karty warstwowe (Blueprint / Sabotaż) jeszcze się generują */
+  stagesPending?: boolean;
+  /** reviewer zakończył review wcześniej na warstwie wysokiej (Pitch / Blueprint / Sabotaż) */
+  earlyExit?: EarlyExitInfo;
+  /** łączne zużycie i koszt AI dla tej sesji review */
+  aiUsage?: SessionAiUsage;
   /** ⚡ Faster: proste, szybkie rolki — szybszy model, prostszy prompt, bez czytania repo */
   fast?: boolean;
   /** rośnie przy każdym resecie; spóźnione wyniki AI ze starej generacji są odrzucane */
@@ -392,6 +510,22 @@ export interface GitHubMentionsResponse {
   fetchedAt: string;
 }
 
+export interface PrQualityCategory {
+  id: 'style' | 'accuracy' | 'security' | 'reliability' | 'architecture';
+  label: string;
+  score: number;
+  grade: 'A' | 'B' | 'C' | 'D' | 'F';
+  note: string;
+}
+
+export interface PrQualityAssessment {
+  overallScore: number;
+  overallGrade: 'A' | 'B' | 'C' | 'D' | 'F';
+  categories: PrQualityCategory[];
+  risks: { level: 'high' | 'med' | 'low'; title: string; detail: string }[];
+  reviewerTakeaways: string[];
+}
+
 export interface PublishPreview {
   body: string;
   inline: PublishInlineComment[];
@@ -399,6 +533,8 @@ export interface PublishPreview {
   folded: { file: string; line: number; body: string }[];
   /** rekomendacja typu review (Approve / Comment / Request changes) z podziałem na severity */
   recommendation?: ReviewRecommendation;
+  /** ocena jakości PR w kategoriach (styl, dokładność, bezpieczeństwo, niezawodność, architektura) + ryzyka */
+  quality?: PrQualityAssessment;
   /** gotowa komenda `gh api` do uruchomienia w konsoli */
   ghCommand?: string;
 }

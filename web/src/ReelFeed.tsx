@@ -26,9 +26,14 @@ interface Props {
   onSummary: () => void;
 }
 
-type Track = 'intro' | 'code';
+type Track = 'intro' | 'blueprint' | 'sabotage' | 'code';
 type Dir = 'up' | 'down' | 'left' | 'right';
-type Item = { kind: 'reel'; reel: Reel } | { kind: 'end' } | { kind: 'introEnd' } | { kind: 'summon' };
+type Item =
+  | { kind: 'reel'; reel: Reel }
+  | { kind: 'end' }
+  | { kind: 'introEnd' }
+  | { kind: 'stageEnd'; stage: 'blueprint' | 'sabotage' }
+  | { kind: 'summon' };
 
 const EMPTY: Draft = { chosen: [], comments: [] };
 const END = '__end__';
@@ -50,7 +55,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   const [unlocking, setUnlocking] = useState(false);
   const [streak, setStreak] = useState(0);
   const curRef = useRef<HTMLDivElement>(null);
-  const lastIdx = useRef<Record<Track, number>>({ intro: 0, code: 0 });
+  const lastIdx = useRef<Record<Track, number>>({ intro: 0, blueprint: 0, sabotage: 0, code: 0 });
   const prevReviewed = useRef<number | null>(null);
   const celebratedRound = useRef<number | null>(null);
   const introWasDone = useRef<boolean | null>(null);
@@ -58,8 +63,17 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   const reels = session.reels;
   const decided = useCallback((id: string) => !!session.decisions[id] || localDone.has(id), [session.decisions, localDone]);
   const introReels = useMemo(() => reels.filter((r) => r.kind === 'intro'), [reels]);
-  const codeReels = useMemo(() => reels.filter((r) => r.kind !== 'intro'), [reels]);
-  const list = track === 'intro' ? introReels : codeReels;
+  const blueprintReels = useMemo(() => reels.filter((r) => r.kind === 'stage' && r.stage === 'blueprint'), [reels]);
+  const sabotageReels = useMemo(() => reels.filter((r) => r.kind === 'stage' && r.stage === 'sabotage'), [reels]);
+  const codeReels = useMemo(() => reels.filter((r) => r.kind !== 'intro' && r.kind !== 'stage'), [reels]);
+  const list =
+    track === 'intro'
+      ? introReels
+      : track === 'blueprint'
+        ? blueprintReels
+        : track === 'sabotage'
+          ? sabotageReels
+          : codeReels;
 
   // brak zaglądania w przód: dalej niż pierwsza rolka bez odpowiedzi nie da się przejść
   const frontier = list.findIndex((r) => !decided(r.id));
@@ -79,10 +93,12 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
 
   // tor intro pokazujemy dopiero, gdy wczytały się WSZYSTKIE slajdy — do tego czasu ekran „poczekaj chwilę"
   const introLoading = track === 'intro' && (!!session.introPending || (introReels.length === 0 && session.status === 'preparing'));
+  const stageLoading = (track === 'blueprint' || track === 'sabotage') && !!session.stagesPending && list.length === 0;
   const itemAt = (p: number): Item => {
-    if (introLoading) return { kind: 'summon' };
+    if (introLoading || stageLoading) return { kind: 'summon' };
     if (p < list.length) return { kind: 'reel', reel: list[p] };
     if (track === 'intro') return list.length === 0 && session.status === 'preparing' ? { kind: 'summon' } : { kind: 'introEnd' };
+    if (track === 'blueprint' || track === 'sabotage') return { kind: 'stageEnd', stage: track };
     return list.length === 0 ? { kind: 'summon' } : { kind: 'end' };
   };
   const current = itemAt(pos);
@@ -208,7 +224,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     const idx = list.findIndex((x) => x.id === r.id);
     go(idx + 1, verdict === 'ok' ? 'right' : 'left', !opts.swiped);
     api
-      .decide(session.id, r.id, verdict, verdict === 'bad' ? d.chosen : [], mergedComments)
+      .decide(session.id, r.id, verdict, d.chosen, mergedComments)
       .then((s) => {
         onSession(s);
         setErr('');
@@ -229,6 +245,28 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
         setCurrentId(r.id);
         setErr(e instanceof Error ? e.message : String(e));
       });
+  };
+
+  const earlyExitAt = async (r: Reel, mode: 'veto' | 'leave_notes' = 'veto', reason?: string) => {
+    try {
+      const d = draftOf(r);
+      const updated = await api.earlyExit(session.id, r.id, {
+        reason,
+        mode,
+        chosenSuggestionIds: d.chosen,
+        customComments: d.comments,
+      });
+      onSession(updated);
+      toast(
+        mode === 'leave_notes'
+          ? '📝 Leaving with current notes (Comment / Request Changes only)'
+          : '🛑 Early Exit — mapping findings to line comments…',
+        'ok',
+      );
+      onSummary();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
   };
 
   const skip = async (r: Reel) => {
@@ -412,27 +450,6 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
     if (Math.abs(d.dx) > threshold) flyOut(d.dx > 0 ? 'right' : 'left');
     else springBack();
   };
-  const wheel = useRef({ x: 0, y: 0, t: 0, lock: 0 });
-  const onWheel = (e: React.WheelEvent) => {
-    const w = wheel.current;
-    const now = Date.now();
-    if (now < w.lock) return;
-    if (now - w.t > 220) {
-      w.x = 0;
-      w.y = 0;
-    }
-    w.t = now;
-    w.x += e.deltaX;
-    w.y += e.deltaY;
-    if (swipeable && Math.abs(w.x) > 130 && Math.abs(w.x) > Math.abs(w.y) * 1.5) {
-      w.lock = now + 800;
-      flyOut(w.x > 0 ? 'left' : 'right'); // naturalne przewijanie: palce w lewo → deltaX > 0
-    } else if (Math.abs(w.y) > 70 && Math.abs(w.y) > Math.abs(w.x)) {
-      w.lock = now + 550;
-      if (w.y > 0) next();
-      else prev();
-    }
-  };
 
   // ---- klawiatura ----
   useEffect(() => {
@@ -441,7 +458,11 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
       if (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.tagName === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'j' || e.key === 'ArrowDown') return (e.preventDefault(), void next());
       if (e.key === 'k' || e.key === 'ArrowUp') return (e.preventDefault(), void prev());
-      if (e.key === 'c' && track === 'intro') return switchTrack('code');
+      if (e.key === 'c') {
+        if (track === 'intro') return switchTrack(blueprintReels.length > 0 ? 'blueprint' : sabotageReels.length > 0 ? 'sabotage' : 'code');
+        if (track === 'blueprint') return switchTrack(sabotageReels.length > 0 ? 'sabotage' : 'code');
+        if (track === 'sabotage') return switchTrack('code');
+      }
       if (e.key === 'i' && track === 'code' && introReels.length) return switchTrack('intro');
       if (!reel || reel.pending) return;
       if (reel.story) {
@@ -469,18 +490,44 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   const okCount = codeDecisions.filter((d) => d.verdict === 'ok').length;
   const badCount = codeDecisions.length - okCount;
   const introRead = introReels.filter((r) => decided(r.id)).length;
+  const bpDone = blueprintReels.filter((r) => decided(r.id)).length;
+  const bpBad = blueprintReels.filter((r) => session.decisions[r.id]?.verdict === 'bad').length;
+  const sabDone = sabotageReels.filter((r) => decided(r.id)).length;
+  const sabBad = sabotageReels.filter((r) => session.decisions[r.id]?.verdict === 'bad').length;
   const codeDone = codeReels.filter((r) => decided(r.id)).length;
   const progress = list.map((r) => (decided(r.id) ? (session.decisions[r.id]?.verdict ?? 'ok') : 'todo'));
 
   const trackSwitch = (
-    <span className="track-switch">
+    <span className="track-switch layered-stepper">
       {(introReels.length > 0 || session.introPending) && (
         <button className={`tsw ${track === 'intro' ? 'on' : ''}`} onClick={() => switchTrack('intro')} title={t.trackIntroTitle}>
-          {session.introPending ? t.trackIntroPending : t.trackIntroCount(introRead, introReels.length, !!session.introDone)}
+          {session.introPending ? t.trackIntroPending : `🎬 Pitch ${introRead}/${introReels.length}${session.introDone ? ' ✓' : ''}`}
+        </button>
+      )}
+      {(blueprintReels.length > 0 || session.stagesPending) && (
+        <button
+          className={`tsw ${track === 'blueprint' ? 'on' : ''} ${bpBad > 0 ? 'has-flag' : ''}`}
+          onClick={() => switchTrack('blueprint')}
+          title="Chapter 2: System Design, Responsibilities & Runtime Scenarios"
+        >
+          {session.stagesPending && !blueprintReels.length
+            ? '🏗️ System Design…'
+            : `🏗️ System Design ${bpDone}/${blueprintReels.length}${bpBad > 0 ? ` 💣${bpBad}` : bpDone === blueprintReels.length && blueprintReels.length > 0 ? ' ✓' : ''}`}
+        </button>
+      )}
+      {(sabotageReels.length > 0 || session.stagesPending) && (
+        <button
+          className={`tsw ${track === 'sabotage' ? 'on' : ''} ${sabBad > 0 ? 'has-flag' : ''}`}
+          onClick={() => switchTrack('sabotage')}
+          title="Chapter 3: Sabotage / Red Team edge-case hunting"
+        >
+          {session.stagesPending && !sabotageReels.length
+            ? '🕵️ Sabotage…'
+            : `🕵️ Sabotage ${sabDone}/${sabotageReels.length}${sabBad > 0 ? ` 🔥${sabBad}` : sabDone === sabotageReels.length && sabotageReels.length > 0 ? ' ✓' : ''}`}
         </button>
       )}
       <button className={`tsw ${track === 'code' ? 'on' : ''}`} onClick={() => switchTrack('code')} title={t.trackCodeTitle}>
-        {t.trackCodeCount(codeDone, codeReels.length)}
+        🔬 {t.trackCodeCount(codeDone, codeReels.length)}
       </button>
     </span>
   );
@@ -512,6 +559,24 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   const renderItem = (it: Item, live: boolean) => {
     if (it.kind === 'reel') {
       const r = it.reel;
+      const nextTrackAfter: Track =
+        r.kind === 'intro'
+          ? blueprintReels.length > 0 || session.stagesPending
+            ? 'blueprint'
+            : sabotageReels.length > 0
+              ? 'sabotage'
+              : 'code'
+          : r.stage === 'blueprint'
+            ? sabotageReels.length > 0 || session.stagesPending
+              ? 'sabotage'
+              : 'code'
+            : 'code';
+      const nextStageMeta =
+        nextTrackAfter === 'blueprint'
+          ? { icon: '🏗️', label: 'System Design', title: 'Next Chapter: System Design & Scenarios (c)' }
+          : nextTrackAfter === 'sabotage'
+            ? { icon: '🕵️', label: 'Sabotage', title: 'Next Chapter: Sabotage / Red Team (c)' }
+            : { icon: '🔬', label: 'Code', title: 'Next Chapter: Code Verdict (c)' };
       return (
         <ReelCard
           reel={r}
@@ -536,10 +601,91 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
           onUndo={() => void undo(r)}
           onSkip={() => void skip(r)}
           onUnsure={() => void unsure(r)}
-          onSkipIntro={() => switchTrack('code')}
-          onExplainBetter={r.story ? () => void explainBetter(r) : undefined}
+          onSkipIntro={() => switchTrack(nextTrackAfter)}
+          nextStageIcon={nextStageMeta.icon}
+          nextStageLabel={nextStageMeta.label}
+          nextStageTitle={nextStageMeta.title}
+          onExplainBetter={r.kind === 'intro' && r.story ? () => void explainBetter(r) : undefined}
           canExplainBetter={canExpandIntro}
+          onEarlyExit={r.kind === 'stage' || r.kind === 'intro' ? (reason) => void earlyExitAt(r, 'veto', reason) : undefined}
+          onLeaveWithNotes={() => void earlyExitAt(r, 'leave_notes')}
         />
+      );
+    }
+    if (it.kind === 'stageEnd') {
+      const isBp = it.stage === 'blueprint';
+      const stageList = isBp ? blueprintReels : sabotageReels;
+      const approved = stageList.filter((r) => session.decisions[r.id]?.verdict === 'ok');
+      const flagged = stageList.filter((r) => session.decisions[r.id]?.verdict === 'bad');
+      const nextTrack: Track = isBp && (sabotageReels.length > 0 || session.stagesPending) ? 'sabotage' : 'code';
+      const journeyActs: { id: Track; icon: string; label: string; done: boolean; active: boolean; flagged: number }[] = [
+        ...(introReels.length > 0 ? [{ id: 'intro' as Track, icon: '🎬', label: 'Pitch', done: !!session.introDone, active: false, flagged: 0 }] : []),
+        { id: 'blueprint', icon: '🏗️', label: 'System Design', done: bpDone === blueprintReels.length && blueprintReels.length > 0, active: isBp, flagged: bpBad },
+        { id: 'sabotage', icon: '🕵️', label: 'Sabotage', done: sabDone === sabotageReels.length && sabotageReels.length > 0, active: !isBp, flagged: sabBad },
+        { id: 'code', icon: '🔬', label: 'Code', done: codeAllDone, active: false, flagged: 0 },
+      ];
+      return (
+        <div className="stage-center">
+          <div className="endcard stage-complete-panel">
+            <div className="stage-journey-strip">
+              {journeyActs.map((act, idx) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  className={`sj-step ${act.done ? 'done' : ''} ${act.active ? 'just-done' : ''} ${act.id === nextTrack ? 'up-next' : ''} ${act.flagged > 0 ? 'flagged' : ''}`}
+                  onClick={() => switchTrack(act.id)}
+                >
+                  <span className="sj-num">{act.done ? '✓' : idx + 1}</span>
+                  <span>
+                    {act.icon} {act.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="end-emoji">{flagged.length > 0 ? (isBp ? '💣' : '🔥') : isBp ? '🗺️' : '🕵️'}</div>
+            <h2 className="end-title">
+              {isBp ? 'Chapter 2 Complete · System Design Locked In' : 'Chapter 3 Complete · Sabotage Sweep Done'}
+            </h2>
+            <p className="muted">
+              {flagged.length > 0
+                ? `${flagged.length} high-level finding${flagged.length === 1 ? '' : 's'} flagged and anchored to diff lines. Continue to ${nextTrack === 'sabotage' ? 'Sabotage' : 'Code Verdict'} or post your notes now.`
+                : isBp
+                  ? 'System architecture approved! Next up: put on your Red Team hat and try to break it.'
+                  : 'All chaos checks reviewed! Now verify the code anchored to your approved architecture.'}
+            </p>
+            <div className="end-stats">
+              <span className="es ok">✅ {approved.length} approved</span>
+              {flagged.length > 0 && <span className="es bad">{isBp ? '💣' : '🔥'} {flagged.length} flagged</span>}
+              <span className="es">
+                {nextTrack === 'sabotage'
+                  ? `Next: 🕵️ ${sabotageReels.length} Sabotage card${sabotageReels.length === 1 ? '' : 's'}`
+                  : `Next: 🔬 ${codeReels.length} anchored Code reel${codeReels.length === 1 ? '' : 's'}`}
+              </span>
+            </div>
+            <div className="endcard-actions">
+              <button className="cta" onClick={() => switchTrack(nextTrack)}>
+                {nextTrack === 'sabotage' ? '🕵️ Enter Chapter 3: Sabotage →' : '🔬 Enter Chapter 4: Code Verdict →'}
+              </button>
+              {flagged.length > 0 && (
+                <button
+                  className="ghost"
+                  onClick={() => {
+                    const lastFlagged = flagged[flagged.length - 1];
+                    if (lastFlagged) void earlyExitAt(lastFlagged, 'leave_notes');
+                    else onSummary();
+                  }}
+                >
+                  📝 Leave &amp; post current notes (no Approve)
+                </button>
+              )}
+              {stageList.length > 0 && (
+                <button className="ghost" onClick={() => go(0, 'down')}>
+                  ↩ Review this chapter again
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       );
     }
     if (it.kind === 'summon') {
@@ -565,18 +711,62 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
       const fb = session.introFeedback ?? [];
       const clearCount = fb.filter((f) => f.status === 'clear').length;
       const complicatedCount = fb.filter((f) => f.status === 'complicated').length;
+      const nextAfterPitch: Track =
+        blueprintReels.length > 0 || session.stagesPending
+          ? 'blueprint'
+          : sabotageReels.length > 0
+            ? 'sabotage'
+            : 'code';
+      const journeyActs: { id: Track; icon: string; label: string; done: boolean; active: boolean }[] = [
+        { id: 'intro', icon: '🎬', label: 'Pitch', done: true, active: true },
+        ...(blueprintReels.length > 0 || session.stagesPending
+          ? [{ id: 'blueprint' as Track, icon: '🏗️', label: 'System Design', done: bpDone === blueprintReels.length && blueprintReels.length > 0, active: false }]
+          : []),
+        ...(sabotageReels.length > 0 || session.stagesPending
+          ? [{ id: 'sabotage' as Track, icon: '🕵️', label: 'Sabotage', done: sabDone === sabotageReels.length && sabotageReels.length > 0, active: false }]
+          : []),
+        { id: 'code', icon: '🔬', label: 'Code', done: codeAllDone, active: false },
+      ];
       return (
         <div className="stage-center">
-          <div className="endcard">
-            <div className="end-emoji">{session.introPending || session.introExpanding ? '📖' : '✅'}</div>
-            <h2 className="end-title">{session.introPending || session.introExpanding ? t.moreSlidesComing : t.prDescRead}</h2>
-            <p className="muted">{t.codeReelsReady(codeReels.length, session.generatingRound === 1)}</p>
+          <div className="endcard stage-complete-panel">
+            <div className="stage-journey-strip">
+              {journeyActs.map((act, idx) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  className={`sj-step ${act.done ? 'done' : ''} ${act.active ? 'just-done' : ''} ${act.id === nextAfterPitch ? 'up-next' : ''}`}
+                  onClick={() => switchTrack(act.id)}
+                >
+                  <span className="sj-num">{act.done ? '✓' : idx + 1}</span>
+                  <span>
+                    {act.icon} {act.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="end-emoji">{session.introPending || session.introExpanding ? '🎬' : '🚀'}</div>
+            <h2 className="end-title">
+              {session.introPending || session.introExpanding ? t.moreSlidesComing : 'Chapter 1 Complete · Pitch Absorbed'}
+            </h2>
+            <p className="muted">
+              {nextAfterPitch === 'blueprint'
+                ? `Up next: 🏗️ System Design (${blueprintReels.length} architecture diagram card${blueprintReels.length === 1 ? '' : 's'}) — see where this PR lands before reading code.`
+                : t.codeReelsReady(codeReels.length, session.generatingRound === 1)}
+            </p>
             <div className="end-stats">
               <span className="es">{t.introSlideCounter(solidIntroCount, introMaxSlides)}</span>
               {clearCount > 0 && <span className="es ok">{t.introFeedbackClear(clearCount)}</span>}
               {complicatedCount > 0 && <span className="es complicated">{t.introFeedbackComplicated(complicatedCount)}</span>}
             </div>
             <div className="endcard-actions">
+              <button className="cta" onClick={() => switchTrack(nextAfterPitch)}>
+                {nextAfterPitch === 'blueprint'
+                  ? '🏗️ Enter Chapter 2: System Design →'
+                  : nextAfterPitch === 'sabotage'
+                    ? '🕵️ Enter Chapter 3: Sabotage →'
+                    : t.onToCode}
+              </button>
               {canExpandIntro ? (
                 <button className="explain-more-btn" onClick={explainMore} title={t.explainMoreTitle}>
                   {t.explainMoreBtn}
@@ -584,9 +774,6 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
               ) : (
                 solidIntroCount >= introMaxSlides && <span className="muted intro-cap-note">{t.introLimitReached}</span>
               )}
-              <button className="cta" onClick={() => switchTrack('code')}>
-                {t.onToCode}
-              </button>
               {introReels.length > 0 && (
                 <button className="ghost" onClick={() => go(0, 'down')}>
                   {t.readIntroAgain}
@@ -607,13 +794,11 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
       for (const seg of r.segments) if (seg.file) touchedFiles.add(seg.file);
       const d = session.decisions[r.id];
       if (d) {
-        if (d.verdict === 'bad') {
-          for (const sid of d.chosenSuggestionIds) {
-            const s = r.suggestions.find((x) => x.id === sid);
-            if (s) {
-              severities[s.severity] += 1;
-              aiSuggestionsCount += 1;
-            }
+        for (const sid of d.chosenSuggestionIds) {
+          const s = r.suggestions.find((x) => x.id === sid);
+          if (s) {
+            severities[s.severity] += 1;
+            aiSuggestionsCount += 1;
           }
         }
         for (const c of d.customComments) {
@@ -830,7 +1015,7 @@ export function ReelFeed({ session, onSession, onSummary }: Props) {
   const itemKey = current.kind === 'reel' ? current.reel.id : `${track}-${current.kind}`;
 
   return (
-    <div className="feed stage" onWheel={onWheel}>
+    <div className="feed stage">
       {err && <div className="banner error floating">{err}</div>}
       {leaving && (
         <div key={`leave-${leaving.key}`} className={`stage-item leave-${leaving.dir}`} aria-hidden>

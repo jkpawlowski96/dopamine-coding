@@ -32,6 +32,9 @@ export interface ClaudeCall<T> {
 export interface ClaudeResult<T> {
   data: T;
   costUsd: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
 }
 
 export async function callClaude<T>(call: ClaudeCall<T>): Promise<ClaudeResult<T>> {
@@ -128,5 +131,15 @@ export async function callClaude<T>(call: ClaudeCall<T>): Promise<ClaudeResult<T
   if (!parsed.success) {
     throw new Error(`AI answer does not match the schema: ${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
   }
-  return { data: parsed.data, costUsd: Number(envelope.total_cost_usd ?? 0) };
+  const u = envelope.usage ?? {};
+  const inputTokens = Number(u.input_tokens ?? 0) + Number(u.cache_creation_input_tokens ?? 0);
+  const outputTokens = Number(u.output_tokens ?? 0);
+  const cacheReadTokens = Number(u.cache_read_input_tokens ?? 0);
+  return {
+    data: parsed.data,
+    costUsd: Number(envelope.total_cost_usd ?? 0),
+    inputTokens,
+    outputTokens,
+    cacheReadTokens,
+  };
 }

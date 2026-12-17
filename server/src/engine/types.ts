@@ -1,6 +1,6 @@
 import type { AiProvider, FileDiff, InlineCommentSnippetLine, IntroFeedbackItem, PrInfo, PrMap, Reel, ReviewTone, RewriteCommentRequest, UiLang } from '@dr/shared';
 import type { Piece } from '../render.js';
-import type { DraftComments, IntroSlide, RawReel, RewriteCommentResult } from './schemas.js';
+import type { DraftComments, IntroSlide, RawReel, RawStageReel, RewriteCommentResult } from './schemas.js';
 
 export interface EngineContext {
   pr: PrInfo;
@@ -14,6 +14,8 @@ export interface EngineContext {
   prMap?: PrMap;
   /** tematy z intro oznaczone przez reviewera jako jasne vs skomplikowane */
   introFeedback?: IntroFeedbackItem[];
+  /** callback raportujący koszt i zużycie tokenów po każdym wywołaniu AI */
+  onUsage?: (delta: { costUsd: number; inputTokens?: number; outputTokens?: number; cacheReadTokens?: number }) => void;
 }
 
 export interface DecisionNote {
@@ -42,6 +44,8 @@ export interface ReviewEngine {
   reelsForBatch(ctx: EngineContext, batch: Piece[], opts?: { fast?: boolean }): Promise<RawReel[]>;
   /** Początkowe slajdy intro (AI samo dobiera liczbę w rozsądnym przedziale 2–6). */
   introSlides(ctx: EngineContext): Promise<IntroSlide[]>;
+  /** Karty warstwowe wysokiego poziomu: Blueprint (system design) + Sabotaż (red-team / edge cases). */
+  stageDecks?(ctx: EngineContext): Promise<RawStageReel[]>;
   /** Explain better: 1–3 slajdy pogłębiające konkretny slajd, który był dla reviewera zbyt skomplikowany. */
   expandIntroSlide(ctx: EngineContext, target: Reel, existingHeadlines: string[], maxSlides: number): Promise<IntroSlide[]>;
   /** Explain more: 2–4 kolejne slajdy kontekstu na końcu intro (z priorytetem na trudniejsze obszary). */

@@ -732,6 +732,25 @@ app.post<{ Params: { id: string } }>('/api/sessions/:id/stop-generating', async 
   return sessions.stopGenerating(req.params.id);
 });
 
+app.post<{ Params: { id: string } }>('/api/sessions/:id/early-exit', async (req) => {
+  need(req.params.id);
+  const body = z
+    .object({
+      reelId: z.string().min(1),
+      reason: z.string().max(600).optional(),
+      mode: z.enum(['veto', 'leave_notes']).optional(),
+      chosenSuggestionIds: z.array(z.string()).optional(),
+      customComments: z.array(CustomCommentSchema).optional(),
+    })
+    .parse(req.body ?? {});
+  return sessions.earlyExit(req.params.id, body.reelId, {
+    reason: body.reason,
+    mode: body.mode,
+    chosenSuggestionIds: body.chosenSuggestionIds,
+    customComments: body.customComments,
+  });
+});
+
 app.post<{ Params: { id: string; reelId: string } }>('/api/sessions/:id/reels/:reelId/unsure', async (req) => {
   need(req.params.id);
   return sessions.unsure(req.params.id, req.params.reelId);

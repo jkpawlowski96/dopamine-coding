@@ -15,6 +15,7 @@ import {
 } from '@dr/shared';
 import { useLang } from './i18n';
 import { MentionTextarea } from './MentionTextarea';
+import { BlastRadiusCard, BlueprintDiagram, DuelCard, ExploitCard, FilmstripCard } from './VisualStageCards';
 
 export interface Draft {
   chosen: string[];
@@ -78,11 +79,18 @@ interface Props {
   onUndo: () => void;
   onSkip: () => void;
   onUnsure: () => void;
-  /** slajd intro: od razu do rolek z kodu */
+  /** slajd intro / warstwa: przejście do kolejnego etapu */
   onSkipIntro?: () => void;
+  nextStageIcon?: string;
+  nextStageLabel?: string;
+  nextStageTitle?: string;
   /** slajd intro: ten obszar jest trudniejszy — wstaw 1–3 dokładniejsze slajdy w kolejkę */
   onExplainBetter?: () => void;
   canExplainBetter?: boolean;
+  /** karta warstwowa (Blueprint / Sabotaż / Pitch): zakończ review tutaj i przejdź do podsumowania z komentarzami per-linia */
+  onEarlyExit?: (reason?: string) => void;
+  /** dowolny moment review: zostaw i wystaw bieżące uwagi (bez Approve) */
+  onLeaveWithNotes?: () => void;
   /** stan każdej rolki w feedzie — pasek „stories” u góry karty */
   progress: ('ok' | 'bad' | 'todo')[];
   /** liczniki serii / odpowiedzi, pokazywane w nagłówku karty */
@@ -146,14 +154,21 @@ export function ReelCard({
   onSkip,
   onUnsure,
   onSkipIntro,
+  nextStageIcon,
+  nextStageLabel,
+  nextStageTitle,
   onExplainBetter,
   canExplainBetter = true,
+  onEarlyExit,
+  onLeaveWithNotes,
   progress,
   hud,
 }: Props) {
   const { isSarcastic, t } = useLang();
   const [editing, setEditing] = useState<CommentTarget | null>(null);
   const [text, setText] = useState('');
+  const [vetoPrompt, setVetoPrompt] = useState<'bad' | 'early_exit' | null>(null);
+  const [vetoReason, setVetoReason] = useState('');
   const [hoverLinkId, setHoverLinkId] = useState<string | null>(null);
   const [hoverAnchor, setHoverAnchor] = useState<{ file: string; line: number; side: 'L' | 'R' } | null>(null);
   const [tick, setTick] = useState(0);
@@ -325,6 +340,41 @@ export function ReelCard({
     onDecide(verdict, pending ?? undefined);
   };
 
+  const submitVeto = (skipReason = false) => {
+    const mode = vetoPrompt;
+    const note = skipReason ? '' : vetoReason.trim();
+    setVetoPrompt(null);
+    setVetoReason('');
+    if (mode === 'early_exit') {
+      onEarlyExit?.(note || undefined);
+      return;
+    }
+    if (note) {
+      const ref = reel.sourceRefs?.[0];
+      const cm: CustomComment = {
+        id: makeCommentId(),
+        file: ref?.file ?? '(general)',
+        line: ref?.line ?? 0,
+        side: ref?.side ?? 'R',
+        body: note,
+      };
+      onDecide('bad', cm);
+    } else {
+      handleDecide('bad');
+    }
+  };
+
+  const openElementComment = (elementLabel?: string) => {
+    const ref = reel.sourceRefs?.[0];
+    if (ref) {
+      setEditing({ file: ref.file, line: ref.line, side: ref.side });
+    } else {
+      setEditing({ file: '(general)', line: 0, side: 'R' });
+    }
+    setText(elementLabel ? `[${elementLabel}] ` : '');
+    requestAnimationFrame(() => composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  };
+
   const openQuickComment = () => {
     const firstSeg = reel.segments.find((s) => s.changed) ?? reel.segments[0];
     if (firstSeg && firstSeg.lines.length > 0) {
@@ -335,8 +385,7 @@ export function ReelCard({
       requestAnimationFrame(() => composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
-    setEditing({ file: '(general)', line: 0, side: 'R' });
-    setText('');
+    openElementComment();
   };
 
   const insertAtTrigger = () => {
@@ -402,34 +451,233 @@ export function ReelCard({
 
   if (reel.story) {
     const st = reel.story;
+    const isStage = reel.kind === 'stage';
+    const isBlueprint = reel.stage === 'blueprint';
+    const isSabotage = reel.stage === 'sabotage';
+    const onSlideMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      e.currentTarget.style.setProperty('--mx', `${Math.round(e.clientX - rect.left)}px`);
+      e.currentTarget.style.setProperty('--my', `${Math.round(e.clientY - rect.top)}px`);
+    };
+
     return (
-      <article className={`card storycard ${active ? 'active' : ''} ${decision ? 'decided ok' : ''}`}>
+      <article
+        className={`card storycard ${isStage ? `stagecard stage-${reel.stage}` : 'pitch-hero-card'} ${active ? 'active' : ''} ${decision ? `decided ${decision.verdict}` : ''}`}
+      >
         <StoriesBar progress={progress} index={index} />
         <div className="card-head">
           <div className="kicker">
             <span>
               {index + 1}/{total} · {t.round(reel.round)}
             </span>
-            <span className="badge intro">{t.kindLabel.intro}</span>
+            {isBlueprint ? (
+              <span className="badge stage-blueprint">🏗️ System Design</span>
+            ) : isSabotage ? (
+              <span className="badge stage-sabotage">🕵️ Sabotage</span>
+            ) : (
+              <span className="badge intro">{t.kindLabel.intro}</span>
+            )}
+            {reel.componentLabel && <span className="badge component-pill">🧩 {reel.componentLabel}</span>}
             {reel.parentIntroId && <span className="badge deep-dive">{t.deepDiveBadge}</span>}
             {reel.expanded && <span className="badge warn">🔍 {t.explainBetterDone}</span>}
+            {decision && isStage && (
+              <span className={`badge verdict ${decision.verdict}`}>{decision.verdict === 'ok' ? '✓ OK' : '🔥 Flagged'}</span>
+            )}
             {active && hud && <span className="hud">{hud}</span>}
           </div>
         </div>
         <div className="card-body">
-          <div className={`story-slide style-${st.style ?? 'statement'} tone-${index % 4}`}>
+          <div
+            className={`story-slide style-${st.style ?? 'statement'} tone-${index % 4} ${!isStage ? 'intro-cinematic' : ''}`}
+            onMouseMove={onSlideMouseMove}
+          >
+            {!isStage && (
+              <div className="story-ambient" aria-hidden>
+                <span className="story-orb story-orb-a" />
+                <span className="story-orb story-orb-b" />
+                <span className="story-grid-overlay" />
+              </div>
+            )}
             <div className="story-in" ref={storyRef}>
-              <StoryBody st={st} index={index} />
+              <StoryBody st={st} index={index} sourceRefs={reel.sourceRefs} onCommentElement={openElementComment} />
+              {isStage && reel.suggestions.length > 0 && (
+                <div className="stage-findings">
+                  <div className="stage-findings-head">📌 Line-anchored findings (mapped on veto / flag)</div>
+                  {reel.suggestions.map((sug) => {
+                    const checked = draft.chosen.includes(sug.id);
+                    return (
+                      <button
+                        key={sug.id}
+                        type="button"
+                        className={`stage-finding-chip sev-${sug.severity} ${checked ? 'on' : ''}`}
+                        onClick={() => onToggle(sug.id)}
+                      >
+                        <span className="sf-check">{checked ? '☑' : '☐'}</span>
+                        <span className="sf-text">
+                          <strong>{sug.title}</strong>
+                          <span className="muted"> — {sug.detail}</span>
+                        </span>
+                        {sug.anchor && (
+                          <span className="sf-loc">
+                            {basename(sug.anchor.file)}:{sug.anchor.line}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {vetoPrompt && (
+                <div className="veto-reason-bar">
+                  <div className="veto-reason-head">
+                    <span>
+                      {vetoPrompt === 'early_exit'
+                        ? '🛑 Quick note before summarizing? (optional — skip to let AI draft it)'
+                        : `${isSabotage ? '🔥' : '💣'} Why are you flagging this? (optional — skip to let AI propose it)`}
+                    </span>
+                    <button type="button" className="ghost sc-btn" onClick={() => setVetoPrompt(null)}>
+                      ✕
+                    </button>
+                  </div>
+                  <input
+                    autoFocus
+                    type="text"
+                    className="veto-reason-input"
+                    value={vetoReason}
+                    onChange={(e) => setVetoReason(e.target.value)}
+                    placeholder="e.g. Prefer embedding bookmarks inside session state instead of separate files…"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        submitVeto(false);
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setVetoPrompt(null);
+                      }
+                    }}
+                  />
+                  <div className="veto-reason-actions">
+                    <button type="button" className="cta small" onClick={() => submitVeto(false)}>
+                      {vetoPrompt === 'early_exit' ? 'Stop & Summarize' : 'Confirm & Continue'}
+                    </button>
+                    <button type="button" className="ghost small" onClick={() => submitVeto(true)}>
+                      Skip — let AI draft it
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {(editing || draft.comments.length > 0) && (
+                <div className="stage-comments-box">
+                  {draft.comments.map((cm) => (
+                    <div key={cm.id} className="stage-comment-item">
+                      <span className="sc-loc">{formatRangeBadge(cm.file, cm.line, cm.startLine)}</span>
+                      <span className="sc-body">
+                        <CommentBodyText body={cm.body} />
+                      </span>
+                      <button
+                        type="button"
+                        className="ghost sc-btn"
+                        onClick={() => {
+                          setEditing({ file: cm.file, line: cm.line, side: cm.side, editingId: cm.id });
+                          setText(cm.body);
+                        }}
+                        title="Edit comment"
+                      >
+                        ✎
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost sc-btn"
+                        onClick={() => onRemoveComment(cm.id)}
+                        title="Remove comment"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  {editing && (
+                    <div className="stage-composer">
+                      <div className="stage-composer-head">
+                        <span>💬 {formatRangeBadge(editing.file, editing.line, editing.side === 'L' ? undefined : editing.startLine)}</span>
+                        <button type="button" className="ghost sc-btn" onClick={() => setEditing(null)}>
+                          ✕
+                        </button>
+                      </div>
+                      <MentionTextarea
+                        textareaRef={composerRef}
+                        pr={pr}
+                        value={text}
+                        onChange={setText}
+                        rows={2}
+                        autoFocus
+                        placeholder={t.commentPlaceholder}
+                        onSubmit={save}
+                        onCancel={() => setEditing(null)}
+                      />
+                      <div className="stage-composer-actions">
+                        <button type="button" className="cta small" onClick={save} disabled={!text.trim()}>
+                          Save comment
+                        </button>
+                        <button type="button" className="ghost small" onClick={() => setEditing(null)}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <div className="rail intro-rail">
             <div className="rail-group-main">
-              <button className="rail-btn ok" onClick={() => onDecide('ok')} title={t.gotItTitle}>
-                <span className="rb-icon">{isSarcastic ? '💅' : '👍'}</span>
-                <span className="rb-label">{t.gotIt}</span>
+              <button
+                className="rail-btn ok"
+                onClick={() => handleDecide('ok')}
+                title={isBlueprint ? 'Approve this system design' : isSabotage ? 'Accept risk & move on' : t.gotItTitle}
+              >
+                <span className="rb-icon">{isBlueprint ? '✅' : isSabotage ? '🤷' : '👍'}</span>
+                <span className="rb-label">{isBlueprint ? 'Design OK' : isSabotage ? 'Accept Risk' : t.gotIt}</span>
                 <kbd>↵</kbd>
               </button>
-              {onExplainBetter && (
+              {isStage && (
+                <button
+                  className="rail-btn bad"
+                  onClick={() => {
+                    setVetoReason('');
+                    setVetoPrompt('bad');
+                  }}
+                  title={isBlueprint ? 'Flag architectural concern (optional reason)' : 'Flag as Blocker (optional reason)'}
+                >
+                  <span className="rb-icon">{isSabotage ? '🔥' : '💣'}</span>
+                  <span className="rb-label">{isSabotage ? 'Blocker' : 'Veto'}</span>
+                  <kbd>x</kbd>
+                </button>
+              )}
+              <button
+                type="button"
+                className={`rail-btn comment ${draft.comments.length > 0 ? 'has-comments' : ''}`}
+                onClick={() => openElementComment()}
+                title="Add a general comment on this card (or click any element to comment on it specifically)"
+              >
+                <span className="rb-icon">💬</span>
+                <span className="rb-label">{draft.comments.length > 0 ? `Notes (${draft.comments.length})` : 'Comment'}</span>
+              </button>
+              {onEarlyExit && (
+                <button
+                  className="rail-btn early-exit"
+                  onClick={() => {
+                    setVetoReason('');
+                    setVetoPrompt('early_exit');
+                  }}
+                  title="Stop review here and generate line-mapped GitHub comments (no Approve)"
+                >
+                  <span className="rb-icon">🛑</span>
+                  <span className="rb-label">Stop &amp; Post</span>
+                </button>
+              )}
+              {!isStage && onExplainBetter && (
                 <button
                   className={`rail-btn explain ${reel.expanded ? 'done' : ''}`}
                   onClick={onExplainBetter}
@@ -451,9 +699,9 @@ export function ReelCard({
             {onSkipIntro && (
               <div className="rail-group-bottom">
                 <span className="rail-sep" aria-hidden />
-                <button className="rail-btn to-code" onClick={onSkipIntro} title={t.toCodeTitle}>
-                  <span className="rb-icon">{isSarcastic ? '🔥' : '💻'}</span>
-                  <span className="rb-label">{t.toCode}</span>
+                <button className="rail-btn to-code" onClick={onSkipIntro} title={nextStageTitle ?? t.toCodeTitle}>
+                  <span className="rb-icon">{nextStageIcon ?? '💻'}</span>
+                  <span className="rb-label">{nextStageLabel ?? t.toCode}</span>
                   <kbd>c</kbd>
                 </button>
               </div>
@@ -461,7 +709,11 @@ export function ReelCard({
           </div>
         </div>
         <div className="actions">
-          <span className="muted hint">{t.introHint}</span>
+          <span className="muted hint">
+            {isStage
+              ? 'Approve or veto this layer — or hit Stop & Summarize to jump straight to line-anchored comments.'
+              : t.introHint}
+          </span>
         </div>
       </article>
     );
@@ -487,6 +739,15 @@ export function ReelCard({
           <span className={`badge style-badge st-${reelStyle}`}>
             {styleSpec.emoji} {t.reelStyleLabel[reelStyle]}
           </span>
+          {reel.approvedRef && (
+            <span
+              className={`badge approved-anchor ${reel.approvedRef.status}`}
+              title={reel.approvedRef.note ?? reel.approvedRef.label}
+            >
+              {reel.approvedRef.status === 'flagged' ? '🔥 Flagged in Sabotage:' : '✅ Approved Design:'}{' '}
+              {reel.approvedRef.label}
+            </span>
+          )}
           {reel.fallback && <span className="badge warn">{t.noAiDesc}</span>}
           {decision && <span className={`badge verdict ${decision.verdict}`}>{decision.verdict === 'ok' ? t.ok : t.bad}</span>}
           {active && hud && <span className="hud">{hud}</span>}
@@ -755,25 +1016,25 @@ export function ReelCard({
 
         <div className="rail">
           <button className="rail-btn ok" onClick={() => handleDecide('ok')} title={t.okTitle}>
-            <span className="rb-icon">{isSarcastic ? '💅' : '✓'}</span>
+            <span className="rb-icon">✓</span>
             <span className="rb-label">{t.ok}</span>
             <kbd>o</kbd>
           </button>
           <button className="rail-btn bad" onClick={() => handleDecide('bad')} title={t.badTitle}>
-            <span className="rb-icon">{isSarcastic ? '🔥' : '✗'}</span>
+            <span className="rb-icon">✗</span>
             <span className="rb-label">{t.bad}</span>
             <kbd>x</kbd>
           </button>
           {!decision && (
             <button className="rail-btn unsure" onClick={onUnsure} title={t.notSureTitle}>
-              <span className="rb-icon">{isSarcastic ? '🫠' : '🤷'}</span>
+              <span className="rb-icon">🤷</span>
               <span className="rb-label">{t.notSure}</span>
               <kbd>n</kbd>
             </button>
           )}
           {!decision ? (
             <button className="rail-btn skip" onClick={onSkip} title={t.skipTitle}>
-              <span className="rb-icon">{isSarcastic ? '🙄' : '↷'}</span>
+              <span className="rb-icon">↷</span>
               <span className="rb-label">{t.skip}</span>
               <kbd>s</kbd>
             </button>
@@ -789,9 +1050,23 @@ export function ReelCard({
             onClick={openQuickComment}
             title={t.addCommentTitle}
           >
-            <span className="rb-icon">{isSarcastic ? '🗣️' : '💬'}</span>
+            <span className="rb-icon">💬</span>
             <span className="rb-label">{draft.comments.length}</span>
           </button>
+          {onLeaveWithNotes && (
+            <>
+              <span className="rail-sep" aria-hidden />
+              <button
+                type="button"
+                className="rail-btn leave-notes"
+                onClick={onLeaveWithNotes}
+                title="Leave review now and post your current notes (Comment / Request Changes only — no Approve)"
+              >
+                <span className="rb-icon">📝</span>
+                <span className="rb-label">Leave &amp; Post</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -1127,16 +1402,99 @@ function CountUp({ value }: { value: string }) {
 }
 
 /** Treść slajdu intro — każdy styl ma inny układ: hasło, cytat, lista, liczby, przed/po, diagram, pytanie. */
-function StoryBody({ st, index }: { st: StorySlide; index: number }) {
+function StoryBody({
+  st,
+  index,
+  sourceRefs,
+  onCommentElement,
+}: {
+  st: StorySlide;
+  index: number;
+  sourceRefs?: Reel['sourceRefs'];
+  onCommentElement?: (label: string) => void;
+}) {
   const { isSarcastic, t } = useLang();
   const style = st.style ?? 'statement';
+  const styleLabelMap: Partial<Record<string, string>> = {
+    glance: 'PR AT A GLANCE',
+    statement: 'CORE TAKEAWAY',
+    quote: 'AUTHOR RATIONALE',
+    list: 'KEY HIGHLIGHTS',
+    stat: 'BY THE NUMBERS',
+    compare: 'BEFORE → AFTER',
+    flow: 'DATA & REQUEST FLOW',
+    question: 'OPEN DESIGN QUESTION',
+    risks: 'ROLLOUT WATCH-OUTS',
+    scope: 'IN VS OUT OF SCOPE',
+    timeline: 'ROLLOUT SEQUENCE',
+  };
+  const eyebrow = styleLabelMap[style];
   const head = (
     <>
-      <div className="story-emoji">{st.emoji}</div>
+      {eyebrow && (
+        <div className="story-eyebrow">
+          <span className="story-eyebrow-dot" aria-hidden />
+          {eyebrow}
+        </div>
+      )}
+      <div className="story-emoji-wrap">
+        <span className="story-emoji-halo" aria-hidden />
+        <div className="story-emoji">{st.emoji}</div>
+      </div>
       <h2 className="story-headline">{st.headline}</h2>
     </>
   );
   switch (style) {
+    case 'blueprint':
+      return (
+        <>
+          <h2 className="story-headline small">
+            {st.emoji} {st.headline}
+          </h2>
+          {st.blueprint && <BlueprintDiagram data={st.blueprint} onCommentElement={onCommentElement} />}
+          {st.body && <p className="story-caption">{st.body}</p>}
+        </>
+      );
+    case 'duel':
+      return (
+        <>
+          <h2 className="story-headline small">
+            {st.emoji} {st.headline}
+          </h2>
+          {st.duel && <DuelCard data={st.duel} onCommentElement={onCommentElement} />}
+          {st.body && <p className="story-caption">{st.body}</p>}
+        </>
+      );
+    case 'exploit':
+      return (
+        <>
+          <h2 className="story-headline small">
+            {st.emoji} {st.headline}
+          </h2>
+          {st.exploit && <ExploitCard data={st.exploit} sourceRefs={sourceRefs} onCommentElement={onCommentElement} />}
+          {st.body && <p className="story-caption">{st.body}</p>}
+        </>
+      );
+    case 'filmstrip':
+      return (
+        <>
+          <h2 className="story-headline small">
+            {st.emoji} {st.headline}
+          </h2>
+          {st.filmstrip && <FilmstripCard frames={st.filmstrip.frames} sourceRefs={sourceRefs} onCommentElement={onCommentElement} />}
+          {st.body && <p className="story-caption">{st.body}</p>}
+        </>
+      );
+    case 'blast_radius':
+      return (
+        <>
+          <h2 className="story-headline small">
+            {st.emoji} {st.headline}
+          </h2>
+          {st.blastRadius && <BlastRadiusCard data={st.blastRadius} onCommentElement={onCommentElement} />}
+          {st.body && <p className="story-caption">{st.body}</p>}
+        </>
+      );
     case 'quote':
       return (
         <div className="sb-quote">

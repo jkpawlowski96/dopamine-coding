@@ -11,11 +11,11 @@ import { normalizeSlide } from '../src/intro.js';
 import { buildReels, normalizeReelStyleAndWidget, synthesizeLayoutFromLight } from '../src/reels.js';
 import { parseDiff } from '../src/diff.js';
 
-describe('10 intro slide variants & 10 code review reel styles catalog', () => {
-  it('defines exactly 10 AI story slide styles and 10 code review reel styles with compact AI prompt specs', () => {
-    expect(STORY_SLIDE_CATALOG).toHaveLength(10);
-    expect(AI_STORY_STYLES).toHaveLength(10);
-    expect(new Set(AI_STORY_STYLES).size).toBe(10);
+describe('15 intro/stage slide variants & 10 code review reel styles catalog', () => {
+  it('defines exactly 15 AI story slide styles and 10 code review reel styles with compact AI prompt specs', () => {
+    expect(STORY_SLIDE_CATALOG).toHaveLength(15);
+    expect(AI_STORY_STYLES).toHaveLength(15);
+    expect(new Set(AI_STORY_STYLES).size).toBe(15);
 
     expect(REEL_STYLE_CATALOG).toHaveLength(10);
     expect(REEL_STYLES).toHaveLength(10);

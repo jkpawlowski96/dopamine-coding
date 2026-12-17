@@ -149,12 +149,13 @@ POST   /api/sessions/:id/reels/:reelId/skip  Skip a reel to next round
 POST   /api/sessions/:id/reels/:reelId/unsure Mark reel unsure / regenerate clarity
 POST   /api/sessions/:id/faster              Speed up remaining reel generation
 POST   /api/sessions/:id/stop-generating     Stop background AI reel generation without losing loaded reels/decisions
+POST   /api/sessions/:id/early-exit          End review early (mode: veto | leave_notes; blocks APPROVE and preserves ticked notes)
 POST   /api/sessions/:id/intro/:reelId/explain-better  Expand an intro slide in clearer visual format
 POST   /api/sessions/:id/intro/more          Generate additional intro context slides
 POST   /api/sessions/:id/rounds/next         Unlock next review round
 POST   /api/sessions/:id/reset               Reset & regenerate session with new options
-GET    /api/sessions/:id/publish/preview     Preview review body, inline comments & gh api command
-POST   /api/sessions/:id/comments/generate   Generate polished AI review comments from decisions
+GET    /api/sessions/:id/publish/preview     Preview review body, inline comments, PR Quality Scorecard & gh api command
+POST   /api/sessions/:id/comments/generate   Synthesize polished AI review comments inspired by reviewer notes (no tool jargon)
 POST   /api/sessions/:id/comments/rewrite    Refresh or rewrite overall or single inline comment with optional AI prompt
 POST   /api/sessions/:id/publish             Send review to GitHub (Pending Draft or immediate APPROVE/COMMENT/REQUEST_CHANGES)
 GET    /api/sessions/:id/export.md           Export review summary as Markdown

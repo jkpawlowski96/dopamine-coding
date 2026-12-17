@@ -10,6 +10,18 @@ import { LangToggle, useLang } from './i18n';
 import { Logo, ProviderIcon } from './icons';
 import { ThemeToggle, VibeToggle } from './theme';
 
+function formatTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+  return String(n);
+}
+
+function formatCost(usd: number): string {
+  if (usd <= 0) return '$0.00';
+  if (usd < 0.01) return `$${usd.toFixed(4)}`;
+  return `$${usd.toFixed(2)}`;
+}
+
 export function SessionView({ id, onHome }: { id: string; onHome: () => void }) {
   const { lang, setUiTone, t } = useLang();
   const { snap: autoSnap, unread: autoUnread, patch: patchAuto } = useAutomations();
@@ -74,7 +86,7 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
   if (!session) return <div className="home muted">{t.loading}</div>;
 
   const activeProvider = session.options.provider ?? (engine === 'agy-cli' ? 'agy' : 'claude');
-  const codeReels = session.reels.filter((r) => r.kind !== 'intro');
+  const codeReels = session.reels.filter((r) => r.kind !== 'intro' && r.kind !== 'stage');
   const codeDone = codeReels.filter((r) => !!session.decisions[r.id]).length;
   const remainingCode = Math.max(0, codeReels.length - codeDone);
   const isGenerating = session.generatingRound !== null;
@@ -122,6 +134,29 @@ export function SessionView({ id, onHome }: { id: string; onHome: () => void }) 
             {t.sarcasticBadge}
           </span>
         )}
+        {session.aiUsage && session.aiUsage.calls > 0 && (() => {
+          const u = session.aiUsage;
+          const totalTok = u.inputTokens + u.outputTokens + u.cacheReadTokens;
+          const costLabel = u.costUsd > 0 ? formatCost(u.costUsd) : `${u.calls}× AI`;
+          const tokPart = totalTok > 0 ? ` · ${formatTokens(totalTok)} tok` : '';
+          const tip = [
+            `AI calls: ${u.calls}`,
+            `Cost: ${formatCost(u.costUsd)}`,
+            ...(totalTok > 0
+              ? [
+                  `Input: ${formatTokens(u.inputTokens)}`,
+                  ...(u.cacheReadTokens > 0 ? [`Cache read: ${formatTokens(u.cacheReadTokens)}`] : []),
+                  `Output: ${formatTokens(u.outputTokens)}`,
+                ]
+              : []),
+          ].join(' · ');
+          return (
+            <span className="badge ai-usage-badge" title={tip}>
+              💰 {costLabel}
+              {tokPart}
+            </span>
+          );
+        })()}
         <ProgressBar session={session} />
         <nav>
           <button className={tab === 'feed' ? 'active' : ''} onClick={() => setTab('feed')}>

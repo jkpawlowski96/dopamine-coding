@@ -1,7 +1,41 @@
 {
-  "latest": "0.12.0",
+  "latest": "0.13.0",
   "repo": "jkpawlowski96/dopamine-coding",
   "entries": [
+    {
+      "version": "0.13.0",
+      "date": "2026-12-17",
+      "title": {
+        "en": "4-Chapter Layered Code Review, SVG System Design Diagrams, Sabotage & PR Quality Scorecard",
+        "pl": "4-rozdziałowe Warstwowe Code Review, Diagramy SVG System Design, Sabotage i PR Quality Scorecard",
+        "es": "Code Review en 4 Capítulos, Diagramas SVG de System Design, Sabotage y PR Quality Scorecard"
+      },
+      "summary": {
+        "en": "Reimagines Code Review around how engineers actually build understanding: cinematic Pitch intro slides with cursor spotlight & aurora motion, collision-free SVG System Design & runtime scenario diagrams, Red-Team Sabotage cards with Flip-for-Proof, anchored Code Verdict, universal per-element comments, live AI cost tracking, and a full-width Summary with a sticky PR Quality Scorecard.",
+        "pl": "Nowe, warstwowe podejście do Code Review dopasowane do ludzkiego skupienia: kinowe slajdy Pitch z poświatą kursora i animacją zorzy, bezkolizyjne diagramy SVG System Design oraz scenariusze dynamiki, karty Sabotage z Flip-for-Proof, kod zakotwiczony w zatwierdzonej architekturze, komentarze per element, licznik kosztu AI na żywo oraz pełnoszerokościowe Summary z bocznym panelem PR Quality Scorecard.",
+        "es": "Reinventa el Code Review en 4 capítulos progresivos: diapositivas Pitch cinematográficas con foco al cursor, diagramas SVG de System Design sin solapamientos y escenarios en vivo, tarjetas Sabotage con Flip-for-Proof, código anclado a la arquitectura aprobada, comentarios por elemento, coste IA en vivo y Summary a pantalla completa con PR Quality Scorecard."
+      },
+      "highlights": {
+        "en": [
+          "4-Chapter Layered Review flow (`🎬 Pitch → 🏗️ System Design → 🕵️ Sabotage → 🔬 Code`) with a 4-segment header progress bar, rich Chapter Complete panels, and anchored Code Verdict badges showing which approved design or sabotage finding each code reel implements",
+          "Collision-free interactive SVG System Design diagrams (overhead bus lanes for skip-column edges, zero overlapping arrows or boxes), live Runtime Scenario filmstrips, Trade-off Duels, and Sabotage Exploit cards with 1-click `🔍 Flip for code proof`",
+          "Universal comments & cleaner workflow: write general or per-element comments on any diagram node/frame/card, optional explanation prompt on Veto/Blocker (skippable so AI drafts it), ticked suggestions preserved even on `OK`, `📝 Leave & Post` anytime without approving, and zero internal tool jargon in GitHub comments",
+          "Live AI usage & cost counter (`💰 $0.04 · 32k tok`) in the session header, full-width Summary with a sticky PR Quality Scorecard (`A–F` across Architecture, Security, Accuracy, Reliability & Style) + Key Risks & Review Inspiration panel, and human notes used strictly as inspiration for AI-synthesized comments"
+        ],
+        "pl": [
+          "4-rozdziałowe warstwowe review (`🎬 Pitch → 🏗️ System Design → 🕵️ Sabotage → 🔬 Code`) z 4-segmentowym paskiem postępu, panelami ukończenia rozdziału i zakotwiczeniem kodu w zatwierdzonych elementach architektury",
+          "Bezkolizyjne interaktywne diagramy SVG System Design (górne korytarze dla krawędzi przeskakujących kolumny, zero nachodzenia linii na boxy), scenariusze dynamiki (`filmstrip`), pojedynki decyzji (`duel`) oraz karty Sabotage z `🔍 Flip for code proof`",
+          "Komentarze ogólne i per kliknięty element na każdej rolce, opcjonalne uzasadnienie przy Veto/Blocker (do pominięcia), zachowywanie zaznaczonych sugestii nawet po kliknięciu `OK`, `📝 Leave & Post` w dowolnym momencie (bez Approve) oraz zero żargonu narzędzia w komentarzach na GitHubie",
+          "Licznik kosztu i tokenów AI na żywo w nagłówku (`💰 $0.04 · 32k tok`), pełnoszerokościowe Summary z bocznym panelem **PR Quality Scorecard** (oceny `A–F` w 5 kategoriach + ryzyka + inspiracje) oraz synteza komentarzy AI inspirowanych notatkami zamiast dosłownego kopiowania"
+        ],
+        "es": [
+          "Flujo de review en 4 capítulos (`🎬 Pitch → 🏗️ System Design → 🕵️ Sabotage → 🔬 Code`) con barra de progreso de 4 segmentos, paneles de capítulo completado y anclas visuales en el código",
+          "Diagramas SVG interactivos de System Design sin solapamientos, escenarios de ejecución paso a paso, duelos de decisiones y tarjetas Sabotage con `🔍 Flip for code proof`",
+          "Comentarios generales y por elemento en cualquier tarjeta, motivo opcional en Veto/Blocker, sugerencias marcadas conservadas incluso al pulsar `OK`, `📝 Leave & Post` en cualquier momento sin aprobar y comentarios limpios para GitHub sin jerga interna",
+          "Contador en vivo de uso y coste IA (`💰 $0.04 · 32k tok`) en la cabecera, Summary a pantalla completa con panel lateral **PR Quality Scorecard** (`A–F` en 5 categorías + riesgos) y comentarios sintetizados por IA inspirados en tus notas"
+        ]
+      }
+    },
     {
       "version": "0.12.0",
       "date": "2026-12-16",
