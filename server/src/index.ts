@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { AgyCliEngine } from './engine/agyEngine.js';
 import { AirflowScheduler } from './airflow.js';
+import { ReviewBookmarkStore } from './bookmarks.js';
 import { ClaudeCliEngine } from './engine/claudeEngine.js';
 import { FakeEngine } from './engine/fakeEngine.js';
 import { getProvidersInfo, resolveDefaultProvider, RouterEngine } from './engine/providers.js';
@@ -47,6 +48,7 @@ const airflow = new AirflowScheduler();
 const watchedPrs = new WatchedPrsManager();
 const terminals = new AiTerminalManager();
 const telemetry = new TelemetryClient();
+const bookmarks = new ReviewBookmarkStore();
 
 const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 60 * 1024 * 1024 });
 app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
@@ -819,6 +821,52 @@ app.get<{ Params: { id: string } }>('/api/sessions/:id/export.md', async (req, r
   reply.type('text/markdown; charset=utf-8');
   return toMarkdown(s, buildPreview(s, sessions.filesOf(s.id)));
 });
+
+/* ===== Review Focus Bookmarks ===== */
+
+app.get<{ Params: { id: string }; Querystring: { priority?: string; unresolved?: string } }>(
+  '/api/sessions/:id/bookmarks',
+  async (req) => {
+    need(req.params.id);
+    const priority = req.query.priority as 'low' | 'normal' | 'high' | undefined;
+    const onlyUnresolved = req.query.unresolved === '1' || req.query.unresolved === 'true';
+    return bookmarks.list(req.params.id, { priority, onlyUnresolved });
+  },
+);
+
+app.post<{ Params: { id: string } }>('/api/sessions/:id/bookmarks', async (req, reply) => {
+  need(req.params.id);
+  const body = req.body as {
+    file: string;
+    line: number;
+    side?: 'L' | 'R';
+    note: string;
+    priority?: 'low' | 'normal' | 'high';
+  };
+  const created = bookmarks.add(req.params.id, body);
+  reply.code(201);
+  return created;
+});
+
+app.patch<{ Params: { id: string; bookmarkId: string } }>(
+  '/api/sessions/:id/bookmarks/:bookmarkId/toggle',
+  async (req) => {
+    need(req.params.id);
+    const updated = bookmarks.toggleResolved(req.params.id, req.params.bookmarkId);
+    if (!updated) throw new HttpError(404, 'Bookmark not found');
+    return updated;
+  },
+);
+
+app.delete<{ Params: { id: string; bookmarkId: string } }>(
+  '/api/sessions/:id/bookmarks/:bookmarkId',
+  async (req) => {
+    need(req.params.id);
+    const removed = bookmarks.remove(req.params.id, req.params.bookmarkId);
+    if (!removed) throw new HttpError(404, 'Bookmark not found');
+    return { ok: true };
+  },
+);
 
 const PublishOverrideSchema = z.object({
   confirm: z.literal(true),
