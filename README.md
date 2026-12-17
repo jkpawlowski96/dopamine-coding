@@ -334,66 +334,75 @@ Open **[http://localhost:5173](http://localhost:5173)** and paste any GitHub PR 
 
 ## 🏗️ Architecture & System Design
 
-`dopamine.coding` is a **local-first client/server cockpit** built as a TypeScript monorepo (`shared` + `server` + `web`). All GitHub access, Git operations, PTY shells, and AI inference run strictly on your own machine over loopback (`127.0.0.1`) — reusing your existing local `gh`, `claude`, and `agy` CLI authentication with zero stored API keys and zero cloud backend.
+`dopamine.coding` is a **local-first client/server cockpit** built as a TypeScript monorepo (`shared` + `server` + `web`). All GitHub access, Jira read-only queries, Git operations, PTY shells, meeting detection, and AI inference run strictly on your own machine over loopback (`127.0.0.1`) — reusing your existing local `gh`, `acli`, `claude`, and `agy` CLI authentication with zero stored API keys and zero cloud backend.
 
 ```mermaid
 flowchart TB
     subgraph Client["Browser Client (React 18 + Vite :5173)"]
-        UI["Panel · PR Boards · PR Diff Preview · Code Reels"]
-        XTERM["xterm.js Multi-Pane Grid"]
+        UI["Panel · PR Boards · Jira Cockpit · 4-Chapter Review · SVG Diagrams · Scorecard"]
+        XTERM["xterm.js Multi-Pane Grid · List/Carousel · History Resume"]
         SPEECH["Web Speech / Web Audio"]
     end
 
     subgraph Server["Local Fastify Server (127.0.0.1:4317)"]
         API["REST API & SSE Event Streams"]
         WS["WebSocket PTY Multiplexer"]
-        PIPE["Review Session Pipeline<br/>Diff Parser · Line-Budget Planner · Coverage"]
+        PIPE["4-Chapter Review Pipeline<br/>Pitch · System Design · Sabotage · Code · Quality Scorecard"]
         GH["GitHub Aggregator<br/>GraphQL / REST · PR Details · Mentions"]
-        AUTO["Background Scheduler<br/>PR Watchers · Ephemeral AI Tasks"]
-        ROUTER["AI Engine Router<br/>Zod Schema Validation"]
-        PTY["Terminal Manager<br/>OSC Title & Cost Parser"]
+        JIRA["Jira Read-Only Adapter<br/>Projects · Issues · Boards · Sprints"]
+        AUTO["Background Scheduler & Meeting Detector<br/>PR Watchers · Ephemeral AI Tasks · Voice Policy"]
+        ROUTER["AI Engine Router<br/>Zod Validation · Live Cost & Token Telemetry"]
+        PTY["Terminal Manager<br/>1-to-1 Context Gauges (200k/1M) · OSC Titles · History"]
     end
 
     subgraph LocalOS["Local Subprocesses & OS"]
         CLIS["claude CLI / agy CLI<br/>(one-shot JSON subprocesses)"]
         BRIDGE["ptyBridge.py (POSIX PTY)<br/>+ optional tmux · zsh/bash · claude · agy"]
-        GHCLI["gh CLI + git worktree"]
-        TTS["macOS say / afplay"]
+        GHCLI["gh CLI + git sparse worktree"]
+        ACLI["acli (Atlassian Jira CLI)"]
+        TTS["macOS say / afplay · Meeting Mic/App Check"]
     end
 
     subgraph Storage["Local State & External"]
-        DISK[("~/.dopamine-review<br/>sessions · sparse worktrees · state")]
+        DISK[("~/.dopamine-review<br/>sessions.db (SQLite) · sparse worktrees · state")]
+        LOGS[("~/.claude/projects &amp; ~/.gemini/antigravity-cli<br/>session transcripts &amp; history")]
         GITHUB[("GitHub API")]
+        JIRACLOUD[("Jira Cloud")]
     end
 
     UI -- "REST + SSE" --> API
     XTERM <-- "WebSocket" --> WS
     API --> PIPE
     API --> GH
+    API --> JIRA
     API --> AUTO
     WS --> PTY
     PIPE --> ROUTER
     PIPE --> GHCLI
     PIPE --> DISK
     GH --> GHCLI
+    JIRA --> ACLI
     AUTO --> GH
     AUTO --> ROUTER
     AUTO --> TTS
     AUTO -. "SSE voice events" .-> SPEECH
     ROUTER -- "stdin/stdout JSON" --> CLIS
     PTY -- "POSIX PTY" --> BRIDGE
+    PTY -- "read-only" --> LOGS
     GHCLI -- "HTTPS / SSH" --> GITHUB
+    ACLI -- "HTTPS (read-only)" --> JIRACLOUD
 ```
 
 ### Key Engineering Decisions
 
 | Subsystem | Design & Trade-offs |
 | --- | --- |
-| **Security & Auth Boundary** | Fastify binds exclusively to `127.0.0.1:4317`. No tokens or API keys are persisted — all external calls delegate to the user's authenticated `gh`, `claude`, and `agy` binaries. |
-| **Progressive Code Review Pipeline** | Unified diffs are parsed into exact hunk/line coordinates and tracked for 100% coverage. A line-budget planner splits changes into 12×8 grid reels, checks out a shallow sparse worktree (`--filter=blob:none --depth=1`) so large monorepos stay fast, validates AI output with Zod schemas, and streams slides over SSE. |
-| **Zero-Native-Addon PTY Multiplexer** | Instead of fragile C++ `node-pty` native builds across Node/OS versions, live terminals run through a lightweight Python POSIX PTY bridge (`server/src/ptyBridge.py`) multiplexed over `@fastify/websocket` into `xterm.js`, with optional `tmux` persistence and live ANSI/OSC title + CLI cost parsing. |
-| **Ephemeral Background Automations** | Interval watchers diff GitHub GraphQL/REST snapshots in memory (My PRs + Review Radar Teams). AI summaries and briefings spawn strictly one-shot subprocesses with hard timeouts and deterministic teardown, dispatching spoken alerts via macOS `say`/`afplay` or Browser Web Speech. |
-| **Serverless Interactive Demo (`VITE_DEMO=1`)** | A compile-time API adapter (`web/src/demoApi.ts`) swaps network/WebSocket calls for an in-browser state machine, allowing the exact same React codebase to run statically on GitHub Pages. |
+| **Security & Auth Boundary** | Fastify binds exclusively to `127.0.0.1:4317`. No tokens or API keys are persisted — all external calls delegate to the user's authenticated `gh`, `acli`, `claude`, and `agy` binaries. |
+| **4-Chapter Layered Code Review Pipeline** | Unified diffs are parsed into exact hunk/line coordinates (100% coverage guarantee) and persisted in SQLite (`sessions.db`). Before raw code reels, `stageDecks` generates interactive **System Design** (collision-free SVG architecture + runtime scenarios + trade-off duels) and **Sabotage** cards (with `Flip for code proof` and hidden `sourceRefs`). Supports optional Veto reasons, `Leave & Post` (no Approve), live per-session AI cost/token tracking, and a sticky **PR Quality Scorecard** — while synthesizing human notes into clean, tool-jargon-free GitHub comments. |
+| **Zero-Native-Addon PTY Multiplexer & Context Gauges** | Instead of fragile C++ `node-pty` native builds across Node/OS versions, live terminals run through a lightweight Python POSIX PTY bridge (`server/src/ptyBridge.py`) multiplexed over `@fastify/websocket` into `xterm.js`, with optional `tmux` persistence, live 1-to-1 **200k/1M context window gauges** from isolated CLI transcript logs, `⚡ /compact`, `--resume` session history discovery, and 3-vibe interaction alerts. |
+| **Read-Only Jira Cloud Cockpit (`acli`)** | Wraps Atlassian CLI (`acli`) strictly read-only for Projects, Issues, Kanban/Scrum Boards, Sprints, and ADF issue details — resolving real Jira Cloud `siteUrl`s for 1-click browser redirects while ignoring internal Atlassian PaaS shard hosts. |
+| **Ephemeral Automations & Meeting-Aware Voice** | Interval watchers diff GitHub GraphQL/REST snapshots in memory (My PRs + Review Radar Teams). AI briefings spawn strictly one-shot subprocesses with hard timeouts, while `meetingDetector.ts` automatically enforces chime-only or mute voice policies during active calls. |
+| **Serverless Interactive Demo (`VITE_DEMO=1`)** | A compile-time API adapter (`web/src/demoApi.ts`) swaps network/WebSocket calls for an in-browser state machine (including 4-Chapter Review, SVG System Design, Sabotage, Terminals & Jira), allowing the exact same React codebase to run statically on GitHub Pages. |
 
 ---
 
