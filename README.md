@@ -41,11 +41,40 @@
 [Docs](#-documentation--guides)
 
 <p>
-  <strong>One local-first cockpit for your entire GitHub &amp; Jira day: Command Panel → Live AI Terminals &amp; Shell → AI &amp; Voice Automations → PR Boards &amp; Radar → Jira CLI Cockpit → Swipeable Code Review Reels.</strong><br />
+  <strong>One local-first cockpit for your entire GitHub &amp; Jira day: Command Panel → Live AI Terminals &amp; Shell → AI &amp; Voice Automations → PR Boards &amp; Radar → Jira CLI Cockpit → 4-Chapter Layered Code Review.</strong><br />
   <em>Runs 100% on your machine via <code>gh</code> + <code>acli</code> + local <code>claude</code> or <code>agy</code> CLI — zero cloud, zero noise.</em>
 </p>
 
 </div>
+
+---
+
+## ⚡ Install in 30 Seconds (Copy-Paste to Your AI Agent)
+
+Paste this prompt into **Claude Code**, **Antigravity (`agy`)**, **Codex**, or **Cursor** — it installs, configures background auto-start, and verifies everything for you:
+
+```text
+Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/dopamine-coding:
+1. Detect my OS (macOS or Linux), verify prerequisites (Node.js 20+, git, gh, optional acli), and check `gh auth status` + `claude` / `agy` CLI availability.
+2. Clone the repo into ~/workspace/dopamine-coding and run `npm install`.
+3. Follow `docs/INSTALL_MACOS.md` (LaunchAgent) or `docs/INSTALL_LINUX.md` (`systemd --user`) so it runs persistently in the background with the right PATH.
+4. Verify http://127.0.0.1:4317/api/health and http://localhost:5173/, then give me the URL and start/stop/logs commands.
+```
+
+Or run a **1-line terminal command** (or manual `git clone`):
+
+```bash
+# Claude Code (1-liner)
+claude "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/dopamine-coding by following docs/AI_INSTALL.md for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
+
+# Antigravity CLI (1-liner)
+agy "Install and set up Dopamine Coding end-to-end from https://github.com/jkpawlowski96/dopamine-coding by following docs/AI_INSTALL.md for my OS, then verify http://127.0.0.1:4317/api/health and http://localhost:5173/."
+
+# Manual local run (no background service)
+git clone https://github.com/jkpawlowski96/dopamine-coding.git && cd dopamine-coding && npm install && npm run dev
+```
+
+> 📖 More prompts (macOS, Linux, `fake` mode, Codex, upgrade & repair): **[docs/AI_INSTALL.md](docs/AI_INSTALL.md)**
 
 ---
 
